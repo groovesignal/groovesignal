@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GrooveSignal: albums</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="manifest" href="/app.webmanifest" crossorigin="use-credentials">
+<meta name="theme-color" content="#0b0b0c">
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="/pages.css">
+<style>
+  /* The albums someone owns, played or not. The look is the timeline's. */
+  main { position: relative; max-width: 1080px; margin: 0 auto; padding: 28px 18px 80px; overflow-x: clip; }  /* on a phone a disc looks out past the edge */
+  button[aria-disabled=true] { opacity: .6; cursor: default; }
+  .note { margin: 10px 0 0; color: #fbbf24; font-size: 13.5px; }
+  .words { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  input::placeholder { color: #8f8f98; } ::-webkit-search-cancel-button { filter: grayscale(1) brightness(2); }
+
+  .tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 22px 0 18px; }
+  .search { flex: 1 1 240px; position: relative; } .search svg { position: absolute; left: 13px; top: 50%; width: 17px; height: 17px; margin-top: -8.5px; fill: none; stroke: #a1a1aa; stroke-width: 1.8; stroke-linecap: round; }
+  .search input { background: #18181b; border-color: #ffffff24; border-radius: 999px; padding: 10px 16px 10px 39px; }
+  .seg { display: flex; padding: 3px; border-radius: 999px; background: #18181b; box-shadow: inset 0 0 0 1px #ffffff1f; } .seg button { flex: 1; background: none; padding: 7px 13px; color: #c9c9d0; } .seg [aria-pressed=true] { background: #ffffff26; color: #f4f4f5; }
+  .tools > .go { padding: 10px 18px; font-size: 14px; }
+  #sum { margin: 0 0 14px; min-height: 1.35em; color: #a1a1aa; font-size: 14px; }
+  #wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 26px 20px; align-items: start; }
+  .none { grid-column: 1 / -1; padding: 36px 0; text-align: center; color: #c9c9d0; } .none p { margin: 0 0 14px; }
+  /* A cover, on a grey record until it is there, or when there is none. */
+  .front { position: relative; display: block; flex: none; border-radius: 8px; background: radial-gradient(circle closest-side, #1c1c1f 0 6%, #52525b 9% 28%, #111113 31% 52%, #2b2b30 54% 56%, #111113 58% 74%, #2b2b30 76% 78%, #111113 80% 97%, #0000) center / 62% no-repeat, #1c1c1f; }
+  .front .art { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; box-shadow: 0 0 0 1px #ffffff1f; } .front .art:not(.in) { visibility: hidden; }
+  .alb { display: block; width: 100%; min-width: 0; padding: 0; border-radius: 10px; background: none; text-align: left; font-weight: 400; } .alb:hover { background: none; } .alb:focus-visible { outline-offset: 6px; }
+  .pic { position: relative; display: block; aspect-ratio: 1; } .pic .front { height: 100%; box-shadow: 0 8px 24px #0009; } .pic > * { transition: transform .35s ease; }
+  /* What it is shown as looks out from behind the cover it is pointed at. */
+  .pic > .disc { position: absolute; right: 3%; top: 3%; width: 94%; height: 94%; } .pic > .cassette { width: 60%; } .pic > .minidisc { top: 6%; height: 88%; }
+  .out .front { transform: translateX(-4%); } .out .disc { transform: translateX(10%); }
+  .disc.record .turn { background: var(--shiny-vinyl); }
+  .out .disc.record .turn { animation: spin 3s linear infinite; } .out .disc.cd .turn { animation: spin 1.6s linear infinite; }
+  .alb b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin-top: 10px; font-size: 15px; font-weight: 600; line-height: 1.25; overflow: hidden; overflow-wrap: anywhere; }
+  .by, .hit { display: block; margin-top: 2px; color: #b4b4bb; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .hit { margin-top: 5px; color: #f4f4f5; font-weight: 600; }
+  .has { display: flex; align-items: center; gap: 6px; margin-top: 6px; color: #d4d4d8; font-size: 13.5px; } .has .disc.small { width: 17px; height: 17px; } .hit:not([hidden]) + .has { display: none; }
+
+  dialog:focus { outline: none; }
+  #album, #add { width: 560px; max-width: min(560px, 94vw); max-height: min(820px, 92dvh); padding: 0; overflow: auto; overscroll-behavior: contain; }
+  .hero { position: relative; display: flex; gap: 18px; align-items: center; padding: 22px; } .hero .front { width: 132px; height: 132px; box-shadow: 0 10px 28px #000a; } .hero > div { flex: 1; min-width: 0; padding-right: 16px; }
+  .hero h2 { margin: 3px 0 5px; font-size: 22px; line-height: 1.15; text-wrap: balance; overflow-wrap: anywhere; } .hero p { margin: 0; text-wrap: balance; font-size: 14px; color: #e4e4e7; } .hero .off { position: absolute; top: 10px; right: 10px; color: #d4d4d8; }
+  .part { padding: 16px 22px 0; } .part:last-child { padding-bottom: 22px; } h3 { margin: 0 0 8px; font-size: 15px; } .part .acts { margin: 0; } .part p { margin: 10px 0 0; font-size: 13.5px; color: #b4b4bb; } .part .note { color: #fbbf24; } .part p a { color: #f4f4f5; }
+  #songs { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 22px; font-size: 14px; color: #d4d4d8; } #songs li { display: flex; padding: 3px 0; break-inside: avoid; overflow-wrap: anywhere; } #songs span { flex: none; width: 1.8em; color: #a1a1aa; font-variant-numeric: tabular-nums; }
+  /* The copy someone has and how that is known; Change opens the list (only a list to tick was confusing). */
+  .own { display: grid; gap: 4px; margin: 0; }
+  .mine { display: flex; align-items: center; gap: 13px; min-height: 40px; padding: 12px 12px 12px 13px; border-radius: 14px; background: #ffffff1a; } .mine + .mine { margin-top: 6px; }
+  .mine .disc.small { width: 34px; height: 34px; } .mine .words { white-space: normal; } .mine b { display: block; font-size: 16px; font-weight: 600; line-height: 1.3; } .mine button { flex: none; padding: 8px 14px; font-size: 14px; }
+  .how { display: block; margin-top: 2px; font-size: 13.5px; line-height: 1.35; color: #c9c9d0; } .how i { font-style: normal; font-weight: 600; color: #f4f4f5; } .how .detected, .tag { color: #86efac; } .how .guess, .tag.guess { color: #fde68a; }
+  .part .more { display: flex; align-items: center; gap: 7px; margin-top: 6px; padding: 8px 12px 8px 0; background: none; color: #d4d4d8; font-size: 14px; font-weight: 500; } .part .more:hover { background: none; color: #fff; }
+  .copy, .type { box-sizing: border-box; width: 100%; padding: 9px 12px; border-radius: 12px; background: #ffffff12; font-size: 15px; font-weight: 500; }
+  .copy { display: flex; align-items: center; gap: 12px; min-height: 42px; text-align: left; } .copy:hover { background: #ffffff22; } .copy[aria-pressed=true] { background: #ffffff26; }
+  .copy .words { white-space: normal; } .copy .dim { color: #c9c9d0; font-weight: 400; } .plus { flex: none; width: 20px; text-align: center; font-size: 19px; line-height: 1; }
+  .round { flex: none; width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #a1a1aa; } [aria-pressed=true] .round { box-shadow: inset 0 0 0 6px #f4f4f5; }
+  .tag { flex: none; padding: 3px 9px; border-radius: 99px; background: #86efac24; font-size: 12.5px; font-weight: 600; } .tag.guess { background: #fde68a22; }
+  .type { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; } .type label { flex: 1; font-weight: 400; } .type::after { content: ""; order: 1; flex-basis: 100%; } .type > :nth-child(n + 3) { order: 2; }
+  .type input { width: 9.5em; padding: 7px 10px; } .type output { flex: 1 1 9em; color: #c9c9d0; font-size: 14px; font-weight: 400; } .type .good { color: #86efac; }
+  .part .look { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0; } .look button { flex: none; }
+  .disc.small, .pic:not(.out) > .disc { --play: paused; }
+  .top { display: flex; align-items: center; justify-content: space-between; } .top h3 { margin: 0; } .own + p, .top + .own { margin-top: 8px; }
+  .covers .acts { gap: 14px; margin-top: 8px; } .covers .acts button { width: 92px; padding: 0; border-radius: 8px; background: none; text-align: left; font-size: 12px; font-weight: 400; color: #d4d4d8; } .covers .front { width: 92px; height: 92px; margin-bottom: 5px; }
+  #add[open] { display: flex; flex-direction: column; overflow: hidden; } #add .head { padding: 20px 22px 0; } #state { margin: 10px 0; font-size: 13.5px; color: #b4b4bb; } #state.note { color: #fbbf24; }
+  #found { flex: 1; min-height: min(330px, 40dvh); overflow: auto; overscroll-behavior: contain; padding: 0 22px 14px; } #found.old { opacity: .5; } #add .foot { display: flex; justify-content: flex-end; padding: 13px 22px 17px; border-top: 1px solid #ffffff14; }
+  .choice { display: flex; align-items: center; gap: 12px; width: 100%; margin-bottom: 8px; padding: 8px 14px 8px 8px; border-radius: 10px; background: none; box-shadow: inset 0 0 0 1px #ffffff1f; text-align: left; font-size: 14px; font-weight: 400; } .choice:hover { background: #ffffff0f; }
+  .choice .front { width: 56px; height: 56px; border-radius: 6px; } .choice b, .choice .dim { display: block; overflow: hidden; text-overflow: ellipsis; } .choice b { font-size: 15px; font-weight: 600; } .choice .have { color: #86efac; }
+  #gone button:not(.off) { flex: none; margin-left: 6px; }
+  @media (max-width: 480px) {
+    main { padding: 20px 12px 70px; }
+    .seg { flex: 1; } #wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; } #songs { columns: 1; }
+    .hero { gap: 14px; padding: 18px 16px; } .hero .front { width: 108px; height: 108px; } .part { padding: 14px 16px 0; } .part:last-child { padding-bottom: 18px; }
+    #add .head { padding: 18px 16px 0; } #found { padding: 0 16px 12px; } #add .foot { padding: 12px 16px 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .disc * { animation: none !important; } .pic > * { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Albums</h1>
+    <nav><a href="/watch" id="now" title="Now playing" aria-label="Now playing"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="1.5" width="2.4" height="13" rx="1"/><rect x="5" y="1.5" width="2.4" height="13" rx="1"/><rect x="9" y="1.5" width="2.4" height="13" rx="1"/><rect x="13" y="1.5" width="2.4" height="13" rx="1"/></svg><span>Now playing</span></a>
+      <a href="/timeline" title="Timeline" aria-label="Timeline"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1V15M4 3.5C4 6.5 11.5 5 11.5 8S4 9.5 4 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="11.5" cy="8" r="2.4"/></svg><span>Timeline</span></a>
+      <a href="/settings" id="set" title="Settings" aria-label="Settings" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5V14.5M8 1.5V14.5M13 1.5V14.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="3" cy="10" r="2.3"/><circle cx="8" cy="5" r="2.3"/><circle cx="13" cy="9" r="2.3"/></svg><span>Settings</span></a>
+      <button class="more" id="rest" title="More" aria-label="More" aria-expanded="false" aria-controls="menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="#f4f4f5" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+      <div class="menu" id="menu" role="group" aria-label="More" hidden></div></nav></header>
+  <div class="tools"><label class="search"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.6 10.6 14 14"/></svg><input id="q" type="search" placeholder="Album, artist or song" aria-label="Search your albums" autocomplete="off"></label>
+    <div class="seg" id="sort" role="group" aria-label="Sort by"><button data-by="newest" aria-pressed="true">Newest</button><button data-by="artist" aria-pressed="false">Artist</button><button data-by="title" aria-pressed="false">Title</button></div>
+    <button class="go" id="plus" hidden>Add album</button></div>
+  <p class="note" id="problem" role="alert" hidden></p>
+  <p id="sum" role="status"></p>
+  <div id="wall"></div>
+  <div id="gone" class="float" role="status"></div>
+</main>
+<dialog id="album" aria-labelledby="album-title" tabindex="-1"></dialog>
+<dialog id="add" aria-labelledby="add-title"><div class="head"><h2 id="add-title">Add an album</h2>
+    <input id="aq" type="search" placeholder="Album and artist, or MusicBrainz link" aria-label="Album and artist, or MusicBrainz link" autocomplete="off"><p id="state" role="status"></p></div>
+  <div id="found"></div><div class="foot"><button id="shut">Close</button></div></dialog>
+<script src="/pages.js"></script><script src="/signin.js"></script><script src="/discs.js"></script><script src="/season.js"></script><script src="/lockscreen.js"></script><script src="/fresh.js"></script>
+<script>
+let albums = [], canSave = false, flip = true, kinds = [], raw = "", sort = "newest";
+const may = () => canSave && access.signed_in;  // without a sign-in the page only shows, so it can stay on a screen
+const album = id => albums.find(a => a.release_group === id), at = (a, part = "") => `/page/albums/${a.release_group}${part}`;
+
+// Searching without accents and apostrophes, which nobody types the way a sleeve has them. A name with other signs is there
+// without them too: "rem" finds R.E.M., "acdc" finds AC/DC.
+const fold = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f\u2018\u2019\u02bc'`\u00b4]/g, "");
+const sought = t => { const name = fold(t), bare = name.replace(/[^\p{L}\p{N}\s]+/gu, ""); return bare === name ? name : `${name} ${bare}`; };
+const fits = (text, words) => words.every(w => text.includes(w)), plain = t => fold(t).replace(/^[^\p{L}\p{N}]+|^the /gu, "");
+const ORDER = { newest: (a, b) => b.saved.localeCompare(a.saved), title: (a, b) => a.byTitle.localeCompare(b.byTitle),
+  artist: (a, b) => a.byArtist.localeCompare(b.byArtist) || (a.first_release || "").localeCompare(b.first_release || "") };
+
+function picture(urls, size, then) {
+  const img = cover(urls, size, then);
+  img.addEventListener("load", () => img.classList.add("in"));
+  return el("span", { className: "front" }, img);
+}
+// What an album is saved as: the copies someone picked, or else the one it is taken for.
+const has = a => a.copies.length ? a.copies : [{ kind: a.disc, ...a.sides ? { sides: a.sides } : {} }];
+function tile(a) {
+  const own = has(a), front = picture([a.saved_cover, a.cover], 200, c => paint(whole, c)), pic = el("span", { className: "pic" }, front);
+  // The disc and its colors only once they are looked at: hundreds of them are slow to draw.
+  const peek = () => {
+    if (!pic.querySelector(".disc")) {
+      pic.prepend(disc(a.disc));
+      try { paint(pic, tints(front.firstChild)); } catch (e) { /* not readable */ }
+      pic.getBoundingClientRect();  // in place first, so that it also slides the first time
+    }
+    pic.classList.add("out");
+  }, back = () => pic.classList.remove("out");
+  const whole = el("button", { className: "alb", "data-saved": a.saved, onclick: () => show(a), onpointerenter: e => e.pointerType === "mouse" && peek(), onpointerleave: back,
+    onfocus: e => e.target.matches(":focus-visible") && peek(), onblur: back }, pic, el("b", {}, a.title), el("span", { className: "by" }, a.artist), el("span", { className: "hit", hidden: true }),
+    el("span", { className: "has" }, ...own.map(c => disc(c.kind, true)), el("span", { className: "words" }, [...new Set(own.map(called))].join(", "))));
+  return whole;
+}
+function wall() {
+  const q = $("q").value.trim(), words = fold(q).match(/[\p{L}\p{N}]+/gu) || [], out = [];
+  for (const a of albums) {
+    // A song's own name counts first, then with the album's or the artist's: "let it snow sinatra".
+    const song = fits(a.names, words) ? -1 : [a.sung, a.sung.map(s => `${s} ${a.names}`)].map(all => all.findIndex(s => fits(s, words))).find(i => i >= 0);
+    if (song === undefined) continue;
+    const hit = a.tile.querySelector(".hit");
+    hit.hidden = song < 0; hit.textContent = song < 0 ? "" : `\u266a ${a.songs[song]}`;
+    out.push(a);
+  }
+  out.sort(ORDER[sort]);
+  $("sum").textContent = !albums.length ? "" : (words.length ? `${out.length} of ` : "") + plural(albums.length, "album");
+  const none = (text, label, run) => el("div", { className: "none" }, el("p", {}, text), may() ? el("button", { className: "go", onclick: run }, label) : null);
+  $("wall").replaceChildren(...out.length ? out.map(a => a.tile) : !raw ? [] : [albums.length ? none(`No results for \u201c${q}\u201d.`, "Search MusicBrainz", () => adding(q))
+    : none(may() ? "No albums yet. Add one here or save one from the timeline." : canSave ? "No albums yet. Sign in to add one."
+      : "Albums can't be saved now. Turn on Match whole albums in Settings, and make sure there's a history file.", "Add album", () => adding())]);
+}
+function links() {
+  $("out").hidden = $("set").hidden = !access.signed_in;
+  $("in").hidden = access.signed_in;
+  $("plus").hidden = !may();
+}
+function draw() { links(); wall(); panel(); }
+
+let who, again;
+async function load() {
+  clearTimeout(again);
+  try {
+    const data = await call("GET", "/page/albums"), text = JSON.stringify(data);
+    await who;
+    problem("");
+    if (text === raw) return linked();
+    const old = new Map(albums.map(a => [a.release_group, a]));
+    raw = text; canSave = data.can_save; kinds = data.discs; flip = data.flip !== false;
+    albums = data.albums.map(a => {
+      const key = JSON.stringify(a), was = old.get(a.release_group);
+      if (was && was.key === key) return was;  // its cover stays on the page
+      a = { ...a, key, names: sought(`${a.title} ${a.artist}`), sung: a.songs.map(sought), byTitle: plain(a.title), byArtist: plain(a.artist) };
+      return Object.assign(a, { tile: tile(a) });
+    });
+    draw();
+    linked();
+  } catch (e) {
+    if (e.status === 401) return signIn("Enter the receiver's password to see your albums.", load);
+    problem("Can't reach the receiver. Retrying\u2026");
+    again = setTimeout(load, 10000);
+  }
+}
+// A link to one album, as the timeline has: /albums#its number. It goes from the address, or a reload would open it again.
+function linked() {
+  const id = location.hash.slice(1);
+  if (!id) return;
+  history.replaceState(history.state, "", location.pathname);
+  if (album(id)) show(album(id)); else problem("That album isn't saved.");
+}
+addEventListener("hashchange", linked);
+// Whether music plays, for the bars in the top, and the season's effects.
+function look() {
+  if (!document.hidden) call("GET", "/page/now").then(now => {
+    $("now").classList.toggle("on", Boolean(now.playing || now.probably));
+    if (!raw && $("sign").open) { $("sign").close(); load(); }  // looking needs no password any more
+    // On every cover there is, deeper on an album saved a while ago.
+    season(now.seasonal, ".alb .front", front => front.firstChild.classList.contains("in") ? Date.parse(front.closest(".alb").dataset.saved) || 1 : 0);
+  }).catch(() => {});
+}
+
+// The back button of a phone closes what is open: an open box is a step in the history, which goes again with it.
+let leaving = false;
+const boxes = () => document.querySelectorAll("dialog[open]"), step = () => history.pushState({ box: true }, "");
+function box(d) {
+  if (!d.open) d.showModal();
+  if (!leaving && !history.state?.box) step();
+}
+addEventListener("popstate", () => {
+  if (!leaving) return boxes().forEach(d => d.close());
+  leaving = false;
+  if (boxes().length) step();  // opened in between
+});
+document.querySelectorAll("dialog").forEach(d => d.addEventListener("close", () => {
+  if (!boxes().length && !leaving && history.state?.box) { leaving = true; history.back(); }
+}));
+let pressed;
+for (const d of [$("album"), $("add")]) {  // a press next to it closes it, unless it began inside
+  d.addEventListener("pointerdown", e => pressed = e.target);
+  d.addEventListener("click", e => { if (e.target === d && pressed === d) d.close(); });
+}
+
+// One album. shown: which one, its copies, the covers to choose from, what it is busy with and what went wrong.
+let shown = null;
+function when(t) {
+  if (!t) return "Not played yet";
+  const d = new Date(t), days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5);
+  return "Played " + (days < 1 ? "today" : days < 2 ? "yesterday" : d.toLocaleDateString([], { month: "long", day: "numeric", ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) }));
+}
+function show(a) {
+  shown = { id: a.release_group, list: a.copies, typed: null, open: null };
+  panel();
+  box($("album"));
+  $("album").scrollTop = 0; $("album").focus();
+}
+const part = (title, ...inside) => el("div", { className: "part" }, title && el("h3", {}, title), ...inside);
+const reach = name => [...$("album").querySelectorAll("[data-act]")].find(e => e.dataset.act === name);
+function panel() {
+  const s = shown, a = s && album(s.id);
+  if (!a) return $("album").close();
+  if (may() && !s.asked) editions(s);
+  const act = (name, run, ...inside) => el("button", { "data-act": name, "aria-disabled": Boolean(s.busy), onclick: () => s.busy || run() }, ...inside);
+  const hero = el("div", { className: "hero" }), art = [a.saved_cover, a.cover], known = art.map(u => colors.get(u)).find(Boolean), tint = c => {
+    paint($("album"), c);
+    hero.style.background = `radial-gradient(ellipse 80% 120% at 8% 15%, color-mix(in srgb, ${c[0]} 45%, transparent), transparent 75%), radial-gradient(ellipse 70% 120% at 95% 60%, color-mix(in srgb, ${c[1]} 30%, transparent), transparent 75%)`;
+  };
+  $("album").removeAttribute("style");
+  if (known) tint(known);
+  hero.append(picture(art, 132, tint), el("div", {}, el("div", { className: "artist" }, a.artist), el("h2", { id: "album-title" }, a.title),
+    el("p", {}, [(a.first_release || "").slice(0, 4), plural(a.tracks, "song"), when(a.last)].filter(Boolean).join(" \u00b7 "))),
+    el("button", { className: "off", title: "Close", ariaLabel: "Close", "data-act": "close", onclick: () => $("album").close() }, "\u00d7"));
+  const focus = $("album").contains(document.activeElement) && document.activeElement.dataset.act;
+  $("album").replaceChildren(...[hero, copies(a, s), a.songs.length ? part("Songs", el("ol", { id: "songs" }, ...a.songs.map((t, i) => el("li", {}, el("span", {}, String(i + 1)), t)))) : null,
+    may() && s.covers ? el("div", { className: "part covers" }, el("div", { className: "top" }, el("h3", { role: "status" }, s.busy === "cover" ? "Saving\u2026" : "Pick a cover"),
+      el("button", { className: "off", title: "Close", ariaLabel: "Close the covers", "data-act": "covers", onclick: () => { s.covers = null; panel(); } }, "\u00d7")),
+      el("div", { className: "acts" }, ...s.covers.map((c, i) => act("cover" + i, () => change("cover", async () => { await call("POST", at(a), { cover: c.id }); s.covers = null; }), picture([c.cover], 92), editionName(c))))) : null,
+    may() ? part("", el("div", { className: "acts" }, s.covers ? null : act("covers", () => change("covers", async () => {
+        const { covers } = await call("GET", at(a, "/covers"));
+        if (covers.length) s.covers = covers; else s.note = "No other covers found.";
+      }), s.busy === "covers" ? "Loading covers\u2026" : "Change cover"),
+      act("forget", () => change("forget", () => forget(a)), s.busy === "forget" ? "Unsaving\u2026" : "Unsave album")),
+      s.note && s.last !== "copy" ? el("p", { className: "note", role: "alert" }, s.note) : null, el("p", {}, "Unsaving keeps your plays on the timeline.")) : null].filter(Boolean));
+  if (focus) (reach(focus) || !/^cover/.test(focus) && reach("change 0") || reach("covers") || $("album")).focus({ preventScroll: true });
+}
+
+// The copy someone has: what they picked, or else what the receiver heard. s.list: the ones there are, s.heard: what the plays tell,
+// s.open: the number of the copy that is changed, or -1 for another one.
+const same = c => c.kind + (c.sides || []).join("+"), numbers = text => (text.match(/\d+/g) || []).map(Number);
+const known = c => c.kind === "record" && c.sides, called = c => known(c) ? copyName(c) : DISCS[c.kind][1];
+const detail = c => known(c) ? `, ${c.sides.join(" + ")} songs a\u00a0side` : c.kind === "cd" && c.sides?.length ? `, ${plural(songsOn(c), "song")}` : "";
+// [what it is taken for, how that is known: "picked", "detected", "guess" or "usual", and why]
+function mine(a, s) {
+  if (a.copies.length) return a.copies.map((c, i) => [c, "picked", ""]);
+  const h = s.heard;
+  if (!s.songs) return [[{ kind: a.disc }, "", ""]];  // the receiver did not say
+  const one = (how, why) => [[{ kind: a.disc, ...a.disc === "record" ? { sides: h?.sides } : a.disc === "cd" ? { sides: [] } : {} }, how, why]];
+  if (a.disc !== "record") return one(s.chosen ? "picked" : "usual", "");
+  if (!h) return one("guess", "The sides show up once you've flipped it.");
+  if (h.sure) return one("detected", h.learned ? "Learned from your flips." : h.after.length > 1 ? "Matches where you flipped it." : `You flipped it after song\u00a0${h.after[0]}.`);
+  return one("guess", h.learned ? "Based on your flips so far." : h.after.length ? `Flipped after song\u00a0${h.after[0]}, but other editions fit too.`
+    : h.straight ? "No flip last time." : "No flip heard yet.");
+}
+const HOW = { "": "", picked: "Picked by you. ", detected: "Detected. ", guess: "Best guess. ", usual: "What you usually play. " };
+// [what to say about the sides typed so far, whether they can be right]. totals: how many songs the album's editions have.
+function sums(text, totals) {
+  const sides = numbers(text), sum = songsOn({ sides }), few = totals.length === 1 && sum < totals[0];
+  if (!sides.length) return ["", false];
+  if (totals.length && !totals.includes(sum)) return [few ? `${sum} of ${plural(totals[0], "song")}` : `${plural(sum, "song")}, should be ${totals.join(", ").replace(/, (?=\d+$)/, " or ")}`, false];
+  if (sides.includes(0)) return ["Each side needs a song", false];
+  return sides.length < 2 ? ["Enter at least two sides", false] : [`${copyName({ sides })}, ${sides.length} sides`, true];
+}
+function copies(a, s) {
+  if (!may()) return part(a.copies.length > 1 ? "Your copies" : "Your copy", ...has(a).map(c => el("div", { className: "mine" }, disc(c.kind, true), el("span", { className: "words" }, el("b", {}, called(c), detail(c))))));
+  if (!s.asked || s.looking && !s.ready) return part("Your copy", el("div", { className: "mine" }, disc(a.disc, true), el("span", { className: "words look", role: "status" }, "Loading\u2026")));
+  const have = mine(a, s), two = a.copies.length > 1, wrong = s.note && s.last === "copy" ? el("p", { className: "note", role: "alert" }, s.note) : null;
+  const off = flip ? null : el("p", {}, "Flip countdown is off. Turn it on in ", el("a", { href: "/settings#flips" }, "Settings"), ".");
+  const miss = s.miss ? el("p", { className: "look" }, s.miss, el("button", { "data-act": "again", onclick: () => editions(s) }, "Try again")) : null;
+  const turn = (to, name) => { Object.assign(s, { open: to, typed: null, note: "" }); panel(); reach(name)?.focus(); };
+  if (s.open >= have.length) s.open = s.typed = null;  // removed on another screen meanwhile
+  if (s.open !== null) return choices(a, s, have, two, turn, wrong, miss);
+  const other = a.copies.some(c => kinds.includes(c.kind)) && !a.copies.some(c => c.kind === a.disc) ? el("p", {}, `The timeline shows this as ${DISCS[a.disc][1]}, so there's no countdown for ${two ? "these copies" : "this copy"}. Pick ${two ? "one" : "it"} again to switch back.`) : null;
+  const can = have.every(([c]) => c.kind === "cd" || known(c));  // two streams are one
+  return part(two ? "Your copies" : "Your copy", ...have.map(([c, how, why], i) => el("div", { className: "mine" }, disc(c.kind, true),
+      el("span", { className: "words" }, el("b", {}, called(c), detail(c)), el("span", { className: "how" }, el("i", { className: how }, HOW[how]), why)),
+      el("button", { "data-act": "change " + i, "aria-label": `Change ${called(c)}${detail(c)}`, onclick: () => turn(i, "shut") }, "Change"))),
+    can ? el("button", { className: "more", "data-act": "another", onclick: () => turn(-1, "shut") }, el("span", { className: "plus", ariaHidden: "true" }, "+"), "Add another copy") : null,
+    two && !other ? el("p", {}, "GrooveSignal can tell which one is playing after the first side. Until then, choose on the now-playing page.") : null, other, off, miss, wrong);
+}
+function choices(a, s, have, two, turn, wrong, miss) {
+  const at = s.open, now = at < 0 ? null : have[at], shut = () => turn(null, at < 0 ? "another" : "change " + at);
+  const owned = c => have.some(([o], i) => i !== at && same(o) === same(c)), totals = s.songs?.length ? s.songs : [a.tracks].filter(Boolean);
+  const list = [...s.heard ? [{ kind: "record", sides: s.heard.sides }] : [], ...s.list, ...now && (now[0].kind === "cd" || known(now[0])) ? [now[0]] : []];
+  // One copy can be anything; two are told apart by ear, which goes for records and CDs only.
+  const rows = [...sorted(list.filter((c, i) => (kinds.includes(c.kind) || a.copies.some(o => same(o) === same(c))) && !owned(c) && list.findIndex(o => same(o) === same(c)) === i)),
+    ...at < 0 || two ? [] : kinds.filter(kind => kind !== "cd" && (kind !== "record" || !list.some(known))).map(kind => ({ kind }))];
+  const pick = c => s.busy || change("copy", async () => {
+    const real = c.kind === "cd" || known(c), all = have.map(([o]) => ({ kind: o.kind, sides: o.sides })), it = { kind: c.kind, sides: c.sides };
+    if (real) await call("POST", `/page/albums/${s.id}/copies`, { copies: at < 0 ? [...all, it] : two ? all.map((o, i) => i === at ? it : o) : [it] });
+    else {
+      if (a.copies.length) await call("POST", `/page/albums/${s.id}/copies`, { copies: [] });
+      await call("POST", `/page/albums/${s.id}/disc`, { disc: c.kind });
+    }
+    await done();
+  }), done = async () => { Object.assign(s, { open: null, typed: null }); await editions(s, true); };
+  const extra = (name, sign, text, run) => el("button", { className: "copy", "data-act": name, "aria-disabled": Boolean(s.busy), onclick: () => s.busy || run() }, el("span", { className: "plus", ariaHidden: "true" }, sign), el("span", { className: "words" }, text));
+  let last = extra("type", "+", "Another record: enter its sides", () => { s.typed = ""; panel(); reach("sides").focus(); });
+  if (s.typed !== null) {
+    const out = el("output"), check = () => { const [text, ok] = sums(s.typed, totals); return ok && owned({ kind: "record", sides: numbers(s.typed) }) ? ["You already have that one", false] : [text, ok]; }, put = () => check()[1] && pick({ kind: "record", sides: numbers(s.typed) }), add = el("button", { className: "go", "data-act": "put", onclick: put }, at < 0 ? "Add" : "Use");
+    const look = () => { const [text, ok] = check(); out.textContent = text; out.className = ok ? "good" : ""; add.disabled = !ok; };
+    last = el("div", { className: "type" }, el("label", { htmlFor: "sides" }, "How many songs are on each side?"), el("button", { className: "off", title: "Close", ariaLabel: "Close", "data-act": "untype", onclick: () => { s.typed = null; panel(); reach("type").focus(); } }, "\u00d7"),
+      el("input", { id: "sides", value: s.typed, placeholder: "like 3+3+3+4", inputMode: "tel", autocomplete: "off", "data-act": "sides", oninput: e => { s.typed = e.target.value; look(); }, onkeydown: e => { if (e.key === "Enter") { e.preventDefault(); put(); } } }), add, out);
+    look();
+  }
+  const heard = c => s.heard?.after.length && same(c) === same({ kind: "record", sides: s.heard.sides }) ? s.heard.sure ? "Detected" : "Best guess" : now?.[1] === "guess" && same(c) === same(now[0]) ? "Best guess" : "";
+  return part("", el("div", { className: "top" }, el("h3", {}, at < 0 ? "Which other copy do you have?" : two ? "Change this copy" : "Which one do you have?"),
+      el("button", { className: "off", title: "Close", ariaLabel: "Close the list", "data-act": "shut", onclick: shut }, "\u00d7")),
+    el("div", { className: "own", role: "group", ariaLabel: "Copies" }, ...rows.map(c => el("button", { className: "copy", ...at < 0 ? {} : { "aria-pressed": same(c) === same(now[0]) }, "data-act": "copy " + same(c), "aria-disabled": Boolean(s.busy), onclick: () => now?.[1] === "detected" && same(c) === same(now[0]) ? shut() : pick(c) },
+        el("span", { className: "round" }), disc(c.kind, true), el("span", { className: "words" }, called(c), el("span", { className: "dim" }, detail(c))), heard(c) ? el("span", { className: "tag" + (heard(c) === "Detected" ? "" : " guess") }, heard(c)) : null)),
+      kinds.includes("record") ? last : null, miss,
+      two && at >= 0 ? extra("remove", "\u00d7", "Remove this copy", () => change("copy", async () => {
+        await call("POST", `/page/albums/${s.id}/copies`, { copies: a.copies.filter((c, i) => i !== at) }); await done();
+      })) : null,
+      !two && at >= 0 && (now[1] === "picked" || s.chosen) ? extra("auto", "\u21ba", "Detect automatically", () => change("copy", async () => { await call("POST", `/page/albums/${s.id}/disc`, { disc: null }); await done(); })) : null),
+    at < 0 && have[0][1] === "guess" ? el("p", {}, `This also confirms your ${called(have[0][0])}${detail(have[0][0])}.`) : null,
+    s.busy === "copy" ? el("p", { role: "status" }, "Saving\u2026") : wrong,
+    at >= 0 && !two && kinds.includes("cd") && kinds.includes("stream") ? el("p", {}, "GrooveSignal can't tell a CD from a stream, so pick one.") : null);
+}
+const sorted = list => list.sort((a, b) => (a.kind === "cd") - (b.kind === "cd"));  // records first
+const SILENT = "MusicBrainz didn't answer. Some editions may be missing.";
+async function editions(s, again) {
+  Object.assign(s, { asked: true, looking: true, miss: "" });
+  if (shown === s && !again) panel();
+  try {
+    const known = await call("GET", `/page/albums/${s.id}/copies`);
+    Object.assign(s, { list: known.copies, songs: known.songs, heard: known.detected, chosen: known.chosen, ready: true });
+    if (!known.asked) s.miss = SILENT;
+  } catch (e) {
+    if (e.status === 401) { s.asked = s.looking = false; access.signed_in = false; return draw(); }  // asked again after signing in
+    s.miss = e.status === 502 ? SILENT : failed(e); s.ready = true;
+  }
+  s.looking = false;
+  if (shown === s && !again) panel();
+  const a = album(s.id);  // its sides may just have been looked up: the wall says them too
+  if (!again && a && a.disc === "record" && !a.copies.length && String(s.heard?.sides || "") !== String(a.sides || "")) load();
+}
+
+const signedOut = (why, then) => { access.signed_in = false; draw(); signIn(why, then); };
+const failed = e => e.status === 502 ? "MusicBrainz didn't answer. Try again in a minute." : e.status ? `That didn't work: ${e.message}` : "Can't reach the receiver. Try again.";
+async function change(what, run, s = shown) {
+  Object.assign(s, { busy: what, last: what, note: "" });
+  panel();
+  try { await run(); if (what !== "covers") await load(); }
+  catch (e) {
+    if (e.status === 401) { s.busy = ""; return signedOut("Enter the receiver's password to change this album.", () => change(what, run, s)); }
+    s.note = what === "copy" && e.status === 502 ? "Couldn't save that. Try again." : failed(e);
+  }
+  s.busy = "";
+  if (shown === s) panel();
+  if (shown === s && s.covers && what === "covers") $("album").querySelector(".covers").scrollIntoView({ block: "nearest" });
+}
+$("album").addEventListener("close", () => { if ($("album").open) return; const a = shown && album(shown.id); shown = null; if (a) a.tile.focus(); });
+
+// A forgotten album can be put back, with the cover it had, while the bar at the bottom shows; it stays while it is pointed at.
+let timer;
+async function forget(a) {
+  await call("DELETE", at(a));
+  albums = albums.filter(x => x !== a);
+  if (shown?.id === a.release_group) shown = null;  // another one may be open by now
+  draw();
+  const again = `Couldn't put back \u201c${a.title}\u201d`, bar = (text, label, stays) => {
+    const close = () => inUse(box) ? wait() : box.remove(), wait = () => { clearTimeout(timer); timer = setTimeout(close, 10000); };
+    const box = el("div", {}, el("span", { className: "words" }, text), el("button", { onclick: async e => {
+      clearTimeout(timer);
+      e.target.disabled = true; box.firstChild.textContent = `Putting back \u201c${a.title}\u201d\u2026`;
+      const edition = /mbid-([0-9a-f-]{36})/.exec(a.cover);
+      try {
+        // As it was; when the receiver no longer has it, saved anew.
+        await call("POST", at(a), { undo: true }).catch(e => { if (e.status !== 404) throw e; return call("POST", at(a), edition && { cover: edition[1] }); });
+        box.remove(); await load(); album(a.release_group)?.tile.focus();
+      } catch (e) { if (box.isConnected) bar(again, "Try again", true); if (e.status === 401) signedOut("Enter the receiver's password to save albums.", () => $("gone").querySelector("button")?.click()); }
+    } }, label), el("button", { className: "off", title: "Close", ariaLabel: "Close", onclick: () => box.remove() }, "\u00d7"));
+    $("gone").replaceChildren(box);
+    box.children[1].focus();
+    if (!stays) wait();  // signing in, or a busy MusicBrainz, takes longer
+  };
+  bar(`Unsaved \u201c${a.title}\u201d`, "Undo");
+}
+
+// Adding one that has not played here yet.
+let round = 0, typing;
+function say(text, bad) { $("state").textContent = text; $("state").className = bad ? "note" : ""; }
+function adding(text = "") {
+  $("aq").value = text; $("found").replaceChildren();
+  box($("add")); $("aq").focus();
+  seek();
+}
+// wide: also what is only like it, singles and bootlegs. The receiver does that by itself when it finds nothing.
+const OURS = /\b(release-group|release)\/[0-9a-f]{8}-/i, LINK = /https?:|www\.|spotify:|\.(com|org|net|be)\//i, BARCODE = /^(\d[\s-]*){12,13}$/;
+async function seek(wide = false) {
+  const mine = ++round, q = $("aq").value.trim();
+  clearTimeout(typing);
+  if (q.length < 2) { $("found").replaceChildren(); return say("You can also type a barcode."); }
+  if (LINK.test(q) && !OURS.test(q)) { $("found").replaceChildren(); return say("Only musicbrainz.org album links work here.", true); }
+  say("Searching\u2026"); $("found").classList.add("old");
+  let found = [], loose;
+  try {
+    const answer = await call("GET", `/page/albums/find?${new URLSearchParams(wide ? { q, wide: 1 } : { q })}`);
+    found = answer.albums; loose = answer.loose || OURS.test(q) || BARCODE.test(q);
+    if (found.some(r => r.saved && !album(r.release_group))) await load();  // saved elsewhere meanwhile
+    if (mine !== round) return;
+    say(!found.length ? BARCODE.test(q) ? "Barcode not found. Try the artist and album." : "Nothing found. Check the spelling or paste a musicbrainz.org link."
+      : answer.more ? `The first ${found.length}${answer.loose ? " of the closest matches" : ""}. Add more words to narrow it down.` : answer.loose ? "Closest matches" : `${plural(found.length, "album")} found`);
+  } catch (e) {
+    if (mine !== round) return;
+    if (e.status === 401) { $("add").close(); return signedOut("Enter the receiver's password to add albums.", () => adding(q)); }
+    say(e.status === 502 ? "MusicBrainz is busy. Try again in a minute." : failed(e), true);
+  }
+  const further = document.activeElement?.id === "further";
+  $("found").classList.remove("old");
+  $("found").replaceChildren(...found.map(r => {
+    const mine = album(r.release_group), says = el("span", { className: mine ? "have" : "dim" }, mine ? "Saved" : "Add");
+    return el("button", { className: "choice", onclick: e => bring(r, e.currentTarget, says) }, picture(mine ? [mine.saved_cover, mine.cover] : [r.cover], 56),
+      el("span", { className: "words" }, el("b", {}, r.title), el("span", { className: "dim" }, [r.artist, r.year, r.type].filter(Boolean).join(" \u00b7 "))), says);
+  }), ...found.length && !loose ? [el("button", { id: "further", onclick: () => seek(true) }, "Include singles and bootlegs")] : []);
+  $("found").scrollTop = 0;
+  if (further) ($("found").querySelector("button") || $("aq")).focus();
+}
+async function bring(r, button, says) {
+  if (button.ariaDisabled) return;
+  const here = () => button.isConnected && $("add").open;
+  if (!album(r.release_group)) try {
+    button.ariaDisabled = "true"; says.textContent = "Adding\u2026";
+    await call("POST", at(r));
+    await load();
+  } catch (e) {
+    button.ariaDisabled = null; says.textContent = "Add";
+    if (e.status === 401) { const q = $("aq").value; $("add").close(); return signedOut("Enter the receiver's password to add albums.", () => adding(q)); }
+    const text = e.status === 404 ? "Can't add this one. MusicBrainz has no track list for it." : failed(e);
+    return here() ? say(text, true) : problem(`Couldn't add \u201c${r.title}\u201d. ${text}`);
+  }
+  if (!here()) return;
+  $("q").value = ""; wall();
+  $("add").close();
+  if (album(r.release_group)) show(album(r.release_group));
+}
+$("aq").oninput = () => { clearTimeout(typing); typing = setTimeout(seek, 400); };
+$("aq").onkeydown = e => { if (e.key === "Enter") seek(); };
+$("add").addEventListener("close", () => { round++; clearTimeout(typing); });
+$("shut").onclick = () => $("add").close();
+$("plus").onclick = () => adding();
+$("q").oninput = wall;
+$("sort").onclick = e => {
+  if (!e.target.dataset.by) return;
+  sort = e.target.dataset.by;
+  for (const b of $("sort").children) b.setAttribute("aria-pressed", b.dataset.by === sort);
+  wall();
+};
+
+const signIn = signing({ signed: draw, open: box });
+$("in").onclick = () => signIn("Enter the receiver's password.", () => raw || load());
+
+who = call("GET", "/page/login").then(a => { access = a; }, () => { /* asked again when needed */ });
+load(); look();
+lockscreen.follow();
+fresh(() => $("q").value || $("gone").childElementCount);  // a search, an album that can still be put back
+setInterval(look, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("sign").open) { load(); look(); } });  // not while a password is typed
+</script>
+</body>
+</html>

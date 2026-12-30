@@ -1,0 +1,70 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [Problems](https://github.com/groovesignal/groovesignal/blob/main/docs/problems.md) has the usual causes, so have a look there first.
+
+        **Anyone can answer here,** so if you know the answer to someone else's question, please help out. This is a hobby project without a support team. For Docker itself, [Docker's forum](https://forums.docker.com) is the better place.
+
+        **Everything you post here is public.**
+  - type: dropdown
+    id: step
+    attributes:
+      label: Where are you stuck?
+      options:
+        - Installing Docker or starting GrooveSignal
+        - Opening the page
+        - Installing the microphone over USB
+        - Connecting the microphone to Wi-Fi
+        - The microphone is connected, but no song shows up
+        - Opening it on a TV, tablet or phone
+        - HTTPS
+        - Updating, or moving to another computer
+        - Something else
+    validations:
+      required: true
+  - type: dropdown
+    id: computer
+    attributes:
+      label: What does GrooveSignal run on?
+      options:
+        - Mac
+        - Windows PC
+        - Raspberry Pi
+        - Synology NAS
+        - Unraid
+        - Linux server
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: see
+    attributes:
+      label: What do you see, and what have you tried?
+      description: If there's an error message, copy all of it. You can drop pictures in here too. Cover your Wi-Fi password and the microphone's key first. The welcome page can show the key.
+    validations:
+      required: true
+  - type: input
+    id: microphone
+    attributes:
+      label: Which microphone do you have?
+      description: Copy the model from the box or your order.
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      description: The ones you use for the step that doesn't work.
+      placeholder: MacBook with Chrome
+  - type: textarea
+    id: lines
+    attributes:
+      label: The last lines of the log
+      description: "Paste `docker logs --tail 20 groovesignal` in Terminal or PowerShell, and copy what comes back. On a Raspberry Pi or a server, connect to it first and put `sudo` in front. The lines can show songs you played and addresses in your home, such as 192.168.1.20. Take out what you don't want to share."
+      render: text
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: Before you send it
+      options:
+        - label: There's no password, key or anything else private in what I wrote or added.
+          required: true

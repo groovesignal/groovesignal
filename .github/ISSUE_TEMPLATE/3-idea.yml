@@ -1,0 +1,31 @@
+name: I have an idea
+description: Something GrooveSignal can't do yet, or could do better.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Has [someone already asked for it](https://github.com/groovesignal/groovesignal/issues?q=is%3Aissue+label%3Aenhancement)? Then add a 👍 there, so it's clear how many people want it.
+
+        **Everything you post here is public.** Please use one form for each idea. This is a hobby project, so not every idea will make it in.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like GrooveSignal to do?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: When would you use it?
+      description: Tell us how you listen, and what you do now instead.
+    validations:
+      required: true
+  - type: upload
+    id: pictures
+    attributes:
+      label: Pictures
+      description: A sketch, or a picture of another app that does it well.
+    validations:
+      required: false
+      accept: ".png,.jpg,.jpeg,.webp,.gif"

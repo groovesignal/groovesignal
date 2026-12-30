@@ -1,0 +1,37 @@
+# Runs the receiver with the settings in .env, which goes in the same folder: sudo docker compose up -d
+name: groovesignal
+services:
+  groovesignal:
+    # To stay on a version, or go back to one, write GROOVESIGNAL_VERSION=0.1.0 in .env.
+    image: ghcr.io/groovesignal/groovesignal:${GROOVESIGNAL_VERSION:-latest}
+    # Only for "docker compose up -d --build", which makes the image from a checkout.
+    build:
+      context: .
+      args:
+        REVISION: ${REVISION:-}
+    container_name: groovesignal
+    restart: unless-stopped
+    env_file: .env
+    environment:  # inside the container; ports: has the outside
+      GROOVESIGNAL_BIND: 0.0.0.0
+      GROOVESIGNAL_PORT: 8765
+      GROOVESIGNAL_WEB: ${GROOVESIGNAL_WEB:+0.0.0.0:8080}
+      GROOVESIGNAL_HOST_BIND: ${GROOVESIGNAL_BIND:-}  # where to look for a Tuneshine
+    ports:
+      # On every address of this machine, in case the router gives it a new one. Only a microphone with the key gets in.
+      - ${GROOVESIGNAL_BIND:-0.0.0.0}:${GROOVESIGNAL_PORT:-8765}:8765
+      - ${GROOVESIGNAL_WEB:-127.0.0.1:}:8080  # without GROOVESIGNAL_WEB nothing answers here
+    volumes:
+      - data:/data  # plays, saved albums, covers, settings and the password's hash
+    init: true  # without it a stop during the first second is ignored
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges]
+    mem_limit: 256m
+    memswap_limit: 256m
+    ulimits:
+      core: 0
+    tmpfs: /run/groovesignal:uid=65534,gid=65534,mode=0700
+volumes:
+  data:
+    name: groovesignal-data

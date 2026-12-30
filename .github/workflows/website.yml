@@ -1,0 +1,48 @@
+# The website (scripts/website.py) with the page that installs the microphone's firmware (docs/setup), on GitHub Pages. A release
+# starts it (release.yml). To correct a page without a release, press "Run workflow". The pages come from main, and the firmware
+# from the latest release.
+name: Website
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Firmware of another release than the latest, such as v1.0.0-rc1
+permissions:
+  contents: read
+concurrency: website
+jobs:
+  page:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Make the pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          python3 scripts/website.py site
+          cp -r docs/setup site/setup  # so it is at /setup/, where the README links to
+          tag=${TAG:-$(gh release view --json tagName --jq .tagName)}
+          for file in {bootloader,partitions,boot_app0,firmware}.bin {GPL-3.0,newlib,source}.txt manifest.json; do
+            gh release download "$tag" --dir site/setup/firmware --pattern "$file"
+          done
+          # Against what was signed for that release: main may be ahead of it.
+          git fetch --depth 1 origin tag "$tag"
+          git checkout "$tag" -- firmware
+          python3 -m scripts.sign_firmware --check site/setup/firmware
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        id: deploy

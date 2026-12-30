@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<!-- Draws docs/images/microphone*.webp from M5Stack's size drawing (path tracing in the browser). Open it from a local web server and
+     save the picture; ?m=1 clear background, ?n= samples, ?w= &h= size, ?az= &el= &d= the camera's angles and distance. --><meta charset=utf-8><title>mic render</title><style>body{margin:0;background:#0b0b0c}canvas{width:100vw;display:block}</style><canvas id=c></canvas>
+<script type=x id=fs>#version 300 es
+precision highp float; precision highp int;
+uniform sampler2D prev; uniform vec2 res; uniform int frame; uniform int mode; uniform vec4 cam; // az, el, dist, fov
+uniform vec3 look; out vec4 o;
+uint s; float rnd(){ s=s*747796405u+2891336453u; uint w=((s>>((s>>28u)+4u))^s)*277803737u; w=(w>>22u)^w; return float(w)/4294967296.; }
+float smax(float a,float b,float k){ float h=max(k-abs(a-b),0.)/k; return max(a,b)+h*h*k*.25; }
+float box2(vec2 p,vec2 b,float r){ vec2 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
+float box3(vec3 p,vec3 b,float r){ vec3 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r; }
+float ext(float d,float z,float h,float r){ vec2 w=vec2(d,abs(z)-h)+r; return min(max(w.x,w.y),0.)+length(max(w,0.))-r; }
+const float T=8.4;
+// The case, from M5Stack's size drawing (mm): 24 x 24 x 16.8, corners R3, seam 11.6 below the top.
+float body(vec3 p){
+  float half_=12.-.012*(p.z+T);
+  float d=ext(box2(p.xy,vec2(half_),3.),p.z,T,.55);
+  if(d>1.5) return d*.95;
+  float seam=max(abs(p.z+3.2)-.07,-(d+.13)); d=smax(d,-seam,.08);
+  // U-shaped button
+  vec2 u=p.xy-vec2(0.,4.4); float U=u.y<0.?abs(length(u)-5.5):length(vec2(abs(u.x)-5.5,max(u.y-5.9,0.)));
+  d=smax(d,-max(U-.17,T-3.-p.z),.12);
+  // 22 holes
+  vec2 h=p.xy-vec2(0.,-6.32); float P=2.085; float c=round(h.x/P); c=clamp(c,-4.,4.);
+  float H=1e3; for(float i=-1.;i<=1.;i++){ float k=clamp(c+i,-4.,4.); bool even=mod(abs(k),2.)<.5; float y=even?(h.y>0.?1.06:-1.06):clamp(round(h.y/2.12),-1.,1.)*2.12; H=min(H,length(h-vec2(k*P,y))-.53); }
+  d=smax(d,-max(H,T-4.-p.z),.14);
+  // two notches on each side
+  vec3 n=vec3(abs(p.x),abs(p.y-3.58)-1.56,p.z);
+  d=smax(d,-box3(n-vec3(13.,0.,T),vec3(3.17,.52,4.4),.5),.2);
+  d=smax(d,-box3(n-vec3(9.4,0.,T-1.7),vec3(.9,.36,.8),.2),.05);
+  // reset window on the left
+  if(p.x<0.){ float w=box3(p-vec3(-12.6,4.4,T-10.5),vec3(2.6,3.3,4.5),.7); d=smax(d,-w,.15);
+    d=min(d,box3(p-vec3(-9.6,4.4,T-8.9),vec3(1.85,2.55,1.9),.45)); }
+  // connector openings in front
+  d=smax(d,-box3(p-vec3(0.,-12.,T-9.9),vec3(5.0,6.5,2.2),1.2),.12);
+  d=smax(d,-box3(p-vec3(0.,-12.,T-14.9),vec3(6.2,6.5,3.0),.15),.12);
+  return d*.92;
+}
+vec2 un(vec2 a,vec2 b){ return a.x<b.x?a:b; }
+vec2 map(vec3 p){
+  vec2 r=vec2(body(p),0.);
+  if(p.y<-4.&&abs(p.x)<7.){
+    vec3 q=p-vec3(0.,-8.0,T-9.35); float sh=ext(box2(q.xz,vec2(4.6,1.6),1.55),q.y,3.7,.12); float in_=box2(q.xz,vec2(4.28,1.28),1.25);
+    sh=max(sh,-max(in_,q.y+1.)); r=un(r,vec2(sh,1.));
+    r=un(r,vec2(ext(box2(q.xz,vec2(4.28,1.28),1.25),q.y-1.6,1.8,.02),2.));
+    r=un(r,vec2(box3(q-vec3(0.,-.4,0.),vec3(3.35,2.6,.34),.12),5.));
+    r=un(r,vec2(box3(p-vec3(0.,-7.6,T-11.5),vec3(5.0,3.9,.42),.05),2.)); // board
+    vec3 g=p-vec3(0.,-7.7,T-14.35); float w=box3(g,vec3(5.25,3.9,2.4),.15); w=max(w,-box3(g-vec3(0.,-2.,-.1),vec3(4.45,4.6,1.75),.1));
+    w=max(w,-box3(g-vec3(0.,-3.,-2.),vec3(2.9,2.6,1.4),.1)); r=un(r,vec2(w,3.));
+    float k=clamp(round(g.x/2.),-2.,1.); vec3 pn=g-vec3((clamp(floor(g.x/2.),-2.,1.)+.5)*2.,-.4,.1); r=un(r,vec2(box3(pn,vec3(.25,2.6,.25),.05),1.));
+  }
+  return r;
+}
+vec3 nor(vec3 p){ vec2 e=vec2(.004,-.004); return normalize(e.xyy*map(p+e.xyy).x+e.yyx*map(p+e.yyx).x+e.yxy*map(p+e.yxy).x+e.xxx*map(p+e.xxx).x); }
+bool hit(vec3 ro,vec3 rd,out float t,out float m){
+  vec3 b=vec3(13.,13.,9.); vec3 n=-ro/rd, k=abs(b/rd); vec3 a=n-k,c=n+k; float tn=max(max(a.x,a.y),a.z),tf=min(min(c.x,c.y),c.z);
+  if(tn>tf||tf<0.) return false; t=max(tn,0.);
+  for(int i=0;i<170;i++){ vec2 h=map(ro+rd*t); if(h.x<.0015){ m=h.y; return true; } t+=h.x; if(t>tf) return false; } m=map(ro+rd*t).y; return true; }
+// Studio light: a large softbox above, a cool one on the left, rims in the colors of the page's glow
+float soft(vec3 d,vec3 c,float a,float b){ return smoothstep(a,b,dot(d,normalize(c))); }
+vec3 env(vec3 d){
+  vec3 e=mix(vec3(.07,.075,.11),vec3(.22,.24,.30),smoothstep(-.2,1.,d.z));
+  e+=vec3(1.,.97,.92)*5.2*soft(d,vec3(-.5,.9,1.),.84,.93);
+  e+=vec3(.75,.88,1.)*.85*soft(d,vec3(-1.,-.1,.4),.80,.95);
+  e+=vec3(1.,.93,.88)*1.25*soft(d,vec3(.25,-1.,.55),.82,.96);
+  e+=vec3(.62,.35,1.)*4.2*soft(d,vec3(1.,.25,.15),.82,.95);
+  return e; }
+vec3 basis(vec3 n,float cz,float ph){ vec3 a=abs(n.z)<.9?vec3(0,0,1):vec3(1,0,0); vec3 x=normalize(cross(a,n)),y=cross(n,x); float r=sqrt(max(0.,1.-cz*cz)); return normalize(x*r*cos(ph)+y*r*sin(ph)+n*cz); }
+vec3 trace(vec3 ro,vec3 rd){
+  vec3 th=vec3(1.),L=vec3(0.);
+  for(int b=0;b<5;b++){ float t,m; bool h=hit(ro,rd,t,m); float tf=rd.z<0.?(-T-ro.z)/rd.z:1e9;
+    if(!h){ if(tf<1e8&&tf>0.){ L+=th*vec3(.012,.012,.016); } else L+=th*env(rd); break; }
+    vec3 p=ro+rd*t,n=nor(p); if(dot(n,rd)>0.) n=-n;
+    vec3 al=vec3(.092,.50,.535); float f0=.04,ro_=.34; bool metal=false;
+    if(m<.5){ bool deep=p.z<T-.42&&abs(p.x)<9.75&&p.y>-9.6&&p.z>2.&&p.y<10.6; if(deep||(p.y>-1.6&&p.y<10.4&&abs(p.x)<5.8&&p.z<T-.13&&p.z>2.)){ al=vec3(.003); f0=.01; } }
+    else if(m<1.5){ al=vec3(.72,.72,.74); metal=true; ro_=.3; } else if(m<2.5){ al=vec3(.012); ro_=.3; }
+    else if(m<3.5) al=vec3(.72,.71,.68); else { al=vec3(.16,.16,.17); ro_=.5; }
+    float F=f0+(1.-f0)*pow(1.-max(0.,-dot(rd,n)),5.); if(metal) F=1.; else if(m<.5) F*=.75;
+    p+=n*.006;
+    if(rnd()<F){ float a=ro_*ro_; float u=rnd(); float cz=sqrt((1.-u)/(1.+(a*a-1.)*u)); vec3 hh=basis(n,cz,6.28318*rnd()); rd=reflect(rd,hh); if(dot(rd,n)<=0.) break; if(metal) th*=al; }
+    else { th*=al; rd=basis(n,sqrt(rnd()),6.28318*rnd()); }
+    ro=p; if(b>1){ float q=max(th.x,max(th.y,th.z)); if(rnd()>q) break; th/=q; } }
+  return min(L,vec3(12.)); }
+vec3 hsl(float h,float s_,float l){ vec3 k=mod(vec3(0.,8.,4.)+h/30.,12.); float a=s_*min(l,1.-l); return l-a*max(vec3(-1.),min(min(k-3.,9.-k),vec3(1.))); }
+vec3 lin(vec3 c){ return pow(c,vec3(2.2)); }
+// The waiting screen's glow: two soft circles, 120 degrees apart in hue
+vec3 bg(vec2 uv){ float A=res.x/res.y; vec2 q=(uv-.5)*vec2(A,1.);
+  float a=smoothstep(.82,0.,length(q-vec2(-.40,.22))),b=smoothstep(.82,0.,length(q-vec2(.42,-.16)));
+  vec3 c=mix(vec3(.043,.043,.047),hsl(185.,.65,.22),a*.95); c=mix(c,hsl(275.,.55,.24),b*.85);
+  return lin(c*(1.-.5*smoothstep(.3,1.05,length(q)))); }
+void main(){
+  s=uint(gl_FragCoord.x)*1973u+1u; rnd(); s^=uint(gl_FragCoord.y)*9277u; rnd(); s^=uint(frame)*26699u; rnd(); rnd();
+  vec4 old=texelFetch(prev,ivec2(gl_FragCoord.xy),0);
+  vec2 fc=gl_FragCoord.xy+vec2(rnd()+rnd()-1.,rnd()+rnd()-1.)*.75; vec2 q=(fc-.5*res)/res.y;
+  vec3 d=vec3(-sin(cam.x)*cos(cam.y),-cos(cam.x)*cos(cam.y),sin(cam.y)); vec3 ro=look+d*cam.z;
+  vec3 f=-d,r=normalize(cross(f,vec3(0,0,1))),u=cross(r,f); vec3 rd=normalize(f+(r*q.x+u*q.y)*2.*tan(cam.w*.5));
+  vec3 back=bg(gl_FragCoord.xy/res); vec4 c; float t,m; vec3 e=vec3(0.);
+  if(hit(ro,rd,t,m)) c=vec4(trace(ro,rd),1.);
+  else { float tf=rd.z<0.?(-T-ro.z)/rd.z:1e9; c=mode==1?vec4(0.):vec4(back,1.);
+    if(tf<400.){ vec3 p=ro+rd*tf+vec3(0.,0.,.004); float tt,mm; vec3 w=basis(vec3(0,0,1),sqrt(rnd()),6.28318*rnd()); bool sh=hit(p,w,tt,mm);
+      if(mode==1) { vec2 e2=abs(gl_FragCoord.xy/res-.5)*2.; c=vec4(0.,0.,0.,sh?.62*smoothstep(1.,.72,max(e2.x,e2.y)):0.); }
+      else { c.rgb*=sh?.12:1.; vec3 rr=reflect(rd,basis(vec3(0,0,1),1.-.0045*rnd(),6.28318*rnd())); float F=.05+.95*pow(1.-max(0.,-rd.z),5.); if(hit(p,rr,tt,mm)) c.rgb+=trace(p,rr)*F*1.5*exp(-tt*.10); } } }
+  o=old+c;
+}</script>
+<script type=x id=fs2>#version 300 es
+precision highp float; uniform sampler2D prev; uniform float n; uniform int mode; out vec4 o;
+void main(){ vec4 c=texelFetch(prev,ivec2(gl_FragCoord.xy),0)/n; vec3 x=c.rgb; if(mode==1&&c.a>0.) x/=c.a;
+  vec3 y=x; float k=.72; y=mix(y,k+(1.-k)*(1.-exp(-(y-k)/(1.-k))),step(k,y)); // soft shoulder for the highlights only
+  y=pow(max(y,0.),vec3(1./2.2)); float g=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5; y+=g/255.;
+  o=mode==1?vec4(y*c.a,c.a):vec4(y,1.); }</script>
+<script>
+const P=new URLSearchParams(location.search),W=+(P.get('w')||900),H=+(P.get('h')||675),N=+(P.get('n')||60),mode=+(P.get('m')||0),name=P.get('name')||'t';
+const c=document.getElementById('c');c.width=W;c.height=H;const gl=c.getContext('webgl2',{preserveDrawingBuffer:true,premultipliedAlpha:true});gl.getExtension('EXT_color_buffer_float');
+const vs='#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}';
+const prog=id=>{const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,document.getElementById(id).textContent]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS)){window.err=gl.getShaderInfoLog(h);console.error(window.err)}gl.attachShader(p,h)}gl.linkProgram(p);return p};
+const A=prog('fs'),B=prog('fs2'),T=[0,1].map(()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,W,H,0,gl.RGBA,gl.FLOAT,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return{t,f}});
+const num=(k,d)=>+(P.get(k)??d),rad=Math.PI/180;gl.viewport(0,0,W,H);const U=(p,k)=>gl.getUniformLocation(p,k);
+window.i=0;const t0=performance.now(),ch=new MessageChannel();
+function step(){gl.useProgram(A);gl.bindFramebuffer(gl.FRAMEBUFFER,T[(i+1)%2].f);gl.bindTexture(gl.TEXTURE_2D,T[i%2].t);
+ gl.uniform2f(U(A,'res'),W,H);gl.uniform1i(U(A,'frame'),i);gl.uniform1i(U(A,'mode'),mode);gl.uniform4f(U(A,'cam'),num('az',30)*rad,num('el',42)*rad,num('d',110),num('fov',22)*rad);gl.uniform3f(U(A,'look'),num('lx',0),num('ly',0),num('lz',-1));gl.drawArrays(gl.TRIANGLES,0,3);i++;
+ if(i%8==0||i==N){gl.useProgram(B);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,T[i%2].t);gl.uniform1f(U(B,'n'),i);gl.uniform1i(U(B,'mode'),mode);gl.drawArrays(gl.TRIANGLES,0,3);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))}
+ if(i<N)ch.port2.postMessage(0);else c.toBlob(async b=>{await fetch('/save/'+name+'.png',{method:'POST',body:b});window.done=(performance.now()-t0)/1000})}
+ch.port1.onmessage=step;step();
+</script>

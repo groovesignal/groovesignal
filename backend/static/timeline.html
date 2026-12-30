@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GrooveSignal: timeline</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="manifest" href="/app.webmanifest" crossorigin="use-credentials">
+<meta name="theme-color" content="#0b0b0c">
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="/pages.css">
+<style>
+  /* The look of /watch: near black, rounded covers, glows and lines in each cover's colors. */
+  main { position: relative; max-width: 760px; margin: 0 auto; padding: 28px 18px 60px; }
+  .mic { display: flex; align-items: center; gap: 9px; padding: 7px 15px 7px 12px; border: 0; border-radius: 999px; background: #ffffff1c; color: #f4f4f5; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+  .mic:hover { background: #ffffff30; } .mic.muted { background: #ef444433; color: #fecaca; } .mic.muted:hover { background: #ef44444d; }
+  .mic path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; } .mic:not(.muted) .slash { display: none; } .mic .slash { stroke-width: 2; }
+  .mic svg { width: 16px; height: 16px; fill: currentColor; }
+  #todo { color: #fbbf24; }
+  /* The menu's moving pictures that only this page has. */
+  .ico .run { stroke-dasharray: 100; } .ico .pop { transform-box: fill-box; transform-origin: 50% 50%; }
+  #menu:is(:hover, :focus-within) .run { animation: run 2.6s ease-in-out infinite; } #menu:is(:hover, :focus-within) .pop { animation: pop 2.6s ease-out infinite; }
+  @keyframes run { from { stroke-dashoffset: 100; } 60%, to { stroke-dashoffset: 0; } } @keyframes pop { 0%, 30% { transform: scale(0); } 45%, 100% { transform: none; } }
+  .cap { color: #a1a1aa; }
+  #tl { position: relative; margin-top: 10px; }
+  #wire { position: absolute; left: 0; top: 0; width: 72px; overflow: visible; pointer-events: none; }
+  .row { display: flex; gap: 12px; align-items: center; padding-left: 72px; min-height: 34px; }
+  .row.day { min-height: 44px; }
+  .row.loose { min-height: 58px; }
+  .words { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .loose b { font-weight: 600; display: block; }
+  /* Names in full, on more lines when they are long; who else is on a song moves down as a whole. */
+  #tl .words { overflow: visible; white-space: normal; overflow-wrap: anywhere; text-wrap: pretty; }
+  .song, .loose { box-sizing: border-box; padding-top: 5px; padding-bottom: 5px; } .song:has(.num) { align-items: baseline; }
+  .song .words .dim { display: inline-block; font-size: 13px; } .loose .at { display: none; }
+  .read { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }  /* for screen readers: what a dot's shape says */
+  .song.unheard, .song.unheard .dim { color: #85858d; }
+  time { color: #a1a1aa; font-size: 12px; font-variant-numeric: tabular-nums; flex: none; }
+  button.off { color: #85858d; }
+  .float .words { margin-right: 6px; }
+  /* Songs grouped by hand and looked up as one album: ticked, or dragged onto each other. */
+  .tick { width: 32px; height: 32px; padding: 0; flex: none; display: grid; place-items: center; background: none; } .tick:hover { background: none; }
+  .tick svg { width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 2px #85858d; } .tick path { fill: none; stroke: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .tick[aria-pressed=true] svg { background: #f4f4f5; box-shadow: none; } .tick[aria-pressed=true] path { stroke: #0b0b0c; }
+  .card .tick { position: absolute; top: 12px; right: 12px; } .picking .pick { cursor: pointer; }
+  .pick { user-select: none; -webkit-user-select: none; cursor: grab; } .card.sel, .card.over { box-shadow: inset 0 0 0 2px #f4f4f5; } .lift { opacity: .35; }
+  .row.pick { border-radius: 10px; } .row.pick:is(.sel, .over) { background: linear-gradient(#ffffff14 0 0) 64px 0 / calc(100% - 64px) 100% no-repeat; }
+  .grip { display: none; width: 28px; height: 36px; place-items: center; touch-action: none; flex: none; } .grip svg { width: 14px; height: 20px; fill: #85858d; }
+  @media (pointer: coarse) { .grip { display: grid; } } .card > .grip { position: absolute; top: 50px; right: 14px; }
+  #ghost { position: fixed; z-index: 6; display: flex; align-items: center; gap: 12px; width: 260px; box-sizing: border-box; padding: 8px 16px 8px 8px; border-radius: 14px; pointer-events: none;
+           background: #27272a; box-shadow: 0 0 0 1px #ffffff24, 0 12px 34px #000b; } #ghost b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+  .group { box-shadow: none; outline: 1.5px dashed #85858d; outline-offset: -1.5px; } .group.over { box-shadow: none; outline: 2px solid #f4f4f5; }
+  .stack { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 116px; } .stack .art { border-radius: 6px; } .stack .art:only-child { border-radius: 10px; }
+  .marker.new { box-shadow: inset 0 0 0 2px #a1a1aa; background: #0b0b0c; } .row.from { min-height: 44px; }
+  .num { width: 18px; text-align: right; color: #a1a1aa; font-size: 12px; flex: none; }
+  .art { border-radius: 10px; box-shadow: 0 0 0 1px #ffffff1f; flex: none; object-fit: cover; background: #1c1c1f; }
+  .card { margin: 10px 0 10px 72px; border-radius: 14px; padding: 16px; display: flex; flex-wrap: wrap; gap: 16px;
+          align-items: center; box-shadow: inset 0 0 0 1px #ffffff14; background: #131315; }
+  .card .info { min-width: 0; flex: 1 1 210px; }
+  .card h2 { font-size: 22px; font-weight: 700; letter-spacing: -.01em; line-height: 1.15; margin: 5px 0 4px;
+             overflow-wrap: anywhere; }
+  .card .cap, .card p { color: #e4e4e7; margin: 0; } .card .note { margin: 10px 0 0; color: #fbbf24; } .card .guests { margin-bottom: 4px; color: #a1a1aa; font-size: 13.5px; text-wrap: pretty; } .card .facts { font-weight: 500; } .facts .dim { font-weight: 400; }
+  .covers { flex-basis: 100%; }
+  .covers .acts { gap: 14px; }
+  .covers .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-right: -4px; }
+  .covers .top + .acts { margin-top: 6px; }
+  .covers .acts button { background: none; padding: 0; border-radius: 10px; width: 92px; text-align: left; font-weight: 400;
+                   font-size: 12px; color: #d4d4d8; align-self: flex-start; }
+  .covers img { display: block; width: 92px; height: 92px; margin-bottom: 5px; }
+  /* What an album is shown as: a record, a CD, or a stream's sound bars, in the album's color. It is tucked
+     into the cover like into a sleeve, and slides out and turns while the album plays, or its card or mark is pointed at
+     or tapped. The room for it stays, so the words do not move. */
+  .disc.small.record .turn { background: conic-gradient(transparent 0 25deg, #ffffff73 55deg, transparent 85deg 205deg, #ffffff40 235deg, transparent 265deg), var(--small-vinyl); }
+  /* Paused, not removed, so a record or CD stops where it is. */
+  .disc.record .turn { animation: spin 3s linear infinite paused; } .disc.cd .turn { animation: spin 1.6s linear infinite paused; }
+  :is(.on, .held, section:has(:is(.card, .marker):hover)) .disc .turn { animation-play-state: running; }
+  #tl { --play: paused; } :is(.on, .held, section:has(:is(.card, .marker):hover)) { --play: running; }
+  :is(.on, .held, section:has(:is(.card, .marker):hover)) .disc.stream rect { animation: bar .9s ease-in-out infinite alternate; }
+  :is(.on, .held, section:has(:is(.card, .marker):hover)) .disc.stream rect:nth-of-type(2n) { animation-duration: .7s; } :is(.on, .held, section:has(:is(.card, .marker):hover)) .disc.stream rect:nth-of-type(3n) { animation-duration: 1.15s; }
+  .sleeve { position: relative; width: 116px; height: 116px; flex: none; margin-right: 50px; }
+  .sleeve .art { position: relative; display: block; }
+  .sleeve .disc { position: absolute; top: 3px; left: 3px; width: 110px; height: 110px; box-shadow: 0 4px 14px #0009; transition: left .5s ease; }
+  :is(.on, .held, section:has(:is(.card, .marker):hover)) .sleeve .disc { left: 54px; }
+  .sleeve .disc.cassette { width: 70.4px; left: 43px; } :is(.on, .held, section:has(:is(.card, .marker):hover)) .sleeve .disc.cassette { left: 94px; }
+  .sleeve .disc.minidisc { top: 6px; height: 103.4px; }
+  .sleeve .disc.record .turn { background: var(--shiny-vinyl); }
+  .card { position: relative; }
+  .card .more { position: absolute; top: 12px; right: 12px; }
+  .can .info { padding-right: 34px; box-sizing: border-box; }
+  .menu { gap: 2px; min-width: 176px; } .card .menu { top: 50px; right: 12px; } .menu button { white-space: nowrap; } .menu [aria-pressed=true] { background: #ffffff1c; }
+  .menu .cap { padding: 6px 10px 2px; } .menu hr { width: calc(100% - 8px); height: 1px; margin: 5px 4px; border: 0; background: #ffffff1f; }
+  /* The menu's other choices as little scenes with the album's own disc, as detailed as the discs above them:
+     its cover with the disc sliding out, the disc snapped in two, and the disc leaving: the needle lifts off
+     the record, the CD pops out of a player, a stream turns to pixels. They move when the discs do. */
+  .scene { --c: var(--album, #a1a1aa); --b: var(--bars, var(--c)); position: relative; flex: none; width: 24px; height: 24px; }
+  .scene.stream { --c: var(--album, #60a5fa); }
+  .scene i { position: absolute; display: block; box-sizing: border-box; } .scene > svg { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; overflow: visible; }
+  .scene.cover .disc { position: absolute; width: 18px; height: 18px; top: 3px; left: 3px; } .scene.cover .disc.record { box-shadow: 0 0 0 1px #71717a; }
+  .scene.cover .disc.cassette { rotate: 90deg; margin-left: 3px; }  /* upright, as behind the large cover */
+  .case { width: 18px; height: 18px; top: 3px; left: 0; border-radius: 1.5px; overflow: hidden; box-shadow: 0 0 0 .8px #ffffff80, 1.5px 0 3px #000c; }
+  .case .art { display: block; width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
+  .case::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(115deg, #ffffff66, transparent 34%); }
+  .cd .case { width: 19px; } .cd .case::after { background: linear-gradient(90deg, #2b2b30 1.6px, #d4d4d8 1.6px 2.2px, transparent 2.2px), linear-gradient(115deg, #ffffff99, transparent 26% 60%, #ffffff40 61% 68%, transparent 69%); }
+  .stream .case { border-radius: 5px; }
+  .scene.forget i { top: 0; right: 0; bottom: 0; left: 0; } .scene.forget .disc .turn { animation: none; }
+  .forget i:first-child { --to: 1.4px; transform: translate(-1.6px, .4px) rotate(-9deg); clip-path: polygon(-10% -10%, 58% -10%, 58% 0, 44% 28%, 58% 47%, 42% 68%, 52% 100%, 52% 110%, -10% 110%); }
+  .forget i:last-child { --to: -1.4px; transform: translate(1.6px, -.4px) rotate(9deg); clip-path: polygon(110% -10%, 58% -10%, 58% 0, 44% 28%, 58% 47%, 42% 68%, 52% 100%, 52% 110%, 110% 110%); }
+  .arm { transform-origin: 86% 10%; }
+  .scene.wrong .disc { position: absolute; width: 15px; height: 15px; } .wrong .disc:first-child { left: 0; top: 0; } .wrong .disc:last-child { right: 0; bottom: 0; }
+  .scene.copies .disc { position: absolute; width: 17px; height: 17px; } .copies .disc:first-child { left: 0; top: 0; } .copies .disc:last-child { right: 0; bottom: 0; }
+  .loosen .disc { position: absolute; width: 14px; height: 14px; left: 0; top: 5px; } .loosen circle { --to: 14px; fill: var(--c); }
+  @keyframes swap { 0%, 20% { transform: none; } 80%, 100% { transform: translate(var(--to), var(--to)); } } .wrong .disc:first-child { --to: 9px; } .wrong .disc:last-child { --to: -9px; }
+  :is(.on, .held, section:has(:is(.card, .marker):hover)) .wrong > .disc { animation: swap 1.4s ease-in-out infinite alternate; }
+  :is(.on, .held, section:has(:is(.card, .marker):hover)) .loosen circle { animation: apart 1.1s ease-in-out infinite alternate; }
+  .slot .disc:is(.cassette, .minidisc) { top: 6px; } .slot { left: 0; right: 0; top: 0; height: 15px; overflow: hidden; } .slot .disc { position: absolute; width: 20px; height: 20px; left: 2px; top: 9px; }
+  .player { left: 0; right: 0; bottom: 1px; height: 9px; border-radius: 2px 2px 3px 3px; box-shadow: 0 0 0 .7px #8b909b;
+            background: radial-gradient(circle at 19.5px 5px, var(--b) 1.4px, transparent 1.9px), linear-gradient(color-mix(in srgb, var(--c) 80%, #000) 0 0) 3px 3.6px / 10px 3px no-repeat,
+              linear-gradient(#0b0b0c 1.4px, #c9cdd5 1.4px 2.2px, #6b7280 3px, #3f434c 65%, #23252b); }
+  @property --edge { syntax: "<percentage>"; inherits: false; initial-value: 60%; }
+  .remove.stream .disc { --edge: 60%; clip-path: polygon(-5% -5%, calc(var(--edge) + 12%) -5%, calc(var(--edge) + 12%) 12%, var(--edge) 12%, var(--edge) 25%, calc(var(--edge) + 12%) 25%,
+      calc(var(--edge) + 12%) 37%, calc(var(--edge) - 6%) 37%, calc(var(--edge) - 6%) 50%, calc(var(--edge) + 6%) 50%, calc(var(--edge) + 6%) 62%, calc(var(--edge) - 6%) 62%,
+      calc(var(--edge) - 6%) 75%, calc(var(--edge) + 6%) 75%, calc(var(--edge) + 6%) 88%, calc(var(--edge) - 6%) 88%, calc(var(--edge) - 6%) 105%, -5% 105%); }
+  .bits rect { transform-box: fill-box; }
+  @keyframes out { from { left: 3px; } to { left: 7px; } }
+  @keyframes apart { to { translate: var(--to) 0; } }
+  @keyframes lift { 0%, 25% { transform: none; } 65%, 100% { transform: rotate(-34deg); } }
+  @keyframes eject { 0%, 25% { top: 9px; } 70%, 100% { top: .5px; } }
+  @keyframes crumble { 0%, 12% { --edge: 106%; } 72%, 86% { --edge: -13%; opacity: 1; } 87% { --edge: 106%; opacity: 0; } 100% { --edge: 106%; } }
+  @keyframes blow { 0% { opacity: 0; transform: none; } 2% { opacity: 1; transform: none; } 34%, 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.5); } }
+  :is(.on, .held, section:has(:is(.card, .marker):hover)) .scene.cover .disc { animation: out 1.3s ease-in-out infinite alternate; }
+  :is(.on, .held, section:has(:is(.card, .marker):hover)) .forget i { animation: apart 1.1s ease-in-out infinite alternate; }
+  :is(.on, .held, section:has(:is(.card, .marker):hover)) .arm { animation: lift 1.7s ease-in-out infinite alternate; }
+  :is(.on, .held, section:has(:is(.card, .marker):hover)) .slot .disc { animation: eject 1.7s ease-in-out infinite alternate; }
+  :is(.on, .held, section:has(:is(.card, .marker):hover)) .remove.stream .disc { animation: crumble 2.8s linear infinite; }
+  :is(.on, .held, section:has(:is(.card, .marker):hover)) .bits rect { animation: blow 2.8s ease-out var(--at) infinite both; }
+  @media (prefers-reduced-motion: reduce) { .disc *, .scene * { animation: none !important; } .sleeve .disc { transition: none; } }
+  /* On the line: the same disc, with green (saved) or amber (not) in the middle, or as the bars. */
+  .marker { position: absolute; z-index: 1; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; box-shadow: 0 0 0 1px #52525b; }
+  .timed .marker::before { content: ""; position: absolute; top: -5px; right: -5px; bottom: -5px; left: -5px; border-radius: 50%; background: conic-gradient(var(--saved) calc(var(--done) * 360deg), #52525b 0);
+      -webkit-mask: radial-gradient(circle closest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px)); mask: radial-gradient(circle closest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px)); }
+  .timed .marker { box-shadow: 0 0 0 5px #0b0b0c; }
+  .marker .disc.small { width: 100%; height: 100%; box-shadow: none; }
+  .marker:has(.cassette, .minidisc) { background: #1c1c1f; } .marker .disc:is(.cassette, .minidisc) { --album: var(--saved); width: 76%; height: 76%; margin: 12%; }
+  .marker .disc.record .turn::after { top: 29%; right: 29%; bottom: 29%; left: 29%; background: radial-gradient(circle closest-side, #0b0b0c 0 20%, var(--saved) 26%); }
+  /* A CD's middle is smaller than a record's label, as on the large one. */
+  .marker .disc.cd .turn::after { background: radial-gradient(circle closest-side, #0b0b0c 0 10%, var(--saved) 14% 31%, #6b7280 34% 36%, transparent 40% 96%, #6b7280 99%); }
+  .marker .disc.stream .turn { box-shadow: none; background: #1c1c1f; } .marker .disc.stream rect { fill: var(--saved); }
+  .note { margin: 10px 0 0; color: #fbbf24; font-size: 13px; } #lost { margin: 14px 0 4px; font-size: 14px; } #lost a { color: inherit; }
+  button.link { padding: 0; border-radius: 4px; background: none; color: inherit; font: inherit; text-decoration: underline; }
+  .tail { height: 50px; }
+  /* What the marks mean: read once, so not on the page. */
+  #marks { width: 420px; } #marks .cap { margin: 14px 0 4px; } #marks .acts { justify-content: flex-end; }
+  .mark { display: flex; align-items: center; gap: 12px; padding: 6px 0; font-size: 14px; color: #d4d4d8; } .mark small { display: block; font-size: 12px; color: #a1a1aa; }
+  .mark > :first-child { flex: none; width: 24px; display: grid; place-items: center; } .mark .marker { position: static; margin: 0; width: 24px; height: 24px; }
+  #more { margin: 18px 0 0 72px; }
+  #find { width: 560px; max-width: min(560px, 94vw); max-height: min(760px, 92dvh); padding: 0; } #find[open] { display: flex; flex-direction: column; }
+  #find .head { padding: 22px 22px 14px; } #find .head p { font-size: 14px; } #found { overflow: auto; padding: 2px 22px 14px; } #found > .cap { margin-bottom: 8px; }
+  .choice { border-radius: 10px; box-shadow: inset 0 0 0 1px #ffffff1f; margin-top: 8px; } .choice.on { box-shadow: inset 0 0 0 2px #f4f4f5; background: #ffffff0a; }
+  .choice > button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px; border-radius: 10px; background: none; text-align: left; font-size: 14px; font-weight: 400; }
+  .choice > button:hover { background: #ffffff0a; } .choice b { display: block; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+  .choice .words > span { display: block; overflow: hidden; text-overflow: ellipsis; }
+  .list { padding: 0 14px 12px 10px; font-size: 14px; } .list .row { padding: 0; min-height: 26px; }
+  .check { display: flex; gap: 10px; align-items: center; font-size: 14px; } .check input { width: 18px; height: 18px; margin: 0; padding: 0; flex: none; accent-color: #f4f4f5; }
+  .choice .check { padding: 4px 14px 12px 12px; } #find .foot { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 14px 22px 18px; border-top: 1px solid #ffffff14; }
+  #find .foot .check { flex: 1 1 200px; } #find .foot .acts { margin: 0 0 0 auto; }
+  /* The top's words make room before its buttons do. */
+  @media (max-width: 780px) { #todo span { display: none; } }
+  @media (max-width: 720px) { header nav > a, .mic:not(.failed) { padding: 8px; } header nav > a span, .mic:not(.failed) span { display: none; } }
+  @media (max-width: 480px) {
+    .marker { width: 24px; height: 24px; margin: -12px 0 0 -12px; }
+    main { padding: 20px 12px 50px; }
+    header nav { gap: 5px; } #todo { padding: 7px 10px; }
+    /* The time beside the artist, so names have more room. A dot between the two, but not at the start of a line. */
+    .loose time { display: none; } .loose .dim { display: flex; flex-wrap: wrap; margin-left: -13px; clip-path: inset(0 0 0 13px); font-size: 14px; align-items: baseline; }
+    .loose .dim span { display: block; position: relative; padding-left: 13px; } .loose .dim .at { font-size: 12px; font-variant-numeric: tabular-nums; } .loose .off { margin-right: -9px; }
+    .loose .at::before { content: "\00b7"; position: absolute; left: 5px; }
+    .row { padding-left: 56px; gap: 9px; } .row.pick:is(.sel, .over) { background-position: 50px 0; background-size: calc(100% - 50px) 100%; }
+    .float > div { flex-wrap: wrap; justify-content: center; border-radius: 26px; padding: 9px 14px; } .float .words { margin: 0 6px; } #bar .words { flex: 1 0 90%; text-align: center; } .stack { width: 84px; }
+    #find .head { padding: 18px 16px 12px; } #found { padding: 2px 16px 12px; } #find .foot { padding: 12px 16px 16px; }
+    .card { margin-left: 56px; } #more { margin-left: 56px; }
+  }
+  @media (max-width: 380px) { header { gap: 8px; } h1 { font-size: 24px; } }  /* room for all its buttons */
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Timeline</h1>
+    <nav><span aria-live="polite"><button id="todo" hidden></button></span>
+      <button class="mic" id="mic" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.6" y="1.2" width="4.8" height="8.4" rx="2.4"/><path d="M3 7.6a5 5 0 0 0 10 0M8 12.6V14.8"/><path class="slash" d="M2 1.5 14 14.5"/></svg><span></span></button>
+      <a href="/watch" id="now" title="Now playing" aria-label="Now playing"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="1.5" width="2.4" height="13" rx="1"/><rect x="5" y="1.5" width="2.4" height="13" rx="1"/><rect x="9" y="1.5" width="2.4" height="13" rx="1"/><rect x="13" y="1.5" width="2.4" height="13" rx="1"/></svg><span>Now playing</span></a>
+      <a href="/albums" title="Albums" aria-label="Albums"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M8 .9A7.1 7.1 0 1 0 8 15.1 7.1 7.1 0 0 0 8 .9ZM8 5.3A2.7 2.7 0 1 1 8 10.7 2.7 2.7 0 0 1 8 5.3Z"/><circle cx="8" cy="8" r="1"/></svg><span>Albums</span></a>
+      <a href="/settings" id="set" title="Settings" aria-label="Settings" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5V14.5M8 1.5V14.5M13 1.5V14.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="3" cy="10" r="2.3"/><circle cx="8" cy="5" r="2.3"/><circle cx="13" cy="9" r="2.3"/></svg><span>Settings</span></a>
+      <button class="more" id="rest" title="More" aria-label="More" aria-expanded="false" aria-controls="menu"></button>
+      <div class="menu" id="menu" role="group" aria-label="More" hidden><button id="tie" hidden><svg class="ico" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="url(#tint) #192b41" stroke="#60a5fa" stroke-width="8"/><path class="run" pathLength="100" d="M44 32H72M44 50H72M44 68H72" stroke="#dbeafe" stroke-width="8"/><circle cx="29" cy="32" r="5" fill="#60a5fa"/><circle cx="29" cy="50" r="5" fill="#60a5fa"/><circle cx="29" cy="68" r="5" fill="#60a5fa"/></svg>Group songs</button><button id="what"><svg class="ico" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="url(#tint) #192b41" stroke="#60a5fa" stroke-width="8"/><path d="M36 14V86" stroke="#a1a1aa" stroke-width="8"/><path class="run" pathLength="100" d="M36 28C36 44 68 36 68 50S36 58 36 74" stroke="#60a5fa" stroke-width="8"/><circle cx="36" cy="28" r="9" fill="#22c55e"/><circle class="pop" cx="68" cy="50" r="10" fill="#dbeafe"/></svg>What the marks mean</button></div></nav></header>
+  <p class="note" id="lost" role="status" hidden></p>
+  <div id="tl"></div>
+  <p class="note" id="problem" role="alert" hidden></p>
+  <button id="more" hidden>Show older</button>
+  <div id="gone" class="float" role="status"></div>
+  <div id="bar" class="float" role="group" aria-label="Group songs" hidden></div>
+</main>
+<dialog id="find" aria-labelledby="find-title"><div class="head"><h2 id="find-title"></h2><p id="which"></p>
+    <input id="q" type="search" placeholder="Album, artist or MusicBrainz link" aria-label="Search for an album" autocomplete="off"></div>
+  <div id="found" aria-live="polite"></div>
+  <div class="foot"><label class="check"><input type="checkbox" id="keep">Save this album too</label>
+    <div class="acts"><button id="leave">Cancel</button><button class="go" id="use">Use this album</button></div></div></dialog>
+<dialog id="marks" aria-labelledby="marks-title"><h2 id="marks-title">Timeline marks</h2><form method="dialog" class="acts"><button>Close</button></form></dialog>
+<script src="/pages.js"></script><script src="/signin.js"></script><script src="/discs.js"></script><script src="/season.js"></script><script src="/lockscreen.js"></script><script src="/fresh.js"></script>
+<script>
+const clock = t => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(" ", "\u00a0");  // "PM" stays with its time
+const hours = new Intl.DateTimeFormat([], { hour: "numeric", minute: "2-digit" });
+function span(from, to) {  // "10:43 – 11:27 PM"; over midnight that would spell out both dates
+  const [a, b] = [new Date(from), new Date(to)];
+  return a.toDateString() === b.toDateString() ? hours.formatRange(a, b) : `${clock(a)} \u2013 ${clock(b)}`;
+}
+function day(t) {
+  const d = new Date(t), today = new Date(), yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  if (d.toDateString() === today.toDateString()) return "Today";
+  if (d.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return d.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric",
+                                    ...(d.getFullYear() === today.getFullYear() ? {} : { year: "numeric" }) });
+}
+
+const small = url => url && url.replace(/\/\d+x\d+(cc|bb)\.jpg$/, "/100x100$1.jpg");
+
+let pages = [], next = null, canSave = false, allOpen = false, kinds = [], raw = "";
+const open = new Map(), choosing = new Map(), notes = new Map(), busy = new Map();
+// A branch keeps its state while songs are added to it: its last-known newest song may change, its album and start not.
+const played = a => a.songs.filter(s => s.started);  // without the tracks not heard
+const keyOf = a => a.release_group + ":" + played(a).pop().id;
+
+// A page opened when nothing was heard for 5 minutes shows the newest album folded, until it goes on:
+// folded is when that album's last song started, 0 when it is not folded, undefined before the first answer.
+const QUIET = 5 * 60;
+let folded;
+const newestAlbum = () => pages.flat().find(i => i.type === "album"), lastStart = a => +new Date(played(a)[0].started);
+function heard(now) {
+  const was = [microphone, mutedAfter].join();
+  microphone = now.microphone; mutedAfter = now.muted_after; mic();
+  playing = (now.playing && !now.quiet || Boolean(now.probably)) && microphone !== "offline" && !muted();
+  if (!starting && !pages.flat().length && was !== [microphone, mutedAfter].join()) return render();
+  const a = folded && playing && newestAlbum();
+  // Its last song goes on; a next song shows as one that started later.
+  if (a && now.title === played(a)[0].title && now.artist === played(a)[0].artist) { folded = 0; render(); } else turn();
+}
+let picking = null, playing = false;  // the card whose menu is open; whether music plays now
+const shape = (d, stroke, width) => svg("path", { d, fill: "none", stroke, "stroke-width": width, "stroke-linejoin": "round", "stroke-linecap": "round" });
+const layer = (name, ...shapes) => svg("svg", { class: name, viewBox: "0 0 100 100", "aria-hidden": "true" }, ...shapes);
+// The squares a stream's disc turns into: on the right side at rest, all of it while it moves.
+function bits() {
+  const out = [];
+  for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) {
+    const cx = 6.25 + x * 12.5, cy = 6.25 + y * 12.5, r = Math.hypot(cx - 50, cy - 50), k = (x * 7 + y * 5) % 6;
+    if (r > 50 || (x * 5 + y * 3) % 4 === 0) continue;
+    const e = svg("rect", { x: cx - 6, y: cy - 6, width: 11.5, height: 11.5,
+      fill: r > 38 ? "var(--c)" : Math.abs(cy - 50) < 22 && x % 2 ? "var(--b)" : "color-mix(in srgb, var(--c) 45%, #000)" });
+    e.style.cssText = `--dx: ${20 + k * 4}px; --dy: ${-12 - (x + y * 3) % 5 * 8}px; --at: ${(2.8 * (.12 + .6 * (1 - cx / 100))).toFixed(2)}s; ` +
+      (x < 5 ? "opacity: 0" : `opacity: ${(x + y) % 3 ? 1 : .5}; transform: translate(${4 + k * 3}px, ${-3 - y % 3 * 3}px) scale(.8)`);
+    out.push(e);
+  }
+  return out;
+}
+function scene(what, kind, art) {
+  const i = (name, ...inside) => el("i", { className: name }, ...inside), d = () => disc(kind, true), arm = "M86 10 80 52 62 70";
+  return el("span", { className: `scene ${what} ${kind}` }, ...(
+    what === "wrong" ? [d(), d()] : what === "copies" ? [disc("record", true), disc("cd", true)] : what === "loosen" ? [d(), layer("", ...[22, 50, 78].map(y => svg("circle", { cx: 80, cy: y, r: 9 })))]
+    : what === "cover" ? [d(), i("case", cover(art, 18))] : what === "forget" ? [i("", d()), i("", d())]
+    : kind === "record" ? [d(), layer("arm", shape(arm, "#0b0b0c", 15), shape(arm, "#e8eaee", 7), svg("path", { d: "M67 65 57 75", stroke: "var(--b)", "stroke-width": 14 }),
+      svg("circle", { cx: 86, cy: 10, r: 10, fill: "#b9bec8", stroke: "#0b0b0c", "stroke-width": 3 }))]
+    : kind === "stream" ? [d(), layer("bits", ...bits())] : [i("slot", d()), i("player")]));
+}
+// The newest thing on the timeline is what plays, if anything does: only its disc turns by itself.
+function turn() {
+  const newest = pages[0] && pages[0][0];
+  $("now").classList.toggle("on", playing);
+  document.querySelectorAll("#tl section").forEach(s => {
+    s.classList.toggle("on", playing && s.album === newest);
+    if (s.album) finish(s, playing && s.album === newest && s.album.ends);
+  });
+}
+// How far the album that plays is, as a ring around its disc on the line, and when it should be over.
+function finish(s, ends) {
+  const a = s.album, times = a.songs.filter(onAlbum), left = (new Date(ends || 0) - Date.now()) / 1000;
+  s.classList.toggle("timed", left > 0);
+  const done = left > 0 ? Math.min(1, Math.max(0, 1 - left / a.length)) : 0;
+  s.style.setProperty("--done", done.toFixed(3));
+  // A cassette's tape: how far the album is, or where it was stopped.
+  wind(s.querySelector(".sleeve .disc"), done || Math.max(0, ...times.map(t => t.number || 0)) / (a.tracks || Infinity));
+  s.when.textContent = left > 0 ? `ends around ${clock(ends)}` : span(times[times.length - 1].started, times[0].started);
+}
+const recent = t => Date.now() - new Date(t) < 7 * 864e5;
+const toSave = i => i.type === "album" && !i.saved && recent(played(i)[0].started);
+const may = () => canSave && access.signed_in;  // without a sign-in the page only shows, so it can stay on a screen
+const onAlbum = s => s.how === "album" || s.how === "own";  // not a song in between, nor one not heard
+function marker(kind, saved) {
+  const mark = el("div", { className: "marker" }, disc(kind, true));
+  mark.style.setProperty("--saved", saved ? SAVED : UNSAVED);  // on the line, draw() sets it
+  return mark;
+}
+// A song names its artist only when it is not the album's: the others stand out.
+const own = (s, a) => s.artist && s.artist !== "[unknown]" && s.artist.toLowerCase() !== a.artist.toLowerCase();
+// "Song (feat. Someone)": the song, and who is on it: its artist when given, and the guests, unless the card names them.
+function named(title, artist, known) {
+  const [, start, guests, rest] = title.match(/^(.+?)\s*[([](?:feat\.?|ft\.?|featuring)\s+([^)\]]+)[)\]]\s*(.*)$/i) || [0, title];
+  return [rest ? `${start} ${rest}` : start, [artist, guests && `with ${guests}` !== known && `with ${guests}`].filter(Boolean).join(" ")];
+}
+const dots = () => svg("svg", { width: 24, height: 24, viewBox: "0 0 24 24", "aria-hidden": "true" }, ...[5, 12, 19].map(x => dot(x, 12, 2, "#f4f4f5")));
+function albumCard(a) {
+  const key = keyOf(a), heard = a.songs.filter(onAlbum), first = heard[heard.length - 1];
+  // The newest album starts unfolded unless the music stopped, or every one does (a setting).
+  const isOpen = open.has(key) ? open.get(key) : allOpen || a === newestAlbum() && lastStart(a) > folded, b = busy.get(key);
+  const n = new Set(heard.map(s => s.number || s.title)).size, count = a.tracks && n < a.tracks ? `${n} of ${a.tracks} songs` : plural(n, "song");
+  // Guests who are on every song are named once, here.
+  const guests = heard.map(s => named(s.title)[1]), shared = guests.length > 1 && guests.every(g => g === guests[0]) && guests[0];
+  const from = first.number > 1 ? `, started at track ${first.number}` : "";
+  const card = el("div", { className: "card" + (may() ? " can pick" : "") + (picked && picked.has(key) ? " sel" : "") });
+  card.dataset.key = key;
+  const mark = marker(a.disc, a.saved);
+  mark.setAttribute("role", "img"); mark.setAttribute("aria-label", a.saved ? "Saved" : "Not saved");
+  const section = el("section", {}, mark, card);
+  section.album = a;
+  section.mark = mark;
+  section.when = el("span", {}, span(first.started, heard[0].started));
+  section.color = GREY;
+  const tint = c => {
+    const same = section.color === c[0];
+    section.color = c[0];
+    paint(section, c);
+    card.style.background = `radial-gradient(ellipse 80% 110% at 8% 15%, color-mix(in srgb, ${c[0]} 45%, transparent), transparent 72%),
+      radial-gradient(ellipse 75% 110% at 95% 60%, color-mix(in srgb, ${c[1]} 32%, transparent), transparent 72%), #131315`;
+    if (!same && section.isConnected) draw();
+  };
+  const art = [a.saved_cover, a.cover], known = art.map(u => colors.get(u)).find(Boolean);
+  if (known) tint(known);
+  const act = (label, name, fn, props) => el("button", { onclick: fn, disabled: !!b, "data-act": `${key} ${name}`, ...props }, label);
+  card.append(el("div", { className: "sleeve" }, disc(a.disc), cover(art, 116, tint)), el("div", { className: "info" },
+    el("div", { className: "artist" }, a.artist), el("h2", {}, a.title), shared ? el("p", { className: "guests" }, shared) : null,
+    el("p", { className: "facts" }, count + from, el("span", { className: "dim" }, " \u00b7 ", section.when, a.chosen ? " \u00b7 chosen by you" : null)),
+    el("div", { className: "acts" },
+      may() && !a.saved ? act(b === "save" ? "Saving\u2026" : "Save album", "save", () => change(a, "POST"), { className: "go" }) : null,
+      act(isOpen ? "Hide songs" : "Show songs", "open", () => { open.set(key, !isOpen); render(); }, { "aria-expanded": isOpen })),
+    notes.has(key) ? el("p", { className: "note", role: "alert" }, notes.get(key)) : null));
+  // What is done rarely is behind one button, which gets the focus back when its menu closes.
+  const menu = `${key} menu`, item = (icon, text, name, fn, props) => {
+    const e = act(icon, name, e => { picking = null; e.currentTarget.dataset.act = menu; fn(); }, props);
+    e.append(text);
+    return e;
+  };
+  if (picked) card.append(tick(key, a.title));
+  else if (may()) card.append(grip(), act(dots(), "menu", () => { picking = picking === key ? null : key; render(); }, { className: "more", title: "More", ariaLabel: `More for ${a.title}`, "aria-expanded": picking === key }));
+  if (may() && picking === key) {
+    card.append(el("div", { className: "menu", role: "group", ariaLabel: `More for ${a.title}` }, 
+      ...kinds.length > 1 ? [el("div", { className: "cap" }, "Show as"),
+        ...kinds.map(kind => item(disc(kind, true), DISCS[kind][1], "disc " + kind, () => setDisc(a, kind), { "aria-pressed": kind === a.disc })), el("hr")] : [],
+      item(scene("cover", a.disc, art), choosing.has(key) ? "Close covers" : "Change cover", "covers", () => pickCover(a)),
+      a.saved ? item(scene("copies", a.disc), "Your copies", "copies", () => { render(); location.href = `/albums#${a.release_group}`; }) : null,
+      item(scene("wrong", a.disc), "Wrong album?", "wrong", () => { render(); seek({ songs: songsOf(a), album: a }); }),
+      item(scene("loosen", a.disc), "Split into single songs", "loosen", () => { render(); put(a.plays, { release_group: null }); }),
+      a.saved ? item(scene("forget", a.disc), "Unsave album", "forget", () => change(a, "DELETE")) : null,
+      item(scene("remove", a.disc), "Remove from timeline", "remove", () => { render(); takeOff(a); })));
+  }
+  if (b === "covers") card.append(el("p", { className: "covers", role: "status" }, "Loading covers\u2026"));
+  if (may() && choosing.has(key)) {
+    card.append(el("div", { className: "covers" },
+      el("div", { className: "top" }, el("p", {}, a.saved ? "Pick a cover." : "Pick a cover. This also saves the album."),
+        item("\u00d7", "", "close covers", () => pickCover(a), { className: "off", title: "Close", ariaLabel: "Close the covers" })),
+      el("div", { className: "acts" }, ...choosing.get(key).map((c, i) => {
+        const label = editionName(c);
+        return act(cover([c.cover], 92), "cover" + i, () => change(a, "POST", c.id), { ariaLabel: label });
+      }))));
+    card.querySelectorAll(".covers .acts button").forEach(e => e.append(e.ariaLabel));
+  }
+  if (!isOpen) return section;
+  const sign = { own: "showed another cover", other: "not on this album" };
+  for (const s of a.songs) {
+    if (s.how === "other" && groups.some(g => g.has(songKey(s)))) continue;
+    const unheard = s.how === "unheard", [title, by] = named(s.title, own(s, a) && s.artist, shared);
+    const row = el("div", { className: unheard ? "row song unheard" : "row song" }, el("span", { className: "num" }, s.number ? String(s.number) : ""),
+      el("span", { className: "words" }, title, " ", by ? el("span", { className: "dim" }, by) : null, sign[s.how] ? el("span", { className: "read" }, ` (${sign[s.how]})`) : null),
+      s.how === "other" ? off(s) : null,
+      unheard ? el("time", {}, s.played ? "not recognized" : "not heard") : el("time", { dateTime: s.started }, clock(s.started)));
+    row.how = s.how;
+    section.append(row);
+  }
+  section.append(el("div", { className: "tail" }));
+  return section;
+}
+
+// A song on its own can be taken off when it was a wrong match, and one listen of an album; a saved
+// album stays saved. Undo puts back all that went while it shows.
+let gone = [];
+const playsOf = i => `/page/plays/${i.plays || i.id}`;
+const off = s => access.signed_in ? el("button", { className: "off", title: "Remove from the timeline", ariaLabel: `Remove ${s.title} from the timeline`,
+  onclick: e => { e.currentTarget.disabled = true; takeOff(s); } }, "\u00d7") : null;
+async function takeOff(s) {
+  try { await call("DELETE", playsOf(s)); }
+  catch (e) {
+    if (e.status === 401) { access.signed_in = false; render(); return signIn("Enter the receiver's password to remove this.", () => takeOff(s)); }
+    render();
+    return problem(`Couldn't remove \u201c${s.title}\u201d. Try again.`);
+  }
+  if (s.plays) choosing.delete(keyOf(s));
+  gone.push(s);
+  undo();
+  await load(true);
+}
+function undo() {
+  if (!gone.length) return offer();
+  offer(gone.length > 1 ? `Removed ${gone.length} ${gone.some(s => s.plays) ? "items" : "songs"}` : `Removed \u201c${gone[0].title}\u201d`, async () => {
+    let failed = false;
+    for (const s of [...gone]) try { await call("POST", playsOf(s)); gone.splice(gone.indexOf(s), 1); } catch (e) { failed = true; }
+    undo();
+    await load(true);
+    if (failed) problem("Couldn't put it back. Try again.");
+  });
+}
+// The bar with Undo goes by itself after 10 seconds, but not while pointed at or reached with the keyboard, or at once with
+// its \u00d7.
+let offerTimer;
+function offer(text, back) {
+  clearTimeout(offerTimer);
+  if (!text) return $("gone").replaceChildren();
+  const close = () => { gone = []; offer(); }, wait = () => offerTimer = setTimeout(() => inUse(box) ? wait() : close(), 10000);
+  const box = el("div", {}, el("span", { className: "words" }, text),
+    el("button", { onclick: e => { clearTimeout(offerTimer); e.currentTarget.disabled = true; back(); } }, "Undo"),
+    el("button", { className: "off", title: "Close", ariaLabel: "Close", onclick: close }, "\u00d7"));
+  $("gone").replaceChildren(box);
+  box.children[1].focus({ preventScroll: true });
+  wait();
+}
+
+// Songs that belong together: ticked, or dragged onto each other, then looked up as one album. A group lives on this page only
+// and changes nothing until an album is chosen; its songs can be loose ones and whole cards.
+let groups = [], picked = null, drag = null, late = false;  // sets of keys; the keys ticked, or null; what is being dragged
+const songKey = s => "s" + s.id, itemKey = i => i.type === "album" ? keyOf(i) : songKey(i);
+const songsOf = i => i.type === "album" ? i.songs.filter(s => s.started) : [i];
+function units() {
+  const all = new Map();
+  for (const i of pages.flat()) {
+    all.set(itemKey(i), i);
+    if (i.type === "album") i.songs.filter(s => s.how === "other").forEach(s => all.set(songKey(s), s));
+  }
+  return all;
+}
+const icon = (view, ...shapes) => svg("svg", { viewBox: view, "aria-hidden": "true" }, ...shapes);
+const grip = () => el("span", { className: "grip" }, icon("0 0 14 20", ...[4, 10, 16].flatMap(y => [4, 10].map(x => svg("circle", { cx: x, cy: y, r: 1.7 })))));
+const tick = (key, title) => el("button", { className: "tick", "data-act": key + " tick", "aria-pressed": picked.has(key), ariaLabel: `Group ${title}` }, icon("0 0 24 24", svg("path", { d: "M7 12.5 10.5 16 17 8.5" })));
+// The members of a group as they are on the timeline, newest first, and all their songs once.
+function members(g) {
+  const all = units(), parts = [...g].filter(k => all.has(k)).map(k => ({ key: k, item: all.get(k), songs: songsOf(all.get(k)) }));
+  parts.sort((a, b) => b.songs[0].id - a.songs[0].id);
+  return { parts, songs: [...new Map(parts.flatMap(p => p.songs).map(s => [s.id, s])).values()].sort((a, b) => b.id - a.id),
+           plays: [...new Set(parts.flatMap(p => p.item.plays || [p.item.id]))] };
+}
+function groupCard(g) {
+  const { parts, songs } = members(g), covers = [...new Map(parts.map(({ item: i }) => [i.cover || i.key, [i.saved_cover, small(i.cover)]])).values()].slice(0, 4);
+  const card = el("div", { className: "card group" }, el("div", { className: "stack" }, ...covers.map(c => cover(c, covers.length > 1 ? 56 : 116))),
+    el("div", { className: "info" }, el("div", { className: "cap" }, "New group"), el("h2", {}, plural(songs.length, "song")),
+      el("p", { className: "facts" }, el("span", { className: "dim" }, span(songs[songs.length - 1].started, songs[0].started))),
+      el("div", { className: "acts" }, el("button", { className: "go", onclick: () => seek({ songs, group: g }) }, "Find album"),
+        el("button", { onclick: () => { groups = groups.filter(x => x !== g); render(); } }, "Ungroup"))));
+  if (covers.length === 1) card.firstChild.style.display = "block";
+  card.dataset.key = [...g][0];
+  const mark = el("div", { className: "marker new" }), section = el("section", {}, mark, card), out = p => el("button", { className: "off", title: "Take out of the group",
+    ariaLabel: `Take ${p.item.title} out of the group`, onclick: () => { g.delete(p.key); if (g.size < 2) groups = groups.filter(x => x !== g); render(); } }, "\u00d7");
+  Object.assign(section, { mark, color: GREY });
+  for (const p of parts) {
+    const whole = p.item.type === "album";
+    if (whole) section.append(el("div", { className: "row from" }, cover([p.item.saved_cover, small(p.item.cover)], 28), el("span", { className: "words dim" }, `Was on ${p.item.title}`), out(p)));
+    for (const s of p.songs) section.append(el("div", { className: "row song" }, whole ? null : cover([small(s.cover)], 28),
+      el("span", { className: "words" }, named(s.title)[0], " ", el("span", { className: "dim" }, named(s.title, s.artist)[1])), whole ? null : out(p), el("time", { dateTime: s.started }, clock(s.started))));
+  }
+  section.append(el("div", { className: "tail" }));
+  return section;
+}
+function join(keys) {
+  const all = new Set(keys);
+  groups = groups.filter(g => { if (![...g].some(k => all.has(k))) return true; g.forEach(k => all.add(k)); });
+  groups.push(all);
+  return all;
+}
+function pickBar() {
+  $("bar").hidden = !picked;
+  document.body.classList.toggle("picking", !!picked);
+  if (!picked) return;
+  const { songs, parts } = members(picked), keys = pages.flat().map(itemKey), at = keys.flatMap((k, i) => picked.has(k) ? [i] : []);
+  const between = at.length > 1 ? keys.slice(at[0], at[at.length - 1]).filter(k => !picked.has(k)) : [], albums = parts.filter(p => p.item.type === "album").length;
+  $("bar").replaceChildren(el("div", {}, el("span", { className: "words" }, parts.length ? plural(songs.length, "song") + (albums ? ` from ${plural(albums, "album")}` + (parts.length > albums ? " and single songs" : "") : "") : "Select songs to group"),
+    between.length ? el("button", { "data-act": "between", onclick: () => { between.forEach(k => picked.add(k)); render(); } }, `+ ${between.length} in between`) : null,
+    el("button", { onclick: () => { picked = null; render(); } }, "Cancel"),
+    el("button", { className: "go", "data-act": "find", disabled: !parts.length, onclick: () => {
+      const g = parts.length > 1 ? join(picked) : null, one = parts[0].item;
+      picked = null; render();
+      seek(g ? { songs: members(g).songs, group: g } : { songs, album: one.type === "album" ? one : null, plays: one.plays || [one.id] });
+    } }, "Find album")));
+}
+$("tie").onclick = () => { rest(false); offer(); gone = []; picking = null; picked = new Set(); render(); };
+$("tl").addEventListener("click", e => {
+  const at = picked && e.target.closest(".pick");
+  if (!at || e.target.closest("button:not(.tick), .covers")) return;
+  picked.delete(at.dataset.key) || picked.add(at.dataset.key);
+  render();
+});
+// A mouse drags the whole row or card, a finger the dots, so the page still scrolls.
+$("tl").addEventListener("dragstart", e => e.preventDefault());
+$("tl").addEventListener("pointerdown", e => {
+  const from = e.target.closest(".pick");
+  if (!from || picked || e.button || e.target.closest("button, .menu, .covers") || e.pointerType !== "mouse" && !e.target.closest(".grip")) return;
+  drag = { key: from.dataset.key, from, x: e.clientX, y: e.clientY };
+});
+addEventListener("pointermove", e => {
+  if (!drag) return;
+  if (!drag.ghost) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+    const i = units().get(drag.key);
+    if (!i) return drag = null;
+    drag.ghost = el("div", { id: "ghost" }, cover([i.saved_cover, small(i.cover)], 42), el("span", { className: "words" }, el("b", {}, i.title), el("span", { className: "dim" }, "Drop on a song or album")));
+    drag.from.classList.add("lift");
+    document.body.append(drag.ghost);
+  }
+  drag.ghost.style.left = Math.max(8, Math.min(e.clientX + 12, innerWidth - 268)) + "px";
+  drag.ghost.style.top = e.clientY - 29 + "px";
+  const at = document.elementFromPoint(e.clientX, e.clientY), to = at && at.closest("#tl .pick, #tl .group") || at && at.closest("#tl section") && at.closest("#tl section").querySelector(".pick, .group");
+  if (drag.to) drag.to.classList.remove("over");
+  drag.to = to !== drag.from && to || null;
+  if (drag.to) drag.to.classList.add("over");
+  if (e.clientY < 70) scrollBy(0, -12); else if (e.clientY > innerHeight - 70) scrollBy(0, 12);
+});
+function drop(done) {
+  if (!drag) return;
+  const { key, ghost, from, to } = drag;
+  drag = null;
+  if (!ghost) return;
+  ghost.remove(); from.classList.remove("lift");
+  if (to) to.classList.remove("over");
+  if (done && to) join([key, to.dataset.key]);
+  if (done && to || late) render();
+}
+addEventListener("pointerup", () => drop(true));
+addEventListener("pointercancel", () => drop(false));
+
+// The album for them: the best matches, a search in all of MusicBrainz, or a link.
+let asking = null, results = [], chosen = null, round = 0, typing, along = true, every = false;
+let moving = null;  // what "asking" was when its songs were sent to their album, until that is answered
+function seek(target) {
+  asking = { plays: target.plays || (target.album ? target.album.plays : members(target.group).plays), ...target };
+  along = true; every = false;
+  $("find-title").textContent = "Which album is this?";
+  const names = asking.songs.map(s => s.title).reverse();
+  $("which").textContent = `${plural(names.length, "song")}: ${names.slice(0, 4).join(", ")}${names.length > 4 ? " \u2026" : ""}`;
+  $("q").value = ""; $("keep").checked = true;
+  if (!$("find").open) $("find").showModal();
+  $("find").focus();
+  search();
+}
+// What was played right before and after a card, without a long pause: it may be from the same record.
+function around() {
+  const items = pages.flat(), at = asking.album ? items.findIndex(i => itemKey(i) === keyOf(asking.album)) : -1, out = [];
+  for (const step of at < 0 ? [] : [-1, 1]) for (let i = at + step, last = items[at]; items[i] && out.length < 24; last = items[i], i += step) {
+    const [newer, older] = step < 0 ? [items[i], last] : [last, items[i]];
+    if (new Date(songsOf(newer).pop().started) - new Date(songsOf(older)[0].started) > 36e5) break;
+    out.push({ item: items[i], step });
+  }
+  return out;
+}
+const idsOf = i => i.plays || [i.id];
+// Those of them that are on this album as a whole, up to the first that is not.
+const alongWith = album => [-1, 1].flatMap(step => {
+  const side = around().filter(n => n.step === step), end = side.findIndex(n => !songsOf(n.item).every(s => album.near && album.near[s.id]));
+  return (end < 0 ? side : side.slice(0, end)).map(n => n.item);
+});
+async function search() {
+  const mine = ++round, q = $("q").value.trim();
+  results = []; chosen = null; every = false;
+  shown(q ? "Searching MusicBrainz\u2026" : "Looking for albums with these songs\u2026");
+  const near = around().flatMap(n => idsOf(n.item));
+  const ask = async known => (await call("GET", `/page/plays/${asking.plays}/albums?${new URLSearchParams({ q, near, ...known })}`)).albums;
+  try {
+    // Albums heard before are there at once. MusicBrainz can take a minute, or be too busy to answer.
+    const heard = await ask({ known: 1 });
+    if (mine !== round) return;
+    if (heard.length) {
+      results = heard;
+      chosen = heard.find(a => !showing(a)) || null;
+      shown("Searching for more\u2026");
+    }
+    const albums = await ask({});
+    if (mine !== round) return;
+    // What is on the list stays where it is while someone reads or picks, unless none of it has all the songs.
+    const all = results.some(a => !showing(a) && asking.songs.every(s => a.songs[s.id])), was = chosen;
+    results = all || q ? [...results, ...albums.filter(a => !results.some(r => r.release_group === a.release_group))] : albums;
+    chosen = was && results.find(a => a.release_group === was.release_group) || results.find(a => !showing(a)) || null;
+    if (!chosen || !was || chosen.release_group !== was.release_group) every = false;  // that was ticked for another album
+    shown(results.length ? "" : q ? "Nothing found. Try fewer words or paste a musicbrainz.org link." : "No matching album. Try searching for it.");
+  } catch (e) {
+    if (mine !== round) return;
+    if (e.status === 401) { access.signed_in = false; $("find").close(); render(); return signIn("Enter the receiver's password to change the timeline.", () => seek(asking)); }
+    shown(results.length ? "MusicBrainz is busy, so some may be missing." : "MusicBrainz is busy. Try again in a minute.");
+  }
+}
+const showing = a => asking.album && asking.album.release_group === a.release_group;
+function shown(text) {
+  const n = asking.songs.length, has = a => asking.songs.filter(s => a.songs[s.id]).length;
+  const fit = a => !has(a) ? "None of these songs" : (has(a) < n ? `${has(a)} of ${plural(n, "song")}` : n > 1 ? `All ${n} songs` : "Has this song") + (a.ordered && n > 1 ? ", in order" : "");
+  $("found").replaceChildren(text ? el("p", { className: "dim" }, text) : $("q").value.trim() ? "" : el("div", { className: "cap" }, "Best matches"), ...results.map(a => {
+    const on = a === chosen, box = el("div", { className: on ? "choice on" : "choice" }, el("button", { "aria-pressed": on, onclick: () => { chosen = a; every = false; shown(); box.isConnected || $("found").querySelector(".on > button").focus({ preventScroll: true }); } },
+      cover([a.cover], 56), el("span", { className: "words" }, el("b", {}, a.title), el("span", { className: "dim" }, [a.artist, a.year, plural(a.tracks.length, "track")].filter(Boolean).join(" \u00b7 ")),
+        el("span", {}, fit(a), showing(a) ? el("span", { className: "dim" }, " \u00b7 showing now") : null))));
+    if (!on) return box;
+    const heard = new Set(asking.songs.map(s => a.songs[s.id])), long = a.tracks.length > 40, more = alongWith(a).reduce((sum, i) => sum + songsOf(i).length, 0), lacks = n - has(a);
+    const list = el("div", { className: "list" }, ...a.tracks.flatMap((t, i) => long && !heard.has(i + 1) ? [] : [el("div", { className: heard.has(i + 1) ? "row song" : "row song unheard" },
+      el("span", { className: "num" }, String(i + 1)), el("span", { className: "words" }, t), heard.has(i + 1) ? el("span", { className: "dim" }, "\u2713") : null)]));
+    if (more) box.append(el("label", { className: "check" }, el("input", { type: "checkbox", checked: along, onchange: e => along = e.target.checked }), `Include the ${plural(more, "song")} next to ${n > 1 ? "them" : "it"} from this album`));
+    if (lacks) box.append(el("label", { className: "check" }, el("input", { type: "checkbox", checked: every, onchange: e => { every = e.target.checked; ready(); } }), `Include ${plural(lacks, "song")} not on its track list`));
+    box.append(list);
+    return box;
+  }));
+  ready();
+}
+function ready() {
+  $("use").disabled = moving === asking || !chosen || showing(chosen) && !every && !alongWith(chosen).length || !every && !asking.songs.some(s => chosen.songs[s.id]);
+  $("use").textContent = moving === asking ? "Moving\u2026" : "Use this album";
+  $("keep").parentNode.style.visibility = chosen && chosen.saved ? "hidden" : "";
+}
+$("q").oninput = () => { clearTimeout(typing); typing = setTimeout(search, 600); };
+$("q").onkeydown = e => { if (e.key === "Enter") { clearTimeout(typing); search(); } };
+$("leave").onclick = () => $("find").close();
+$("find").onclose = () => { round++; clearTimeout(typing); };
+$("use").onclick = async () => {
+  const mine = asking, plays = [...new Set([...asking.plays, ...along ? alongWith(chosen).flatMap(idsOf) : []])];
+  round++; clearTimeout(typing);  // a search still under way would choose another one
+  moving = mine; ready();
+  if (await put(plays, { release_group: chosen.release_group, save: $("keep").checked, all: every }, chosen.title, () => asking === mine && $("find").open)) { groups = groups.filter(g => g !== mine.group); render(); }
+  if (moving === mine) moving = null;
+};
+// Puts plays on an album, or on their own, and offers to undo that. here: whether the window that asked for it still shows;
+// someone may have closed it, or opened it for other songs.
+async function put(plays, what, title, here = () => false) {
+  let done;
+  try { done = await call("POST", `/page/plays/${plays}/album`, what); }
+  catch (e) {
+    if (e.status === 401) { access.signed_in = false; if (here()) $("find").close(); render(); signIn("Enter the receiver's password to change the timeline.", () => put(plays, what, title)); }
+    else if (here()) { moving = null; shown(); $("found").prepend(el("p", { className: "note", role: "alert" }, "MusicBrainz didn't answer. Try again in a minute.")); }
+    else problem(title ? "MusicBrainz didn't answer. Try again in a minute." : "Couldn't change it. Try again.");
+    return false;
+  }
+  if (here()) $("find").close();
+  gone = [];
+  await load(true);
+  const album = title && pages.flat().find(i => i.type === "album" && i.release_group === what.release_group && i.plays.some(p => plays.includes(p)));
+  if (album) {
+    open.set(keyOf(album), true); render();
+    const card = [...document.querySelectorAll("#tl .card")].find(c => c.dataset.key === keyOf(album));
+    if (card) card.scrollIntoView({ block: "nearest" });
+  }
+  const text = title ? `${plural(done.moved, "song")} now on \u201c${title}\u201d${what.save && !done.saved ? ". Not saved: MusicBrainz is busy" : ""}` : `${plural(plays.length, "song")} ungrouped`;
+  offer(text, async function back() {
+    const bar = $("gone").firstChild, offers = (...what) => { if ($("gone").firstChild === bar) offer(...what); };  // not over a newer one
+    try { await call("POST", `/page/plays/${plays}/album`, { undo: done.undo }); }
+    catch (e) {
+      offers(text, back);  // to try again
+      if (e.status !== 401) return problem("Couldn't undo it. Try again.");
+      access.signed_in = false; render();
+      return signIn("Enter the receiver's password to change the timeline.", back);
+    }
+    offers();
+    await load(true);
+  });
+  return true;
+}
+
+function looseRow(item, ...inside) {
+  const key = itemKey(item), row = el("div", { className: "row loose" + (may() ? " pick" : "") + (picked && picked.has(key) ? " sel" : "") }, ...inside.filter(Boolean));
+  row.dataset.key = key;
+  return row;
+}
+let waiting = null;  // the button to focus once it is no longer busy
+function links() {
+  $("out").hidden = $("set").hidden = !access.signed_in;
+  $("tie").hidden = !may();
+  $("in").hidden = access.signed_in;
+  mic(); lost();
+}
+let microphone = null, mutedAfter = null;  // as micButton() has it; minutes, when it muted itself
+const muted = () => microphone === "muted" || microphone === "hard_muted";
+const mic = text => micButton(microphone, access.signed_in, text);
+$("mic").onclick = () => { if (microphone === "hard_muted") location.href = "/settings"; else switchMic(muted() ? "unmute" : "mute"); };
+async function switchMic(to) {
+  $("mic").disabled = true;
+  let failed;
+  try { microphone = (await call("POST", `/page/settings/${to}`)).mode; }
+  catch (e) { failed = e; }
+  $("mic").disabled = false;
+  if (failed && failed.status === 401) { access.signed_in = false; render(); return signIn(to === "mute" ? "Not muted yet. Enter the receiver's password first." : "Enter the receiver's password to unmute.", () => switchMic(to)); }
+  if (!pages.flat().length) render();
+  mic(failed && "No answer");
+  if (failed) setTimeout(ask, 3000);
+}
+// What an empty timeline says: that nothing has played yet, or why nothing can.
+function nothing() {
+  const says = (title, ...words) => [el("p", {}, el("b", {}, title)), el("p", { className: "dim" }, ...words)];
+  if (MIC_TROUBLE[microphone]) return says(...MIC_TROUBLE[microphone]);
+  if (microphone !== "muted") return [el("p", { className: "dim" }, "Nothing here yet. Play some music.")];
+  const why = mutedWhy(mutedAfter), to = name => ({ onclick: () => switchMic("unmute"), "data-act": "unmute", className: name });
+  return access.signed_in ? [...says("Microphone muted", why).slice(0, why ? 2 : 1), el("button", to(""), "Unmute")]
+    : says("Microphone muted", why + "Press the button on the microphone, or ", el("button", to("link"), "sign in"), " to unmute.");
+}
+let drawnOn = "";  // the date the page was drawn on: "Today" is another day after midnight
+function render() {
+  if (drag && drag.ghost) return late = true;  // once it is dropped
+  late = false; drawnOn = new Date().toDateString();
+  const there = units();
+  groups = groups.filter(g => { g.forEach(k => there.has(k) || g.delete(k)); return g.size > 1; });
+  choosing.forEach((_, k) => there.has(k) || choosing.delete(k));  // covers to choose for an album that is gone would stop all updates
+  const active = document.activeElement, focus = active && active.dataset.act || !$("gone").contains(active) && waiting, items = pages.flat(), out = [];
+  // Further down, what is read stays where it is when something new comes at the top.
+  const reading = scrollY > 100 && [...document.querySelectorAll("#tl [data-key]")].find(e => e.getBoundingClientRect().bottom > 0), stood = reading && reading.getBoundingClientRect().top;
+  // The card pointed at is drawn anew: keep its disc out until the browser notices the mouse on the new one.
+  const over = document.querySelector("#tl .card:hover, #tl .marker:hover, #tl .held"), pointed = over && over.closest("section"), held = pointed && pointed.album && keyOf(pointed.album);
+  let last = "";
+  const drawn = new Set();
+  for (const item of items) {
+    const key = itemKey(item), group = groups.find(g => g.has(key) || item.type === "album" && item.songs.some(s => s.how === "other" && g.has(songKey(s))));
+    const grouped = group && group.has(key);
+    if (grouped && drawn.has(group)) continue;
+    const when = day(item.type === "album" ? played(item)[0].started : item.started);
+    if (when !== last) out.push(el("div", { className: "row day cap" }, last = when));
+    if (group && !drawn.has(group)) { drawn.add(group); out.push(groupCard(group)); }
+    if (grouped) continue;
+    if (item.type === "album") { out.push(albumCard(item)); continue; }
+    const [title, by] = named(item.title, item.artist);
+    out.push(looseRow(item, cover([item.saved_cover, small(item.cover)], 42),
+      el("span", { className: "words" }, el("b", {}, title), el("span", { className: "dim" }, el("span", {}, by), el("span", { className: "at" }, clock(item.started)))),
+      picked ? null : off(item), el("time", { dateTime: item.started }, clock(item.started)), picked ? tick(key, item.title) : may() ? grip() : null));
+  }
+  if (!items.length) out.push(...nothing());
+  $("tl").replaceChildren(svg("svg", { id: "wire", "aria-hidden": "true" }), ...out);
+  // Saving is optional: only this week's albums count, so it never grows into a backlog. Albums, not spins.
+  const open = new Set(items.filter(toSave).map(i => i.release_group)).size;
+  $("todo").hidden = !may() || !open;
+  $("todo").replaceChildren(String(open), el("span", {}, " unsaved"));  // on a phone only the number
+  $("todo").title = `Unsaved albums from this week`;
+  $("todo").ariaLabel = $("todo").textContent;
+  $("more").hidden = !next;
+  pickBar();
+  links();
+  turn();
+  document.querySelectorAll("#tl section").forEach(s => {
+    if (s.album && keyOf(s.album) === held) { s.classList.add("held"); setTimeout(() => s.classList.remove("held"), 300); }
+  });
+  if (focus) { const e = [...document.querySelectorAll("[data-act]")].find(e => e.dataset.act === focus); if (e) e.focus({ preventScroll: true }); waiting = e && e.disabled ? focus : null; }
+  const still = reading && [...document.querySelectorAll("#tl [data-key]")].find(e => e.dataset.key === reading.dataset.key);
+  if (still) scrollBy(0, still.getBoundingClientRect().top - stood);
+  draw();
+}
+
+// The lines: songs on their own on the main one; an album leaves it at its first song and, once saved, merges back at its
+// card. Not saved, its branch ends at its disc, as in Git. Folded, a saved one is a plain curve, as far
+// from the card's top as from its bottom.
+const dot = (x, y, r, fill) => svg("circle", { cx: x, cy: y, r, fill });
+const ring = (x, y, color) => svg("circle", { cx: x, cy: y, r: 5, fill: "#0b0b0c", stroke: color, "stroke-width": 3 });
+const SAVED = "#22c55e", UNSAVED = "#f59e0b", UNHEARD = "#71717a";
+// How far a branch is back on the main line, 0 to 1, and then how far the ring around its disc has spread. It moves when the
+// album was saved or unsaved while someone looks.
+const ways = new Map(), calm = matchMedia("(prefers-reduced-motion: reduce)");
+let frame;
+function way(a) {
+  if (!a) return [0, 0];  // a group that is no album yet
+  const key = keyOf(a), now = performance.now(), w = ways.get(key) || { saved: a.saved, since: -Infinity };
+  ways.set(key, w);
+  if (w.saved !== a.saved) Object.assign(w, { saved: a.saved, since: calm.matches ? -Infinity : now });
+  const t = Math.min(1, (now - w.since) / (a.saved ? 1000 : 500)), eased = t < .5 ? 4 * t ** 3 : 1 - 4 * (1 - t) ** 3;
+  const spread = a.saved ? Math.min(1, Math.max(0, (now - w.since - 1000) / 700)) : 1;
+  if (t < 1 || spread < 1) { cancelAnimationFrame(frame); frame = requestAnimationFrame(draw); }
+  return [a.saved ? eased : 1 - eased, spread % 1];
+}
+function draw() {
+  const wire = $("wire"), tl = $("tl"), top = tl.getBoundingClientRect().top, height = tl.offsetHeight;
+  if (!wire || !tl.querySelector(".day")) return;
+  const narrow = matchMedia("(max-width: 480px)").matches, M = narrow ? 15 : 17, B = narrow ? 40 : 52;
+  const mid = e => { const r = e.getBoundingClientRect(); return r.top - top + r.height / 2; };
+  const lines = [svg("path", { d: `M${M} ${mid(tl.querySelector(".day"))}V${height}`, stroke: "#3f3f46", "stroke-width": 3 })], dots = [];
+  tl.querySelectorAll(".loose").forEach(e => dots.push(dot(M, mid(e), 6, GREY)));
+  tl.querySelectorAll("section").forEach(sec => {
+    const c = sec.color, card = sec.querySelector(".card").getBoundingClientRect(), tail = sec.querySelector(".tail");
+    const y0 = card.top - top + 24, y1 = tail ? mid(tail) + 10 : card.bottom - top - 24;
+    const K = Math.min(46, (y1 - y0) / 2), a0 = y0 + K, a1 = y1 - K;
+    const line = d => svg("path", { d, fill: "none", stroke: c, "stroke-width": 3 });
+    const back = line(`M${B} ${a0}C${B} ${y0 + K * .4} ${M} ${y0 + K * .6} ${M} ${y0}`), long = back.getTotalLength();
+    const [come, spread] = way(sec.album), tip = back.getPointAtLength(long * come);
+    lines.push(line(`M${B} ${a0}V${a1}C${B} ${y1 - K * .4} ${M} ${y1 - K * .6} ${M} ${y1}`));
+    if (come) { if (come < 1) back.setAttribute("stroke-dasharray", `${long * come} ${long}`); lines.push(back); }
+    if (spread) dots.push(svg("circle", { cx: M, cy: y0, r: 14 + 16 * spread, fill: "none", stroke: SAVED, "stroke-width": 3, opacity: 1 - spread }));
+    sec.querySelectorAll(".song").forEach(e => {
+      const y = mid(e.querySelector("time"));  // level with the first line of its name
+      dots.push(e.how === "other" ? dot(M, y, 6, GREY) : e.how === "unheard" ? dot(B, y, 4, UNHEARD) : e.how === "own" ? ring(B, y, c) : dot(B, y, 6, c));
+    });
+    dots.push(dot(M, y1, 4.5, c));
+    Object.assign(sec.mark.style, { left: tip.x + "px", top: tip.y + "px" });
+    sec.mark.style.setProperty("--saved", come === 1 ? SAVED : UNSAVED);
+  });
+  wire.setAttribute("height", height);
+  wire.setAttribute("viewBox", `0 0 72 ${height}`);
+  wire.style.height = height + "px";
+  wire.replaceChildren(...lines, ...dots);
+}
+// The top's menu, and the marks it explains.
+$("rest").append(dots());
+$("what").onclick = () => $("marks").showModal();
+const mark = (sign, text, more) => el("div", { className: "mark" }, el("span", {}, sign), el("span", {}, text, more ? el("small", {}, more) : null));
+const spot = sign => svg("svg", { width: 18, height: 18, "aria-hidden": "true" }, sign);
+$("marks-title").after(el("div", { className: "cap" }, "Songs"), mark(spot(dot(9, 9, 5, "#f2672e")), "On an album"),
+  mark(spot(ring(9, 9, "#f2672e")), "On an album, but showed another cover"), mark(spot(dot(9, 9, 4, UNHEARD)), "On the album, but not heard"), mark(spot(dot(9, 9, 5, GREY)), "On its own"),
+  el("div", { className: "cap" }, "Albums"), mark(marker("record", true), "Saved", "green, and the branch closes"), mark(marker("record", false), "Not saved", "amber, and the branch stays open"));
+
+// What is wrong for longer, at the top: no receiver, or no place for its history.
+let kept = "ok";
+function lost() {
+  const words = away ? ["Can't reach the receiver. Retrying\u2026"] : kept !== "broken" ? []
+    : ["Can't use the history file. New plays are lost at the next restart.", ...access.signed_in ? [" ", el("a", { href: "/settings" }, "Settings")] : []];
+  if ($("lost").textContent !== words.map(w => w.textContent ?? w).join("")) $("lost").replaceChildren(...words);
+  $("lost").hidden = !words.length;
+}
+// The newest page again, or all that are loaded. news: only draw them when something changed.
+let who, starting = true;  // the question whether this browser is signed in; the first load, still under way
+async function load(all, news = !all) {
+  const last = folded === undefined ? call("GET", "/page/now").catch(() => ({})) : null;
+  try {
+    const wanted = all ? Math.max(1, pages.length) : 1, got = [];
+    let before = null, data;
+    for (let i = 0; i < wanted; i++) {
+      data = await call("GET", "/page/timeline" + (before ? `?before=${before}` : ""));
+      got.push(data);
+      before = data.next;
+      if (!before) break;
+    }
+    await who;
+    if (pages.length > wanted) return load(true, news);  // more were shown meanwhile
+    problem(""); missed = false; kept = got[0].history; if (folded === undefined) microphone = got[0].microphone; links();
+    listen();
+    // Snow lies on a card since its album was put on.
+    season(got[0].seasonal, ".card", card => {
+      const a = card.closest("section")?.album, times = a ? a.songs.map(s => Date.parse(s.started)).filter(Boolean) : [];
+      return times.length ? Math.min(...times) : 1;
+    });
+    const text = JSON.stringify(got.map(d => d.items));
+    if (news && text === raw && got[0].open === allOpen && got[0].discs.join() === kinds.join()) return;
+    // New plays move where a page ends, so pages loaded below no longer line up: drop them rather than show gaps.
+    pages = got.map(d => d.items); next = before; canSave = data.can_save; allOpen = got[0].open; kinds = got[0].discs;
+    if (folded === undefined) {
+      const now = await last, a = newestAlbum();
+      mutedAfter = now.muted_after;
+      // A receiver that just started has heard nothing yet: go by when the last song started.
+      folded = a && (now.heard_ago ?? (Date.now() - lastStart(a)) / 1000) > QUIET ? lastStart(a) : 0;
+    }
+    raw = text;
+    render();
+    if (location.hash === "#watch") location.replace("/watch");  // it sent someone here to sign in
+  } catch (e) {
+    if (e.status === 401) signIn("Enter the receiver's password to see the timeline.", () => load(all));
+    else { missed = true; if (folded === undefined || e.status) problem("Can't reach the receiver. Retrying\u2026"); }
+  }
+}
+// Asked every 15 seconds while someone looks: the live link can miss that "playing" ends.
+let away = false, missed = false;  // the receiver is gone; something to load once it answers
+async function ask() {
+  try {
+    const r = await asks("/page/now"), now = await r.json();
+    away = false; contact.answered(); lost();
+    if (!r.ok) return;  // reading needs a sign-in
+    heard(now);
+    if (!raw && $("sign").open) { $("sign").close(); load(true); }  // looking needs no password any more
+    if (live && live.readyState === EventSource.CLOSED) listen();
+    if (missed && !choosing.size) load(true);
+  } catch (e) {
+    if (contact.failed()) { away = missed = true; playing = false; lost(); turn(); }
+  }
+}
+$("todo").onclick = () => {
+  const first = [...document.querySelectorAll("#tl section")].find(s => s.album && toSave(s.album));
+  if (first) { first.scrollIntoView({ block: "start" }); first.querySelector("button.go").focus({ preventScroll: true }); }
+};
+$("more").onclick = async () => {
+  $("more").disabled = true;
+  try {
+    let from, d;
+    do { from = next; d = await call("GET", `/page/timeline?before=${from}`); } while (next && next !== from);  // new songs moved where the last page ends
+    if (next) { pages.push(d.items); next = d.next; render(); }
+  }
+  catch (e) { problem("Couldn't load older plays. Try again."); }
+  $("more").disabled = false;
+};
+
+const signIn = signing({ signed: render });
+$("in").onclick = () => signIn("Enter the receiver's password.", () => raw || load(true));
+
+const FAILED = { save: "Couldn't save the album.", forget: "Couldn't unsave the album.", disc: "Couldn't change it.", covers: "Couldn't load the covers." };
+async function asked(a, what, run) {
+  const key = keyOf(a);
+  if (!access.signed_in) return signIn("Enter the receiver's password to save albums.", () => asked(a, what, run));
+  busy.set(key, what); notes.delete(key); render();
+  try { await run(key); }
+  catch (e) {
+    if (e.status === 401) { access.signed_in = false; busy.delete(key); render(); return asked(a, what, run); }
+    notes.set(key, `${FAILED[what]} ${e.status === 502 ? "Try again in a minute." : `(${e.message})`}`);
+  }
+  busy.delete(key); render();
+}
+const change = (a, method, id) => asked(a, method === "DELETE" ? "forget" : "save", async key => {
+  const path = `/page/albums/${a.release_group}`;
+  await call(method, path, id && { cover: id });
+  choosing.delete(key);
+  await load(true);
+  if (method !== "DELETE") return;
+  gone = [];
+  offer(`Unsaved \u201c${a.title}\u201d`, async function back() {
+    let failed;
+    // As it was, with its cover; when the receiver no longer has that, saved the ordinary way.
+    try { await call("POST", path, { undo: true }).catch(e => { if (e.status !== 404) throw e; return call("POST", path); }); } catch (e) { failed = e; }
+    offer();
+    if (failed && failed.status === 401) { access.signed_in = false; render(); return signIn("Enter the receiver's password to save albums.", back); }
+    await load(true);
+    if (failed) problem(`Couldn't put \u201c${a.title}\u201d back. Press Save album to try again.`);
+  });
+});
+const setDisc = (a, disc) => disc === a.disc ? render() : asked(a, "disc", async () => {
+  await call("POST", `/page/albums/${a.release_group}/disc`, { disc });
+  await load(true);
+});
+document.addEventListener("click", e => {
+  const at = e.target.closest(".menu, .more");  // a card's is off the page by now, as the card was drawn anew
+  if (picking && (!at || at.closest("header"))) { picking = null; render(); }
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && drag) drop(false);
+  else if (e.key === "Escape" && picked) { picked = null; render(); }
+  if (e.key !== "Escape" || !picking) return;
+  if (document.activeElement.closest(".menu")) document.activeElement.dataset.act = `${picking} menu`;
+  picking = null; render();
+});
+const pickCover = a => choosing.has(keyOf(a)) ? (choosing.delete(keyOf(a)), render()) : asked(a, "covers", async key => {
+  const { covers } = await call("GET", `/page/albums/${a.release_group}/covers`);
+  if (covers.length) choosing.set(key, covers); else notes.set(key, "No other covers found.");
+});
+
+// New songs appear by themselves. Started once reading works, so also after a sign-in.
+let live = null, soon;
+function listen() {
+  if (live && live.readyState !== EventSource.CLOSED) return;
+  live = new EventSource("/page/events");
+  live.addEventListener("now", e => heard(JSON.parse(e.data)));
+  for (const kind of ["recognition", "display"]) live.addEventListener(kind, () => {
+    clearTimeout(soon);
+    soon = setTimeout(() => { if (!document.hidden && !choosing.size) load(pages.length > 1, true); }, 1500);
+  });
+}
+async function start() {
+  who = call("GET", "/page/login").then(a => { access = a; links(); }, () => { /* asked again when needed */ });
+  await load(true);
+  starting = false;
+}
+new ResizeObserver(draw).observe($("tl"));
+lockscreen.follow();
+fresh(() => picking || picked || choosing.size || busy.size || pages.length > 1);  // a menu, songs being picked, covers, further down
+function look() {
+  if (document.hidden) return;
+  if (drawnOn && drawnOn !== new Date().toDateString()) render();
+  ask();
+}
+setInterval(look, 15000);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && away) { away = false; contact.woke(); lost(); }
+  look();
+  if (!document.hidden && !starting) load(pages.length > 1, true);
+});
+start();
+</script>
+</body>
+</html>

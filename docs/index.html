@@ -1,0 +1,204 @@
+<!doctype html>
+<!-- The website. It goes online with a release, next to setup/ (.github/workflows/website.yml). To look at it, run scripts/preview_website.py. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GrooveSignal</title><meta name="description" content="See the cover of the record you're playing on your TV, tablet or phone.">
+<meta property="og:title" content="GrooveSignal"><meta property="og:description" content="Put on a record, and its cover shows up on your TV, tablet or phone."><meta property="og:type" content="website"><meta property="og:url" content="https://groovesignal.com/">
+<meta property="og:image" content="https://groovesignal.com/images/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A TV with an album cover, a record sliding out of it, and the name of the song"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="images/icon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light dark;--paper:#fffdf7;--text:#141414;--dim:100%;--cream:#f0ead8;--ink:#141414;--blue:#1c4fa3;--red:#c8283c;--yellow:#f2c230;--teal:#2f9fa8;--pink:#ef9fb4;--pad:clamp(20px,5vw,80px)}
+@media(prefers-color-scheme:dark){:root{--paper:#171615;--text:#f0ead8;--dim:90%}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--text);font:400 clamp(17px,1.25vw,20px)/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1,h2,h3{font-weight:700;letter-spacing:-.045em;line-height:.95;margin:0;text-wrap:balance}
+h1{font-size:clamp(54px,8.2vw,136px)}h2{font-size:clamp(42px,5.8vw,96px)}h3{font-size:clamp(24px,2vw,32px);letter-spacing:-.03em;line-height:1.05}
+p{margin:0;max-width:34em;text-wrap:pretty}a{color:inherit}img{display:block;max-width:100%;height:auto}
+:focus-visible{outline:3px solid currentColor;outline-offset:4px;border-radius:4px}
+.btn{display:inline-block;padding:15px 26px;border-radius:999px;font-weight:700;text-decoration:none;background:var(--fg);color:var(--bg);transition:transform .15s}.btn:hover{transform:translateY(-2px)}
+.plain{font-weight:700;text-underline-offset:5px;text-decoration-thickness:2px}
+
+/* the first screen: its color is the record's */
+#top{--bg:var(--blue);--fg:var(--cream);background:color-mix(in srgb,var(--bg) var(--dim),#000);color:var(--fg);transition:background-color .6s,color .6s;padding:0 var(--pad) clamp(28px,4vw,56px)}
+nav{display:flex;align-items:center;gap:30px;padding:24px 0;font-weight:700}nav a{text-decoration:none}nav a:hover{text-decoration:underline;text-underline-offset:5px}
+.brand{font-weight:700;display:flex;align-items:center;gap:12px;margin-right:auto;font-size:22px;letter-spacing:-.03em}.brand img{width:38px;border-radius:7px;box-shadow:0 0 0 2px color-mix(in srgb,var(--fg) 30%,transparent)}
+.beta{padding:5px 10px;border-radius:999px;background:var(--yellow);color:var(--ink);font-size:14px;line-height:1;letter-spacing:0}
+.first{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(28px,4.5vw,80px);align-items:center;padding:clamp(18px,2.5vw,44px) 0 clamp(36px,4vw,64px)}
+.first p{margin:clamp(20px,2vw,32px) 0;font-size:clamp(19px,1.5vw,24px);line-height:1.4}.acts{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:center}.narrow{display:none}
+.tv{position:relative;margin-bottom:5%}.tv:before,.tv:after{content:"";position:absolute;bottom:-9%;width:1.7%;height:10%;background:var(--ink);transform:skewX(-18deg);left:20%}.tv:after{left:auto;right:20%;transform:skewX(18deg)}
+.screen{position:relative;z-index:1;container-type:inline-size;aspect-ratio:16/9;border:clamp(7px,.9vw,14px) solid var(--ink);border-radius:clamp(10px,1vw,16px);overflow:hidden;background:#0b0b0c;color:#fff}
+.glow{position:absolute;inset:0;transition:opacity .6s;background:radial-gradient(ellipse 62% 62% at 16% 92%,var(--c4,transparent),transparent 78%),radial-gradient(ellipse 80% 70% at 12% 18%,color-mix(in srgb,var(--c1) 62%,#000),transparent 70%),radial-gradient(ellipse 70% 80% at 90% 30%,color-mix(in srgb,var(--c2) 48%,#000),transparent 70%),radial-gradient(ellipse 90% 60% at 50% 105%,color-mix(in srgb,var(--c3) 42%,#000),transparent 75%)}
+.sleeve{position:absolute;left:8.5%;top:19%;width:35%;aspect-ratio:1}.sleeve img{position:relative;width:100%;border-radius:.6cqw;box-shadow:0 2cqw 4cqw #0009}
+.disc{position:absolute;top:2.5%;left:0;width:95%;aspect-ratio:1;transform:translateX(47%);transition:transform .45s cubic-bezier(.3,.7,.2,1)}.changing .disc{transform:translateX(2%)}
+.disc i{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle closest-side,#0b0b0c 39.5%,transparent 40.5%),conic-gradient(from 20deg,transparent 0 30deg,#ffffff26 52deg,transparent 76deg 205deg,#ffffff1c 232deg,transparent 258deg),repeating-radial-gradient(circle,#0f0f10 0 .32cqw,#202022 .36cqw .42cqw);animation:turn 3s linear infinite}
+.disc svg{position:absolute;inset:32%;width:36%;height:36%;border-radius:50%}.disc text{font-family:system-ui,sans-serif;font-weight:700;letter-spacing:.6px;text-anchor:middle}
+@keyframes turn{to{transform:rotate(1turn)}}
+.said{position:absolute;left:61.5%;right:3%;top:50%;transform:translateY(-50%);transition:opacity .3s}.changing .said{opacity:0}
+.said b{display:block;font-size:3.1cqw;line-height:1.15;letter-spacing:-.02em}.said span{display:block;font-size:1.9cqw;margin-top:.8cqw}.said small{display:block;font-size:1.55cqw;margin-top:1.4cqw;color:#c4c4cc}
+.bar{display:flex;align-items:center;gap:1.2cqw;margin-top:2cqw;font-size:1.35cqw;font-variant-numeric:tabular-nums}.bar em{font-style:normal;background:#ffffff1f;border-radius:2cqw;padding:.55cqw 1.2cqw .55cqw .9cqw;white-space:nowrap}.bar em:before{content:"";display:inline-block;width:.9cqw;height:.9cqw;border-radius:50%;background:#34c66b;margin-right:.8cqw}
+.bar u{flex:1;height:.45cqw;border-radius:1cqw;background:#ffffff2b;overflow:hidden}.bar u:before{content:"";display:block;height:100%;width:var(--at,40%);background:var(--bar,#fff)}
+.flip{font-size:1.35cqw;margin-top:1.3cqw;color:#fffc}
+.crate{display:flex;align-items:end;gap:clamp(14px,2vw,30px)}.crate>span{font-weight:700;flex:none;max-width:9em;line-height:1.2}
+.sleeves{display:flex;gap:clamp(8px,1vw,16px);flex:1;min-width:0}.sleeves button{flex:1 1 0;min-width:0;max-width:140px;padding:0;border:0;background:none;cursor:pointer;transition:transform .25s}.sleeves img{width:100%;border-radius:4px;box-shadow:0 6px 16px #0005}
+.sleeves button:hover{transform:translateY(-10px)}.sleeves button[aria-pressed=true]{transform:translateY(-14px)}.sleeves button[aria-pressed=true] img{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--fg)}
+
+section{padding:clamp(64px,8vw,136px) var(--pad)}
+.chain img{display:block;width:100%;height:auto;margin-top:clamp(32px,4vw,64px)}
+#how .more{margin-top:28px}
+.panels{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(10px,1.4vw,20px);margin-top:clamp(32px,4vw,64px)}
+.panels div{aspect-ratio:335/var(--h,520);border-radius:6px;background:var(--src) calc(var(--i)*100%/3) 0/calc(1400%/3.35) auto no-repeat}
+.kit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.4vw,20px);margin-top:clamp(10px,1.4vw,20px)}
+.buy{display:flex;flex-direction:column;align-items:flex-start;background:var(--cream);color:var(--ink);border-radius:6px;padding:clamp(20px,2.4vw,36px)}.buy span{white-space:nowrap}
+.kit p{margin-top:12px}.buy p+p{margin-top:auto;padding-top:12px}.kit .shops{display:grid;gap:10px;padding-top:14px;text-align:center}.shops .btn{padding:10px 18px;background:var(--ink);color:var(--cream)}.shops .btn:focus-visible{outline-color:var(--ink)}
+@media(min-width:640px) and (max-width:820px){.kit .shops{grid-template-columns:1fr 1fr;align-self:stretch}}
+.rest{padding:clamp(20px,2.4vw,36px) 0 clamp(20px,2.4vw,36px) clamp(10px,2vw,36px)}
+.rest div+div{margin-top:18px;padding-top:18px;border-top:3px solid}
+.after{margin-top:clamp(24px,3vw,44px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px clamp(24px,5vw,80px)}
+
+.where{padding-top:0}.where>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(48px,6vw,72px) clamp(16px,2.4vw,40px);margin-top:clamp(32px,4vw,64px)}.where figure{margin:0;display:flex;flex-direction:column}.where figcaption{flex:1;margin:clamp(18px,1.8vw,28px) 0 clamp(20px,2vw,32px)}.where p{margin-top:10px}
+.where img{width:100%;border-radius:6px}.where img.tablet{border:clamp(12px,1.5vw,24px) solid #0b0b0c;border-radius:clamp(20px,2.2vw,34px);box-shadow:0 0 0 2px #45464b,0 18px 40px #0004}
+
+.flipit{background:color-mix(in srgb,var(--yellow) var(--dim),#000);color:var(--ink);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,440px) minmax(0,.28fr);column-gap:clamp(36px,5vw,90px);padding-bottom:0;overflow:hidden}
+.flipit>div:first-child{padding-bottom:clamp(48px,8vw,136px);align-self:center}.flipit p,.look p,.scrob p,.keep p,.too p{margin-top:28px;font-size:clamp(19px,1.5vw,24px);line-height:1.4}.flipit p+p{margin-top:16px}
+.phone{container-type:inline-size;align-self:end;color:#fff}.shell{position:relative;height:138cqw;border:3cqw solid var(--ink);border-bottom:0;border-radius:13cqw 13cqw 0 0;background:radial-gradient(ellipse 90% 45% at 15% 12%,#8e1409,transparent 75%),radial-gradient(ellipse 80% 60% at 95% 35%,#4d1009,transparent 75%),#1c0503}
+.phone .sleeve{left:5cqw;top:10cqw;width:59cqw}.phone .sleeve img{border-radius:1.8cqw}.phone .disc{transform:translateX(43%)}
+.now{position:absolute;inset:74cqw 0 auto;text-align:center;transition:opacity .4s}.now b{display:block;font-size:5.9cqw;letter-spacing:-.02em;line-height:1.2}.now span{display:block;font-size:4.2cqw;margin-top:1cqw}.now small{display:block;font-size:3.4cqw;color:#c4c4cc;margin-top:2.6cqw}
+small>i{display:block;font-style:normal}small>i:first-child{font-size:1.1em;color:#d4d4d8;margin-bottom:.35em}small em{font-style:normal;color:#b9b9c1}
+.phone .sleeve>img{transition:filter .4s}.phone.over .sleeve{filter:brightness(.6)}.phone.over .now{opacity:.55}
+.row2,#flip2{position:absolute;left:12cqw;right:12cqw;display:flex;align-items:center}.row2{top:107cqw;gap:3cqw;font-size:3.4cqw;font-variant-numeric:tabular-nums}
+.row2 em{display:flex;align-items:center;gap:2cqw;padding:1.7cqw 3.4cqw 1.7cqw 1.7cqw;border-radius:9cqw;background:#ffffff17;font-style:normal;white-space:nowrap}.row2 em:before{content:"";width:5cqw;height:5cqw;border-radius:50%;background:radial-gradient(circle closest-side,#0b0b0c 0 9%,var(--dot,#34c66b) 13% 42%,#0b0b0c 46%)}
+.row2 u{flex:1;height:1cqw;border-radius:1cqw;background:#ffffff2b;overflow:hidden}.row2 u:before{content:"";display:block;height:100%;width:var(--at);background:#e23a2c}.phone.over .row2{--dot:#71717a}.phone.over .row2 :is(u,span){visibility:hidden}
+#flip2{top:120cqw;padding-left:1.4cqw;gap:2.6cqw;color:#e4e4e7;font-size:3.4cqw;white-space:nowrap}#flip2 svg{flex:none;width:6cqw;height:6cqw;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#flip2 .dot{fill:currentColor;stroke:none}
+#flip2 .square { transform-origin: 12px 12px; } #flip2.over .stop, #flip2:not(.over) :is(.flat, .turn) { opacity: 0; }
+#flip2.over .stop { animation: until 1.15s step-end backwards; } @keyframes until { from { opacity: 1; } }
+#flip2.over .square { opacity: 0; animation: squash .7s ease-in-out backwards; } @keyframes squash { 0%, 10% { opacity: 1; transform: none; } 99% { opacity: 1; } 100% { opacity: 1; transform: scale(1.77, .385); } }
+#flip2.over .round { stroke-dasharray: .3694 .1306; stroke-dashoffset: -.2686; animation: open .5s ease-in-out .4s backwards; } @keyframes open { from { stroke-dasharray: .5 0; } }  /* the arrows' own lines */
+#flip2.over .stop circle:first-child { opacity: 0; }
+#flip2.over .flat { animation: appear .12s linear .58s backwards; } #flip2.over .turn { animation: appear .3s ease-out .85s backwards; } @keyframes appear { from { opacity: 0; } }
+#flip2 .stop circle { opacity: .28; } #flip2 .stop .round { opacity: 1; } #flip2:not(.over) .round { stroke-dasharray: var(--done, 0) 1; }
+#flip2.over svg{animation:half 2.4s ease-in-out 1.2s infinite}@keyframes half{0%{transform:none}40%,100%{transform:rotate(180deg)}}
+.look{display:grid;grid-template-columns:.62fr 1fr;gap:6vw;align-items:center}.look .win{border-radius:14px;overflow:hidden;box-shadow:0 30px 70px #0004,0 0 0 1px #8884}
+.scrob{background:color-mix(in srgb,#b4e8d0 var(--dim),#000);color:var(--ink);display:grid;grid-template-columns:1fr 1fr;gap:clamp(36px,5vw,90px);align-items:center}.scrob ul{list-style:none;margin:0;padding:0;border-top:3px solid}.scrob li{display:flex;align-items:center;gap:20px;padding:16px 0;border-bottom:3px solid}.scrob li img{width:clamp(60px,5.4vw,84px);border-radius:4px}.scrob li span{flex:1;min-width:0}.scrob li b{display:block;font-size:clamp(20px,1.7vw,28px);letter-spacing:-.03em;line-height:1.15}.scrob li i{font-style:normal;white-space:nowrap}
+.keep{background:color-mix(in srgb,var(--pink) var(--dim),#000);color:var(--ink);overflow:hidden}.keep .top{display:grid;grid-template-columns:1.15fr 1fr;gap:5vw;align-items:end}.keep .top p{margin:0}
+.shelf{display:grid;grid-template-columns:repeat(7,1fr);gap:clamp(10px,1.3vw,22px);margin-top:clamp(36px,5vw,76px)}.shelf img{border-radius:4px;width:100%;aspect-ratio:1}
+.too{background:color-mix(in srgb,var(--red) var(--dim),#000);color:var(--cream);display:grid;grid-template-columns:1fr 1.25fr;gap:5vw;align-items:center}.two{position:relative;aspect-ratio:1.28}.two img{position:absolute;width:78%;border:clamp(6px,.8vw,12px) solid var(--ink);border-radius:14px;box-shadow:0 20px 50px #0006}.two img+img{right:0;bottom:0}
+.set{background:color-mix(in srgb,var(--teal) var(--dim),#000);color:var(--ink)}.set h2+p{margin-top:clamp(18px,2vw,28px)}.set p+p{margin-top:12px}.set .later{margin-top:28px}.pick{list-style:none;margin:clamp(32px,4vw,64px) 0 0;padding:0;border-top:3px solid}.pick a{display:grid;grid-template-columns:1fr 1.2fr auto;gap:20px;align-items:baseline;padding:20px 0;border-bottom:3px solid;text-decoration:none;transition:padding .2s}.pick a:hover{padding-left:16px}.pick b{font-size:clamp(26px,3vw,48px);letter-spacing:-.04em;line-height:1}.pick i{font-style:normal;font-size:clamp(24px,2.6vw,40px);line-height:1}
+
+.anywhere{background:color-mix(in srgb,var(--cream) var(--dim),#000);color:var(--ink)}.anywhere h2+p{margin-top:clamp(18px,2vw,28px);font-size:clamp(19px,1.5vw,24px)}
+.screens{display:grid;grid-template-columns:1.12fr 1fr;align-items:end;gap:clamp(28px,4vw,64px);margin-top:clamp(32px,4vw,64px)}.screens a{display:block;text-decoration:none}.screens b{display:block;margin:clamp(18px,1.8vw,28px) 0 6px;font-size:clamp(24px,2.3vw,38px);letter-spacing:-.035em;line-height:1.1}.screens b+span{text-decoration:underline;text-underline-offset:4px}.screens b+span:after{content:" \2192"}
+.stand{display:flex;align-items:end;justify-content:space-between;gap:6%}.stand img{border:clamp(6px,.7vw,11px) solid var(--ink);box-shadow:0 18px 40px #0004}.stand{transition:transform .25s}.screens a:hover .stand{transform:translateY(-6px)}.screens a:first-child .stand{border-bottom:3px solid}
+.stand .tv{display:block;width:100%;margin:0 0 5%}.stand .tv:before,.stand .tv:after{height:10%;bottom:-8.8%}.stand .tv img{position:relative;z-index:1;box-shadow:0 clamp(3px,.6vw,8px) clamp(9px,1.5vw,22px) #0005;border-radius:12px;width:100%}.stand .pad{width:66%;border-radius:18px}.stand .hand{width:27%;border-radius:clamp(16px,1.7vw,26px)}
+.anywhere .more{display:flex;flex-wrap:wrap;gap:12px 32px;margin-top:clamp(32px,3.5vw,56px)}
+.private{background:var(--ink);color:var(--cream)}.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(28px,4vw,64px);margin-top:clamp(36px,4.5vw,72px)}.facts p{margin-top:14px;color:#f0ead8cc}.private .all{margin-top:clamp(28px,3.5vw,56px)}
+footer{background:color-mix(in srgb,var(--blue) var(--dim),#000);color:var(--cream);padding:clamp(48px,6vw,96px) var(--pad);display:flex;flex-wrap:wrap;gap:24px 40px;align-items:center}footer .brand{font-size:28px}footer .brand img{width:52px;box-shadow:0 0 0 2px #f0ead84d}footer p{flex-basis:100%;margin-right:max(0px,100% - 34em);opacity:.85}.tip{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.tip span{margin-right:8px}.tip .btn{display:flex;align-items:center;gap:10px;padding:10px 20px;background:var(--cream);color:var(--ink)}.tip img{height:26px;width:auto}
+
+@media(max-width:820px){
+nav a:not(.brand):not(.keepit),.wide{display:none}.narrow{display:inline}.first,.after,.where>div,.kit,.look,.scrob,.keep .top,.too,.facts{grid-template-columns:1fr}.kit{margin-top:20px}.rest{padding:16px 0 0}.screens{grid-template-columns:1fr;gap:52px}.look .win{aspect-ratio:1}.look .win img{max-width:none;width:160%;margin-left:-6%}
+.crate{display:block}.crate>span{display:block;max-width:none;margin-bottom:6px}.sleeves{margin:0 calc(-1*var(--pad));padding:24px var(--pad) 10px;overflow-x:auto;scrollbar-width:none}.sleeves button{flex:0 0 84px}
+.said{left:60%}.said b{font-size:4.4cqw}.said span{font-size:3cqw}.said small{font-size:2.4cqw}.bar{font-size:2.2cqw;margin-top:2.6cqw}.bar u{display:none}.flip{font-size:2.2cqw}.sleeve{left:5%;width:36%}.disc{transform:translateX(42%)}
+.where .tablet{display:none}
+.flipit{grid-template-columns:1fr}.flipit>div:first-child{padding-bottom:44px}.phone{width:min(100%,360px);margin:auto}
+.shelf{grid-template-columns:repeat(4,1fr)}.shelf img:nth-child(n+13){display:none}.pick a{grid-template-columns:1fr auto}.pick a{gap:4px 20px;padding:16px 0}.pick span{grid-row:2}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media(max-width:1500px){footer .brand{flex-basis:100%}}@media(max-width:400px){nav{gap:14px}nav .brand{gap:9px}}@media(max-width:350px){nav .brand{font-size:18px;gap:6px}nav .brand img,nav .brand svg{width:28px;height:28px}}@media(max-width:680px){.panels{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:680px){.sleeves button{flex:1 1 0}}
+</style></head><body>
+
+<header id="top">
+  <nav><a class="brand" href="#top"><img src="images/icon.svg" alt="">GrooveSignal <span class="beta">Beta</span></a><a href="#how">How it works</a><a href="#need">What you need</a><a href="#setup">Set it up</a><a class="keepit" href="https://github.com/groovesignal/groovesignal/blob/main/docs/guides.md">Guides</a><a href="https://github.com/groovesignal/groovesignal">GitHub</a></nav>
+  <div class="first">
+    <div><h1>See what’s playing</h1>
+      <p>Put on a record. A small microphone hears it, and the cover shows up on your TV, tablet or phone. GrooveSignal can also tell you when to flip it.</p>
+      <div class="acts"><a class="btn" href="#setup">Set it up</a><a class="plain wide" href="#how">How it works</a><a class="plain narrow" href="#need">What you need</a></div></div>
+    <div class="tv"><div class="screen" id="screen"><div class="glow"></div>
+      <div class="sleeve"><div class="disc"><i></i></div><img id="cover" src="images/covers/groove-signal.svg" alt=""></div>
+      <div class="said"><b id="song"></b><span id="artist"></span><small id="where"><i></i><i></i></small><div class="bar"><em>Now spinning</em><u></u><span id="left" style="margin:0;font-size:inherit"></span></div><div class="flip" id="flip"></div></div>
+    </div></div>
+  </div>
+  <div class="crate"><span>Put on another record</span><div class="sleeves" id="sleeves"></div></div>
+</header>
+
+<section id="how"><h2>How it works</h2>
+  <picture class="chain"><source media="(max-width:820px)" srcset="images/flow-tall.svg" width="700" height="1400"><img src="images/flow.svg" width="1400" height="440" alt="You play a record, the microphone hears it and sends a fingerprint to your computer, which finds the song. You see the cover on a TV, phone, tablet or Tuneshine"></picture>
+  <div class="after"><p>Nothing gets plugged into your stereo, so it works with any turntable. The microphone turns the music into a fingerprint, a short code that's enough to recognize the song.</p><p><b>The receiver</b> is a free program on your computer. It <a href="https://github.com/groovesignal/groovesignal/blob/main/docs/matching.md">finds the song</a> with Shazam and makes a web page with the cover. A <a href="https://www.tuneshine.rocks">Tuneshine</a>, a small LED display for album covers, can show it too.</p></div>
+  <p class="more"><a class="plain" href="https://github.com/groovesignal/groovesignal/blob/main/docs/privacy.md#what-leaves-my-home">See the full picture</a></p>
+</section>
+
+<section class="flipit"><div><h2>Know when to flip it</h2><p>For the albums you save, a countdown shows how much of the side is left. And if you walk away and leave the record spinning, <a href="https://github.com/groovesignal/groovesignal/blob/main/docs/using.md#a-record-left-spinning">your phone can tell you</a>.</p></div><div class="phone" id="phone"><div class="shell"><div class="sleeve"><div class="disc"><i></i></div><img src="images/covers/turn-left.svg" alt="Now playing on a phone"></div>
+  <div class="now"><b id="song2"></b><span>Gus Whitlock Quartet</span><small id="where2"><i></i><i></i></small></div><div class="row2" id="row2"><em></em><u></u><span></span></div><div id="flip2"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="turn"><path d="M3.5 11A8.6 8.6 0 0 1 18.6 6.4M19 2.6V6.8H14.8M20.5 13A8.6 8.6 0 0 1 5.4 17.6M5 21.4V17.2H9.2"/></g><path class="flat" d="M7.4 12H16.6"/><g class="stop"><circle cx="12" cy="12" r="8.6"/><circle class="round" cx="12" cy="12" r="8.6" pathLength="1" transform="rotate(-90 12 12)"/><path class="dot square" d="M9.4 9.4h5.2v5.2H9.4z"/></g></svg><span></span></div></div></div></section>
+
+<section class="look"><div><h2>Look back at what you played</h2><p>The songs you played, grouped by album.</p></div><div class="win"><img src="images/page-timeline.webp" width="1400" height="1456" loading="lazy" alt="The timeline: albums with their covers and songs, newest first"></div></section>
+
+<section class="scrob"><div><h2>Scrobble your records</h2><p>Send the songs you play to your ListenBrainz or Last.fm profile, even from vinyl. It's optional, and off until you connect one. <a href="https://github.com/groovesignal/groovesignal/blob/main/docs/using.md#listenbrainz-and-lastfm">How to connect</a></p></div><ul aria-label="Songs sent from three records"><li><img src="images/covers/six-by-six.svg" loading="lazy" alt=""><span><b>Six by Six</b>June Abbott Sextet</span><i>8:14 PM</i></li><li><img src="images/covers/half-moon-street.svg" loading="lazy" alt=""><span><b>Number Nine</b>Iris Calloway Trio</span><i>7:41 PM</i></li><li><img src="images/covers/in-between.svg" loading="lazy" alt=""><span><b>In Between</b>Ada Renner &amp; Cole Price</span><i>4:33 PM</i></li></ul></section>
+
+<section class="keep"><div class="top"><h2>Save your favorites</h2><p>Save an album, and next time you play it, GrooveSignal knows it from the first song.</p></div><div class="shelf" id="shelf"></div></section>
+
+<section class="too"><div><h2>CDs and tapes too</h2><p>GrooveSignal listens to whatever comes out of your speakers, so streaming and music on TV work as well.</p></div><div class="two"><img src="images/page-cd.webp" width="1280" height="720" loading="lazy" alt="A CD on the Now playing page"><img src="images/page-tape.webp" width="1280" height="720" loading="lazy" alt="A cassette on the Now playing page"></div></section>
+
+<section class="need" id="need"><h2>What you need</h2>
+  <div class="panels" style="--src:url(images/need.svg);--h:370" role="img" aria-label="The microphone, a USB-C cable with a charger, a computer, and 2.4 GHz Wi-Fi"><div style="--i:0"></div><div style="--i:1"></div><div style="--i:2"></div><div style="--i:3"></div></div>
+  <div class="kit">
+    <div class="buy"><h3>Buy the microphone</h3><p>It's an M5Stack Atom VoiceS3R, model <span>C126-ECHO</span>. Some stores still call it the Atom EchoS3R. The older Atom Echo doesn't work.</p><p><b>Before you buy:</b> GrooveSignal uses Shazam unofficially. If Shazam ever blocks it, GrooveSignal can't recognize songs until someone finds another way.</p><p class="shops"><a class="btn" href="https://www.amazon.com/dp/B0GZDJVP9S">Amazon, around $35</a><a class="btn" href="https://shop.m5stack.com/products/atom-echos3r-smart-speaker-dev-kit">M5Stack, around $15 plus shipping</a></p></div>
+    <div class="rest"><div><h3>Computer</h3><p>GrooveSignal stops when the computer sleeps, so one that's always on is best. <a href="https://github.com/groovesignal/groovesignal/blob/main/docs/getting-started.md">Which one?</a></p></div><div><h3>Cable, charger and Wi-Fi</h3><p>A USB-C cable that carries data, a USB charger, and 2.4 GHz Wi-Fi, which most home routers have.</p></div></div>
+  </div>
+</section>
+
+<section class="where"><h2>Where to put the microphone</h2><div>
+  <figure><img src="images/too-far-out.webp" width="1400" height="934" loading="lazy" alt="A fifties-style cocktail party. The microphone is on a table by the guests, far away from the record player and its speakers"><figcaption><h3>Too far out</h3><p>From across the room, it mostly hears the party.</p></figcaption><img class="tablet" src="images/too-far-out-screen.webp" width="1300" height="854" loading="lazy" alt="The tablet on that table says: Listening… Shazam’s stumped so far"></figure>
+  <figure><img src="images/front-row.webp" width="1400" height="934" loading="lazy" alt="The same party, seen from the record player. Now the microphone is next to it, between the speakers"><figcaption><h3>Front row</h3><p>Near the speakers, it hears the music.</p></figcaption><img class="tablet" src="images/front-row-screen.webp" width="1300" height="854" loading="lazy" alt="The tablet next to it shows the cover of After Eleven and the song Coat Check"></figure>
+</div></section>
+
+<section class="set" id="setup"><h2>Pick a computer to run the receiver</h2>
+  <p>Not sure which one, or don't see yours? <a href="https://github.com/groovesignal/groovesignal/blob/main/docs/getting-started.md">Getting started</a> helps you choose.</p>
+  <ul class="pick">
+    <li><a href="https://github.com/groovesignal/groovesignal/blob/main/docs/guide-mac.md"><b>Mac</b><span>The easiest start</span><i>→</i></a></li><li><a href="https://github.com/groovesignal/groovesignal/blob/main/docs/guide-windows.md"><b>Windows PC</b><span>The easiest start</span><i>→</i></a></li><li><a href="https://github.com/groovesignal/groovesignal/blob/main/docs/guide-raspberry-pi.md"><b>Raspberry Pi</b><span>Small, quiet and always on</span><i>→</i></a></li>
+    <li><a href="https://github.com/groovesignal/groovesignal/blob/main/docs/guide-synology.md"><b>Synology NAS</b><span>All in the browser</span><i>→</i></a></li><li><a href="https://github.com/groovesignal/groovesignal/blob/main/docs/guide-unraid.md"><b>Unraid</b><span>All in the browser</span><i>→</i></a></li><li><a href="https://github.com/groovesignal/groovesignal/blob/main/docs/guide-linux.md"><b>Linux server</b><span>With Docker Compose</span><i>→</i></a></li>
+  </ul>
+  <p class="later">Optional: <a href="https://github.com/groovesignal/groovesignal/blob/main/docs/https.md">HTTPS</a>, for phone alerts without an extra app. You can add it at any time.</p></section>
+
+<section class="anywhere" id="open"><h2>Then open it anywhere</h2><p>Any screen at home with a web browser will do. Roku and Apple TV don't have a good one, but a phone or tablet works too.</p>
+  <div class="screens">
+    <a href="https://github.com/groovesignal/groovesignal/blob/main/docs/using.md#on-a-tv-or-tablet"><span class="stand"><span class="tv"><img src="images/anywhere-tv.webp" width="1280" height="720" loading="lazy" alt="Half Moon Street on a TV"></span></span><b>On your TV</b><span>How to open it</span></a>
+    <a href="https://github.com/groovesignal/groovesignal/blob/main/docs/phone.md"><span class="stand"><img class="pad" src="images/anywhere-tablet.webp" width="900" height="675" loading="lazy" alt="The same album on a tablet"><img class="hand" src="images/anywhere-phone.webp" width="480" height="985" loading="lazy" alt="And on a phone"></span><b>On your phone or tablet</b><span>Put it on your Home Screen, like an app</span></a>
+  </div>
+  <p class="more"><a class="plain" href="https://github.com/groovesignal/groovesignal/blob/main/docs/using.md">Using it</a><a class="plain" href="https://github.com/groovesignal/groovesignal/blob/main/docs/problems.md">Problems</a><a class="plain" href="https://github.com/groovesignal/groovesignal/blob/main/docs/guides.md">All guides</a></p></section>
+
+<section class="private"><h2>It doesn’t record you</h2>
+  <div class="facts"><div><h3>The sound stays put</h3><p>The microphone only sends the fingerprint and how loud the room is, never the sound itself.</p></div><div><h3>Shazam finds the song</h3><p>Your computer sends the fingerprint to Shazam. If you talk near the microphone, a fingerprint of that can go there too.</p></div><div><h3>One button mutes it</h3><p>Hold the button on top for 2 seconds. After that, only that button can unmute it.</p></div></div>
+  <p class="all"><a class="plain" href="https://github.com/groovesignal/groovesignal/blob/main/docs/privacy.md#what-leaves-my-home">What leaves your home</a></p>
+</section>
+
+<footer><a class="brand" href="#top" style="text-decoration:none"><img src="images/icon.svg" alt="">GrooveSignal&trade;</a><a class="plain" href="https://github.com/groovesignal/groovesignal/blob/main/docs/getting-started.md">Set it up</a><a class="plain" href="https://github.com/groovesignal/groovesignal/blob/main/docs/guides.md">Guides</a><a class="plain" href="https://github.com/groovesignal/groovesignal/blob/main/docs/using.md">Using it</a><a class="plain" href="https://github.com/groovesignal/groovesignal/blob/main/docs/phone.md">On your phone</a><a class="plain" href="https://github.com/groovesignal/groovesignal/blob/main/docs/problems.md">Problems</a><a class="plain" href="https://github.com/groovesignal/groovesignal/blob/main/docs/updates.md">Updates</a><a class="plain" href="https://github.com/groovesignal/groovesignal/blob/main/docs/https.md">HTTPS</a><a class="plain" href="https://github.com/groovesignal/groovesignal/blob/main/docs/privacy.md">Privacy</a><a class="plain" href="https://github.com/groovesignal/groovesignal">GitHub</a><p>GrooveSignal is free and open source, and you don't need an account. The albums on this page are made up. Docker is a trademark of Docker, Inc.</p><div class="tip"><span>If you enjoy it, you can support it here:</span><a class="btn" href="https://ko-fi.com/groovesignal"><img src="images/kofi.png" alt="">Ko-fi</a><a class="btn" href="https://buymeacoffee.com/groovesignal"><img src="images/buymeacoffee.svg" alt="">Buy Me a Coffee</a></div></footer>
+
+<script src="labels.js"></script>
+<script>
+const C="#f0ead8",K="#141414", records=[
+ ["groove-signal","Signal","The Ray Colden Quartet","Groove Signal · 1959 · Side A · Track 1 of 3",252,"Flip the record in 12 min","#1c4fa3",C,"#1c4fa3","#ef9fb4","#c8283c","#1f686c"],
+ ["after-eleven","Coat Check","The Ray Colden Quartet","After Eleven · 1961 · Side A · Track 2 of 3",268,"Flip the record in 10 min","#ef9fb4",K,"#1c4fa3","#ef9fb4","#c8283c"],
+ ["turn-left","Merge","Gus Whitlock Quartet","Turn Left · 1962 · Side A · Track 2 of 2",290,"Flip the record after this song","#c8283c",C,"#d82f22","#f0ead8","#5a1010"],
+ ["the-long-way-round","The Long Way Round","Marcus Bly Quintet","The Long Way Round · 1967 · Side A · Track 1 of 3",342,"Flip the record in 16 min","#f2c230",K,"#b98c00","#c8283c","#3a3a3a"],
+ ["crosstown","Crosstown","Leon Avery","Crosstown · 1994 · Side B · Track 2 of 3",254,"Album over in 9 min","#0f7a5a",C,"#0f7a5a","#8fc850","#2b8fd6"],
+ ["half-moon-street","Number Nine","Iris Calloway Trio","Half Moon Street · 1960 · Side A · Track 2 of 2",291,"Flip the record after this song","#12303a",C,"#1f6f7c","#58b5c2","#f2c230"],
+ ["six-by-six","Six by Six","June Abbott Sextet","Six by Six · 1963 · Side B · Track 1 of 3",318,"Album over in 15 min","#f0ead8",K,"#6b6040","#f2c230","#555"],
+ ["in-between","In Between","Ada Renner & Cole Price","In Between · 1964 · Side A · Track 2 of 4",276,"Flip the record in 13 min","#2f9fa8",K,"#1d7b84","#f2c230","#12303a"]];
+let now,at,length; const $=id=>document.getElementById(id), root=$("top"), screen_=$("screen");
+const tones=hex=>{const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255),M=Math.max(r,g,b),d=M-Math.min(r,g,b),l=M-d/2; return [d?60*((M===r?(g-b)/d:M===g?2+(b-r)/d:4+(r-g)/d)+6)%360:0,d?d/(1-Math.abs(2*l-1)):0,Math.min(Math.max(l,.52),.72)]};
+const label=r=>albumLabel(r[0]+16,tones(r[8]),r[9]).replace("SIDE A",r[3].includes("Side B")?"SIDE B":"SIDE A");
+const place=(id,t)=>{const [on,at]=t.split(/ · (?=Side)/), [a,b]=$(id).children, y=document.createElement("em"); y.textContent=on.slice(-7); a.replaceChildren(on.slice(0,-7),y); b.textContent=at};  // the album and its year, then where on it
+const time=()=>{const s=Math.max(0,Math.round(length-at)); $("left").textContent=`\u2212${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`; screen_.style.setProperty("--at",at/length*100+"%")};
+function show(i){const r=records[now=i]; screen_.querySelector(".disc i").innerHTML=label(r); $("cover").src=`images/covers/${r[0]}.svg`; $("song").textContent=r[1]; $("artist").textContent=r[2]; place("where",r[3]); $("flip").textContent=r[5]; length=r[4]; at=length*.42; time();
+ for(const [k,v] of [["--c1",r[8]],["--c2",r[9]],["--c3",r[10]],["--c4",r[11]||"transparent"],["--bar",r[9]]]) screen_.style.setProperty(k,v)}
+function put(i){if(i===now)return; const r=records[i]; root.style.setProperty("--bg",r[6]); root.style.setProperty("--fg",r[7]); [...$("sleeves").children].forEach((b,n)=>b.setAttribute("aria-pressed",n===i));
+ if(now===undefined||matchMedia("(prefers-reduced-motion:reduce)").matches)return show(i); screen_.classList.add("changing"); setTimeout(()=>{show(i); screen_.classList.remove("changing")},430)}
+records.forEach((r,i)=>{const b=document.createElement("button"); b.type="button"; b.title=r[3].split(" · ")[0]; b.innerHTML=`<img src="images/covers/${r[0]}.svg" alt="${b.title}">`; b.onclick=()=>{$("song").ariaLive="polite"; put(i)}; $("sleeves").append(b)});
+for(const n of ["groove-signal","quarter-past","after-eleven","off-center","six-by-six","crosstown","blind-corner","the-long-way-round","half-moon-street","turn-left","four-flights-up","in-between","third-rail","slant"]){const m=new Image(); m.src=`images/covers/${n}.svg`; m.alt=""; m.loading="lazy"; $("shelf").append(m)}
+const steps=[["Turn Left","Turn Left · 1962 · Side A · Track 1 of 2","Flip the record in 6 min",.35,"3:12",36],["Merge","Turn Left · 1962 · Side A · Track 2 of 2","Flip the record after this song",.8,"1:51",57],["Merge","Turn Left · 1962 · Side A · Track 2 of 2","Time to flip the record",1,"",100]]; let step=0;
+function next(){const [song,where,say,done,left,at]=steps[step], over=done===1, f=$("flip2"); $("song2").textContent=song; const w=$("row2"); w.style.setProperty("--at",at+"%"); w.children[0].textContent=done===1?"Checking…":"Now spinning"; w.children[2].textContent=left&&"\u2212"+left; place("where2",where); f.lastElementChild.textContent=say; f.style.setProperty("--done",done); f.classList.toggle("over",over); $("phone").classList.toggle("over",over);
+ if(matchMedia("(prefers-reduced-motion:reduce)").matches){if(step!==1){step=1; next()} return} step=(step+1)%3; setTimeout(next,over?5600:2600)}
+$("phone").querySelector(".disc i").innerHTML=label(records.find(r=>r[0]==="turn-left")); next(); put(0);
+// A new record every 10 seconds, until someone picks one or looks through them. Not while the TV is out of view.
+const crate=$("sleeves"), turn=setInterval(()=>{const tv=screen_.getBoundingClientRect(); if(document.hidden||tv.bottom<0||tv.top>innerHeight||crate.matches(":hover")||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+ const i=(now+1)%records.length, b=crate.children[i]; put(i); crate.scrollTo({left:b.offsetLeft-crate.children[0].offsetLeft,behavior:"smooth"})},10000);
+for(const e of ["pointerdown","focusin","click"]) crate.addEventListener(e,()=>clearInterval(turn));
+setInterval(()=>{at=at+1>length?length*.1:at+1; time()},1000);
+</script></body></html>

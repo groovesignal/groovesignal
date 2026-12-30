@@ -1,0 +1,17 @@
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false
+entryPoints:
+  https:
+    address: ":8443"  # a port below 1024 needs a right that an old kernel, such as on many a Synology, doesn't give
+providers:
+  file:
+    filename: /etc/traefik/route.yml
+certificatesResolvers:
+  duckdns:
+    acme:
+      storage: /data/acme.json
+      dnsChallenge:  # Let's Encrypt looks at the name's DNS entry, so nothing has to be open to the internet
+        provider: duckdns  # with DUCKDNS_TOKEN
+        # Not the router's: some keep an old answer.
+        resolvers: ["1.1.1.1:53", "8.8.8.8:53"]

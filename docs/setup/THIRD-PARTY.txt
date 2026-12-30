@@ -1,0 +1,99 @@
+What others made in the GrooveSignal microphone and its setup page
+
+Thank you to all of them. The license texts are at the end or in the files named here.
+
+
+THE FIRMWARE (firmware/*.bin)
+
+The GrooveSignal firmware is licensed under the GPL-3.0. The text is in firmware/GPL-3.0.txt, and firmware/source.txt says where
+the source code of exactly this version is. firmware/platformio.ini there names the libraries and their versions. In a GitHub
+release all these files are side by side, without the folder.
+
+Linked into it, each under its own license:
+
+  SongRec's fingerprint, by Marin Moulinier                                 GPL-3.0-or-later
+  Arduino core for the ESP32 2.0.16, by Hristo Gochkov, Ivan Grokhotkov,
+    Espressif Systems, Evandro Luis Copercini, Nicholas Zambetti and others LGPL-2.1-or-later, parts Apache-2.0
+  ESP-IDF 4.4.7, (c) 2015-2023 Espressif Systems (Shanghai) CO LTD          Apache-2.0
+    with Espressif's Wi-Fi and radio libraries, which come without source   Apache-2.0
+  Mbed TLS, (c) The Mbed TLS Contributors                                   Apache-2.0
+  M5Unified 0.3.1 and M5GFX 0.3.1, (c) 2021 M5Stack                         MIT
+  LovyanGFX, in M5GFX, (c) 2020 lovyan03 (https://github.com/lovyan03)      BSD, 2 clauses
+  TFT_eSPI, in LovyanGFX, (c) 2020 Bodmer (https://github.com/Bodmer)       BSD, 2 clauses
+  Adafruit GFX and its font, in LovyanGFX, (c) 2012 Adafruit Industries     BSD, 2 clauses
+  FreeRTOS, (c) 2020 Amazon.com, Inc. or its affiliates                     MIT
+  cJSON, (c) 2009-2017 Dave Gamble and cJSON contributors                   MIT
+  Xtensa HAL, (c) 1999-2015 Cadence Design Systems, Inc., Tensilica Inc.    MIT
+  lwIP, (c) 2001-2004 Swedish Institute of Computer Science                 BSD, 3 clauses
+  wpa_supplicant, (c) 2002-2016 Jouni Malinen and contributors              BSD, 3 clauses
+  net80211, (c) 2002-2008 Sam Leffler, Errno Consulting                     BSD, 2 clauses
+  TLSF, (c) 2006-2016 Matthew Conte                                         BSD, 3 clauses
+  Newlib, by many                                                           firmware/newlib.txt
+  libgcc and libstdc++, (c) Free Software Foundation, Inc.                  GPL-3.0 with the GCC Runtime Library Exception
+
+
+THE PAGE
+
+  esptool-js 0.8.0 (esptool.js, unchanged), (c) 2019 Espressif Systems
+    (Shanghai) CO LTD, https://github.com/espressif/esptool-js              Apache-2.0
+  esp-flasher-stub 1.5.0, in esptool-js, (c) 2025 Espressif Systems
+    (Shanghai) CO LTD                                                       Apache-2.0 or MIT
+  pako 2.1.0, in esptool-js, (c) 2014-2017 Vitaly Puzrin and Andrei Tuputcyn,
+    (c) 1995-2013 Jean-loup Gailly and Mark Adler                           MIT and zlib
+  atob-lite 2.0.0, in esptool-js, by Hugh Kennedy                           MIT
+
+
+APACHE-2.0
+
+The text is in esptool.LICENSE.txt.
+
+
+MIT
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy,
+modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+BSD
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following
+conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following
+   disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following
+   disclaimer in the documentation and/or other materials provided with the distribution.
+3. (Only where the list says 3 clauses.) Neither the name of the copyright holder nor the names of its contributors may be
+   used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES,
+INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF
+USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED
+OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+ZLIB
+
+This software is provided 'as-is', without any express or implied warranty. In no event will the authors be held liable for
+any damages arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose, including commercial applications, and to alter it and
+redistribute it freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not claim that you wrote the original software. If you
+   use this software in a product, an acknowledgment in the product documentation would be appreciated but is not required.
+2. Altered source versions must be plainly marked as such, and must not be misrepresented as being the original software.
+3. This notice may not be removed or altered from any source distribution.

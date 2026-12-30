@@ -1,0 +1,59 @@
+/* What the timeline, the albums page and the settings look like in common; each adds its own. The look is that of /watch,
+    which has its own styles. */
+html, body { margin: 0; background: #0b0b0c; color: #f4f4f5; font: 15px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid #f4f4f5; outline-offset: 2px; }
+h1 { font-size: 30px; font-weight: 700; letter-spacing: -.01em; margin: 0; }
+.dim { color: #a1a1aa; }
+.cap { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
+.artist { color: #d4d4d8; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+button { color: #f4f4f5; background: #ffffff1c; border: 0; border-radius: 999px; padding: 7px 15px; font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+button:hover { background: #ffffff30; }
+button.go { background: #f4f4f5; color: #0b0b0c; } button.go:hover { background: #d4d4d8; }
+button.off { background: none; color: #a1a1aa; padding: 0; width: 32px; height: 32px; flex: none; font-size: 18px; line-height: 1; }
+button.off:is(:hover, :focus-visible) { background: #ffffff1c; color: #f4f4f5; }
+button:disabled { opacity: .6; cursor: default; }
+
+/* The top as on the cards: the other pages are buttons, the rest is behind one. */
+header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+header nav { position: relative; display: flex; gap: 8px; align-items: center; white-space: nowrap; }
+header nav > a { display: flex; align-items: center; gap: 9px; padding: 7px 15px 7px 12px; border-radius: 999px; background: #ffffff1c; color: #f4f4f5; font-size: 13px; font-weight: 500; text-decoration: none; }
+header nav > a:hover { background: #ffffff30; } header nav > a svg { width: 16px; height: 16px; fill: currentColor; }
+/* The bars of "Now playing" move like a sound meter while music plays. */
+#now rect { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(var(--h)); }
+#now rect:nth-child(1) { --h: .54; --m: m1 1.9s; } #now rect:nth-child(2) { --h: 1; --m: m2 2.3s; } #now rect:nth-child(3) { --h: .69; --m: m3 1.7s; } #now rect:nth-child(4) { --h: .38; --m: m4 2.1s; }
+#now.on rect { animation: var(--m) ease-in-out infinite; }
+@keyframes m1 { 0%, 100% { transform: scaleY(.4); } 15% { transform: scaleY(.95); } 30% { transform: scaleY(.55); } 48% { transform: scaleY(.8); } 65% { transform: scaleY(.25); } 82% { transform: scaleY(.7); } }
+@keyframes m2 { 0%, 100% { transform: scaleY(.8); } 12% { transform: scaleY(.45); } 28% { transform: scaleY(1); } 45% { transform: scaleY(.35); } 60% { transform: scaleY(.75); } 80% { transform: scaleY(.5); } }
+@keyframes m3 { 0%, 100% { transform: scaleY(.6); } 18% { transform: scaleY(.3); } 36% { transform: scaleY(.9); } 52% { transform: scaleY(.5); } 70% { transform: scaleY(1); } 86% { transform: scaleY(.4); } }
+@keyframes m4 { 0%, 100% { transform: scaleY(.3); } 14% { transform: scaleY(.65); } 32% { transform: scaleY(.25); } 50% { transform: scaleY(.85); } 68% { transform: scaleY(.4); } 84% { transform: scaleY(.6); } }
+
+.more { padding: 4px; } .more svg { display: block; }
+.menu { position: absolute; z-index: 3; top: 42px; right: 0; display: grid; min-width: 150px; padding: 6px; border-radius: 12px; background: #18181b; box-shadow: 0 0 0 1px #ffffff24, 0 12px 34px #000b; }
+.menu button { display: flex; align-items: center; gap: 10px; border-radius: 8px; background: none; padding: 7px 10px; font-size: 14px; font-weight: 400; } .menu button:hover { background: #ffffff1c; }
+/* The top menu's pictures are in the style of the stream's disc, in cool colors only, and move while the menu is
+   pointed at. */
+.ico { width: 26px; height: 26px; flex: none; overflow: visible; } .ico path { stroke-linecap: round; stroke-linejoin: round; } .ico path:not([fill]) { fill: none; }
+.ico .go { --to: 12px; } .ico .in { --to: -10px; }
+#menu:is(:hover, :focus-within) .go { animation: go 1s ease-in-out infinite alternate; }
+@keyframes go { to { transform: translateX(var(--to)); } }
+
+/* Small discs, in menus and lists. */
+.disc.small { width: 24px; height: 24px; }
+.disc.small.record { box-shadow: 0 0 0 1.5px #71717a; } .disc.small.record .turn { background: var(--small-vinyl); }
+
+dialog { background: #18181b; color: #f4f4f5; border: 1px solid #ffffff24; border-radius: 14px; padding: 22px; max-width: min(420px, 88vw); box-sizing: border-box; }
+dialog::backdrop { background: #000a; }
+dialog h2 { margin: 0 0 8px; font-size: 20px; } dialog p { margin: 0 0 14px; color: #d4d4d8; } dialog .note { margin: 10px 0 0; color: #fbbf24; }
+dialog code { display: block; background: #0b0b0c; border-radius: 8px; padding: 10px; font-size: 13px; overflow-wrap: anywhere; } dialog code + p { margin-top: 14px; }
+dialog details { margin-top: 14px; font-size: 13.5px; color: #a1a1aa; } dialog summary { cursor: pointer; } dialog summary + p { margin: 8px 0 10px; }
+dialog input, input[type=search] { width: 100%; box-sizing: border-box; background: #0b0b0c; color: #f4f4f5; border: 1px solid #ffffff40; border-radius: 8px; padding: 10px; font: inherit; font-size: 16px; }
+
+/* A bar at the bottom of the screen, to undo something. */
+.float { position: fixed; left: 0; right: 0; bottom: 20px; z-index: 5; display: flex; justify-content: center; padding: 0 12px; pointer-events: none; }
+.float > div { pointer-events: auto; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 8px 8px 18px; border-radius: 999px; background: #27272a; box-shadow: 0 0 0 1px #ffffff24, 0 8px 28px #000a; }
+
+@media (max-width: 600px) { header nav > a { padding: 8px; } header nav > a span { display: none; } }
+@media (prefers-reduced-motion: reduce) { .ico *, #now rect { animation: none !important; } }

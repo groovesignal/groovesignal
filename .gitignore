@@ -1,0 +1,10 @@
+.DS_Store
+.pio/
+.platformio/
+__pycache__/
+.venv/
+.env
+firmware/include/local_config.h
+.replay-cache/
+docs/setup/firmware/
+firmware/release/firmware.bin

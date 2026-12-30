@@ -1,0 +1,3557 @@
+{
+ "albums": {
+  "003d3be4-8f93-3914-85c2-d334870f58f9": "Christmas Album",
+  "0258eb91-d1fa-4901-bb09-97591216f097": "Bing Crosby at Christmas",
+  "031cfcfd-880a-4ba2-9922-93d7f2ae632c": "Ultimate Christmas",
+  "03a89cfb-dee2-4474-b3d0-9908ab7c476f": "Ella & Louis Christmas",
+  "045dc092-4ae8-346b-b2d0-be7c631c650a": "All Saints",
+  "04dfc616-692a-4913-8b0f-448581a7fc5c": "Mine",
+  "07b9be62-f3a2-301b-b877-c39029484938": "Home Alone: Original Motion Picture Soundtrack",
+  "09645fc8-bf69-4dfd-97a6-30ce5b74d0bc": "The Definitive Christmas Collection",
+  "0ef6d1c3-dc87-336f-a9d3-74ca0572c291": "Tougher Than Leather",
+  "12421e82-3ca1-39c5-bbcf-bba54ba251e5": "Songs for Swingin’ Lovers!",
+  "194a5775-0b45-326d-a25c-48f211c0b870": "Christmas Island",
+  "1d826e56-d581-354a-813e-9a68342102f2": "Merry Christmas Everyone",
+  "2cd8e583-7941-38ee-a760-aebe2ab24656": "Yessongs",
+  "2d4272ff-5caf-3f98-b0f8-e67c60ce9587": "Wasn’t Tomorrow Wonderful?",
+  "2ed8ca14-b373-3e78-bea9-ca62877eec55": "Have Yourself a Soulful Little Christmas",
+  "30af2fb6-c2b9-47fc-8527-be8781c48544": "Bossa Nova Soul Samba",
+  "3402dbb5-fde6-3bb0-a7f4-ed0870556cf1": "I Wish You a Merry Christmas",
+  "34e92ab8-9162-3892-b3d8-a80dfa21134d": "Snowfall: The Tony Bennett Christmas Album",
+  "36881d35-b032-3705-8371-5e2bf325cc60": "All the Pain Money Can Buy",
+  "4905efc7-19bf-3c09-8cf4-aa093cb1d2df": "Christmas Portrait",
+  "4e9d84ab-d41e-329a-bb1c-171a1e659dd8": "Where Have All the Merrymakers Gone?",
+  "505ccc55-cfcd-3deb-aaef-1fce83eddd53": "A Jolly Christmas From Frank Sinatra",
+  "52df7d12-9054-3404-b29d-cab87c04be20": "Christmas Eve With Johnny Mathis",
+  "5bb501c6-2e78-393d-bcac-27d7d1b44a27": "The Velvet Rope",
+  "610bc72c-db86-49bb-a9e7-51608e370229": "Christmas With Nat King Cole",
+  "626a3486-a3ef-3cf6-bdda-11c55b529509": "Elvis’ Christmas Album",
+  "661594bd-0a47-482f-a7dc-398eb329cda9": "Christmas Hits",
+  "67d4ee24-800d-3d6b-8116-3315f3be10e2": "Aquarium",
+  "682395c6-0044-3c4e-889b-04b5ee270752": "Merry Christmas",
+  "6cc3b1f9-af52-4b1c-8fc8-4d86efe31e0f": "Christmas With Sinatra",
+  "6dc98c1f-b551-3c87-b6b8-1fd79d820fa0": "Love Always",
+  "7108712f-b350-310b-9419-232dceaaba00": "Ella and Louis Again",
+  "7c4ce90c-526e-4ba0-bc6c-22e37c21d763": "It's the Most Wonderful Time of the Year",
+  "7fdfdc43-7793-3df3-8665-45d5e083f213": "Ella Wishes You a Swinging Christmas",
+  "88861537-d884-370c-800d-7b4a7aed782c": "Midnight Blue",
+  "8aad56ca-ac0e-44b0-932a-4c19c6166cff": "Holiday Inn",
+  "8f919a57-d6c1-3a57-86e6-28263607099e": "A Christmas Gift for You From Phil Spector",
+  "92ca640f-9098-3d39-a348-9f1f307c4043": "Backstreet’s Back",
+  "938c1f3b-520b-3003-9cd8-09e62c91b49b": "Whistle Stop",
+  "9cedba59-9bfe-36bd-81fc-bed263ddfd62": "The Christmas Song",
+  "9d4daabd-c5f6-46d8-9289-6bfc4361e514": "Merry Ole Soul",
+  "a898f18f-ed98-360d-8a05-e0798e69cf83": "An Oscar Peterson Christmas",
+  "ab49392e-296e-441f-ad3c-e5e030226ad2": "Christmastime With Gene Autry",
+  "ae1ce126-c391-4453-91eb-0b1ab66e0a3a": "Love the Holidays",
+  "af644731-f586-47c8-b80d-4f5244121a89": "Louis Wishes You a Cool Yule",
+  "b3dcf09e-691d-3f36-b206-b401d206233c": "Jingle Bell Rock",
+  "b6b1c43f-71be-4865-8472-3a55a1d9fb9b": "“A Charlie Brown Christmas” Featuring the Famous Peanuts Characters: Original Soundtrack",
+  "b8a0445b-56a0-315b-b67d-f1edd3d643d0": "The Andy Williams Christmas Album",
+  "bc6c2573-bc7d-346a-8880-0e34b8fb7e50": "Out to Lunch!",
+  "c2ee4be6-8e36-3fe3-80fe-e207ea88cdc4": "Julie Is Her Name",
+  "c4579317-0723-4992-b383-67a248be06b3": "The Hits: 75 Greatest Songs",
+  "c896acf3-7538-325a-a2bc-291c004674fc": "Anytime",
+  "c8f39a5b-e9b0-3b9e-9292-3c4527ecb61f": "NOW",
+  "ca430d35-1e46-4e8c-950a-4259d3fa2090": "Everyday Is Christmas",
+  "cac3ced3-b737-4bfc-99ee-8f1bcdfc29b4": "Christmas Together With Ella & Louis",
+  "cd7200a6-b5f7-3b8e-b844-9377fc2c9716": "Lemon Parade",
+  "d3b009e4-8d80-3689-99e2-0e0b55c4418a": "José Feliciano",
+  "d88a20fe-80ea-33b0-a246-0413b77f4167": "Once Upon a Christmas",
+  "d9a734eb-226f-4559-8b78-6ed6869a567f": "Julemusik 2026",
+  "db1bfad9-232e-46b1-aa7e-01700f4320ce": "Ella & Louis Christmas",
+  "dd8ce39e-9a37-4905-a7d0-41ad6b05f9a7": "Christmas",
+  "e4e74204-ff9b-3136-9284-1c138613c355": "A Winter Romance",
+  "f0a5cc48-7686-4305-bca9-74ab14cac5b3": "Just A Gigolo",
+  "fb250026-9cd6-44f4-962b-47a46cf80884": "Love Actually",
+  "fc604ad1-405b-3aa2-bc24-8565ee2e622d": "Middle of Nowhere"
+ },
+ "known": {
+  "003d3be4-8f93-3914-85c2-d334870f58f9": {
+   "1/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "0258eb91-d1fa-4901-bb09-97591216f097": {
+   "1/Holiday Inn saved": [
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/I Wish You a Merry Christmas saved": [
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/nothing saved": [
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/side two first": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    7,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "031cfcfd-880a-4ba2-9922-93d7f2ae632c": {
+   "1/A Jolly Christmas From Frank Sinatra saved": [
+    9,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/Christmas With Sinatra saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/nothing saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/side two first": [
+    10,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "03a89cfb-dee2-4474-b3d0-9908ab7c476f": {
+   "1/Louis Wishes You a Cool Yule saved": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "045dc092-4ae8-346b-b2d0-be7c631c650a": {
+   "1/saved, after itself": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "1/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "3/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "5/saved, after itself": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "5/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  "04dfc616-692a-4913-8b0f-448581a7fc5c": {
+   "1/side two first": [
+    1,
+    0,
+    0,
+    2,
+    0
+   ],
+   "2/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  "07b9be62-f3a2-301b-b877-c39029484938": {
+   "1/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "4/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "09645fc8-bf69-4dfd-97a6-30ce5b74d0bc": {
+   "1/Christmas With Nat King Cole saved": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/The Christmas Song saved": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/both saved, after Christmas With Nat King Cole": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "1/nothing saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/side two first": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "12421e82-3ca1-39c5-bbcf-bba54ba251e5": {
+   "1/side two first": [
+    1,
+    0,
+    0,
+    7,
+    0
+   ],
+   "2/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  "2cd8e583-7941-38ee-a760-aebe2ab24656": {
+   "1/side two first": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/side two first": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/side two first": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/side two first": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/side two first": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6/side two first": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "30af2fb6-c2b9-47fc-8527-be8781c48544": {
+   "2/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "3/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "4/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "5/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  "3402dbb5-fde6-3bb0-a7f4-ed0870556cf1": {
+   "5/Bing Crosby at Christmas saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/Holiday Inn saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/both saved, after Bing Crosby at Christmas": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/both saved, after Holiday Inn": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "34e92ab8-9162-3892-b3d8-a80dfa21134d": {
+   "2/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "36881d35-b032-3705-8371-5e2bf325cc60": {
+   "3/saved, after itself": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "3/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "4/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  "505ccc55-cfcd-3deb-aaef-1fce83eddd53": {
+   "1/Christmas With Sinatra saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/Ultimate Christmas saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/Christmas With Sinatra saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/Ultimate Christmas saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/Christmas With Sinatra saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/Ultimate Christmas saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/Christmas With Sinatra saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/Ultimate Christmas saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/both saved, after Christmas With Sinatra": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/both saved, after Ultimate Christmas": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "52df7d12-9054-3404-b29d-cab87c04be20": {
+   "1/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "5bb501c6-2e78-393d-bcac-27d7d1b44a27": {
+   "2/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "610bc72c-db86-49bb-a9e7-51608e370229": {
+   "1/The Christmas Song saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/The Definitive Christmas Collection saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "626a3486-a3ef-3cf6-bdda-11c55b529509": {
+   "1/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "661594bd-0a47-482f-a7dc-398eb329cda9": {
+   "1/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "67d4ee24-800d-3d6b-8116-3315f3be10e2": {
+   "3/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "682395c6-0044-3c4e-889b-04b5ee270752": {
+   "2/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "6cc3b1f9-af52-4b1c-8fc8-4d86efe31e0f": {
+   "1/A Jolly Christmas From Frank Sinatra saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/Ultimate Christmas saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/nothing saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "7108712f-b350-310b-9419-232dceaaba00": {
+   "3/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "4/side two first": [
+    2,
+    0,
+    0,
+    4,
+    0
+   ],
+   "5/Christmas Together With Ella & Louis saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/Ella & Louis Christmas saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "88861537-d884-370c-800d-7b4a7aed782c": {
+   "2/side two first": [
+    1,
+    0,
+    0,
+    4,
+    0
+   ],
+   "3/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  "8aad56ca-ac0e-44b0-932a-4c19c6166cff": {
+   "1/Bing Crosby at Christmas saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/I Wish You a Merry Christmas saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "8f919a57-d6c1-3a57-86e6-28263607099e": {
+   "1/nothing saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/side two first": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/nothing saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/side two first": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/stopped halfway, on with it later": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/stray answers between two songs": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/nothing saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/side two first": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/stopped halfway, on with it later": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/stray answers between two songs": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "92ca640f-9098-3d39-a348-9f1f307c4043": {
+   "3/saved, after itself": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "3/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  "938c1f3b-520b-3003-9cd8-09e62c91b49b": {
+   "1/side two first": [
+    1,
+    0,
+    0,
+    3,
+    0
+   ],
+   "2/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  "9cedba59-9bfe-36bd-81fc-bed263ddfd62": {
+   "1/Christmas With Nat King Cole saved": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/both saved, after Christmas With Nat King Cole": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "1/both saved, after The Definitive Christmas Collection": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "1/side two first": [
+    1,
+    0,
+    0,
+    7,
+    0
+   ],
+   "2/both saved, after Christmas With Nat King Cole": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "2/both saved, after The Definitive Christmas Collection": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "3/Christmas With Nat King Cole saved": [
+    15,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/both saved, after Christmas With Nat King Cole": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "3/both saved, after The Definitive Christmas Collection": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "3/saved, after itself": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "3/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "4/Christmas With Nat King Cole saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/The Definitive Christmas Collection saved": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/both saved, after Christmas With Nat King Cole": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "4/both saved, after The Definitive Christmas Collection": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "4/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/Christmas With Nat King Cole saved": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/both saved, after Christmas With Nat King Cole": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "5/both saved, after The Definitive Christmas Collection": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "5/side two first": [
+    1,
+    0,
+    0,
+    7,
+    0
+   ],
+   "6/Christmas With Nat King Cole saved": [
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6/both saved, after Christmas With Nat King Cole": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "6/both saved, after The Definitive Christmas Collection": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  "9d4daabd-c5f6-46d8-9289-6bfc4361e514": {
+   "3/stopped halfway, on with it later": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  "ab49392e-296e-441f-ad3c-e5e030226ad2": {
+   "1/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "af644731-f586-47c8-b80d-4f5244121a89": {
+   "1/Cool Yule (deluxe edition) saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/Cool Yule (deluxe edition) saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "b6b1c43f-71be-4865-8472-3a55a1d9fb9b": {
+   "1/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/side two first": [
+    3,
+    0,
+    0,
+    11,
+    0
+   ],
+   "5/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6/side two first": [
+    4,
+    0,
+    0,
+    10,
+    0
+   ]
+  },
+  "b8a0445b-56a0-315b-b67d-f1edd3d643d0": {
+   "4/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "bc6c2573-bc7d-346a-8880-0e34b8fb7e50": {
+   "1/side two first": [
+    1,
+    0,
+    0,
+    2,
+    0
+   ],
+   "2/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "3/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "4/side two first": [
+    2,
+    0,
+    0,
+    2,
+    0
+   ]
+  },
+  "c896acf3-7538-325a-a2bc-291c004674fc": {
+   "2/saved, after itself": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "2/side two first": [
+    1,
+    0,
+    0,
+    1,
+    0
+   ],
+   "3/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  "c8f39a5b-e9b0-3b9e-9292-3c4527ecb61f": {
+   "1/nothing saved": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/nothing saved": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/side two first": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/stopped halfway, on with it later": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/stray answers between two songs": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "cac3ced3-b737-4bfc-99ee-8f1bcdfc29b4": {
+   "1/Ella & Louis Christmas saved": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/Ella and Louis Again saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "d3b009e4-8d80-3689-99e2-0e0b55c4418a": {
+   "2/side two first": [
+    7,
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  "d88a20fe-80ea-33b0-a246-0413b77f4167": {
+   "2/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "db1bfad9-232e-46b1-aa7e-01700f4320ce": {
+   "1/Christmas Together With Ella & Louis saved": [
+    9,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/Ella and Louis Again saved": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/nothing saved": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/side two first": [
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "dd8ce39e-9a37-4905-a7d0-41ad6b05f9a7": {
+   "4/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "e4e74204-ff9b-3136-9284-1c138613c355": {
+   "1/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "f0a5cc48-7686-4305-bca9-74ab14cac5b3": {
+   "1/nothing saved": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/side two first": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "known, few": {
+  "003d3be4-8f93-3914-85c2-d334870f58f9": {
+   "1/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "0258eb91-d1fa-4901-bb09-97591216f097": {
+   "1/Holiday Inn saved": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/I Wish You a Merry Christmas saved": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/nothing saved": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/side two first": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "031cfcfd-880a-4ba2-9922-93d7f2ae632c": {
+   "1/A Jolly Christmas From Frank Sinatra saved": [
+    9,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/Christmas With Sinatra saved": [
+    9,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/nothing saved": [
+    9,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/side two first": [
+    10,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    9,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    9,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "03a89cfb-dee2-4474-b3d0-9908ab7c476f": {
+   "1/Louis Wishes You a Cool Yule saved": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/nothing saved": [
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    6,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "045dc092-4ae8-346b-b2d0-be7c631c650a": {
+   "1/saved, after itself": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "1/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "3/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "5/saved, after itself": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "5/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  "04dfc616-692a-4913-8b0f-448581a7fc5c": {
+   "1/side two first": [
+    1,
+    0,
+    0,
+    2,
+    0
+   ],
+   "2/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  "07b9be62-f3a2-301b-b877-c39029484938": {
+   "1/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "4/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "09645fc8-bf69-4dfd-97a6-30ce5b74d0bc": {
+   "1/Christmas With Nat King Cole saved": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/The Christmas Song saved": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/both saved, after Christmas With Nat King Cole": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "1/nothing saved": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/side two first": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "12421e82-3ca1-39c5-bbcf-bba54ba251e5": {
+   "1/side two first": [
+    1,
+    0,
+    0,
+    7,
+    0
+   ],
+   "2/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  "2cd8e583-7941-38ee-a760-aebe2ab24656": {
+   "1/side two first": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/side two first": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/side two first": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/side two first": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/side two first": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6/side two first": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "30af2fb6-c2b9-47fc-8527-be8781c48544": {
+   "2/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "3/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "4/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "5/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  "3402dbb5-fde6-3bb0-a7f4-ed0870556cf1": {
+   "5/Bing Crosby at Christmas saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/Holiday Inn saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/both saved, after Bing Crosby at Christmas": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/both saved, after Holiday Inn": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "34e92ab8-9162-3892-b3d8-a80dfa21134d": {
+   "2/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "36881d35-b032-3705-8371-5e2bf325cc60": {
+   "3/saved, after itself": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "3/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "4/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  "505ccc55-cfcd-3deb-aaef-1fce83eddd53": {
+   "1/Christmas With Sinatra saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/Ultimate Christmas saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/nothing saved": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/Christmas With Sinatra saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/Ultimate Christmas saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/nothing saved": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/stopped halfway, on with it later": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/stray answers between two songs": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/Christmas With Sinatra saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/Ultimate Christmas saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/nothing saved": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/stopped halfway, on with it later": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/stray answers between two songs": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/Christmas With Sinatra saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/Ultimate Christmas saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/both saved, after Christmas With Sinatra": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/both saved, after Ultimate Christmas": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "52df7d12-9054-3404-b29d-cab87c04be20": {
+   "1/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "5bb501c6-2e78-393d-bcac-27d7d1b44a27": {
+   "2/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "610bc72c-db86-49bb-a9e7-51608e370229": {
+   "1/The Christmas Song saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/The Definitive Christmas Collection saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "626a3486-a3ef-3cf6-bdda-11c55b529509": {
+   "1/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "661594bd-0a47-482f-a7dc-398eb329cda9": {
+   "1/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "67d4ee24-800d-3d6b-8116-3315f3be10e2": {
+   "3/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "682395c6-0044-3c4e-889b-04b5ee270752": {
+   "2/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "6cc3b1f9-af52-4b1c-8fc8-4d86efe31e0f": {
+   "1/A Jolly Christmas From Frank Sinatra saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/Ultimate Christmas saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/nothing saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "7108712f-b350-310b-9419-232dceaaba00": {
+   "3/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "4/side two first": [
+    2,
+    0,
+    0,
+    4,
+    0
+   ],
+   "5/Christmas Together With Ella & Louis saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/Ella & Louis Christmas saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "88861537-d884-370c-800d-7b4a7aed782c": {
+   "2/side two first": [
+    1,
+    0,
+    0,
+    4,
+    0
+   ],
+   "3/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  "8aad56ca-ac0e-44b0-932a-4c19c6166cff": {
+   "1/Bing Crosby at Christmas saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/I Wish You a Merry Christmas saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "8f919a57-d6c1-3a57-86e6-28263607099e": {
+   "1/nothing saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/side two first": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/nothing saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/side two first": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/stopped halfway, on with it later": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/stray answers between two songs": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/nothing saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/side two first": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/stopped halfway, on with it later": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/stray answers between two songs": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "92ca640f-9098-3d39-a348-9f1f307c4043": {
+   "3/saved, after itself": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "3/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  "938c1f3b-520b-3003-9cd8-09e62c91b49b": {
+   "1/side two first": [
+    1,
+    0,
+    0,
+    3,
+    0
+   ],
+   "2/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  "9cedba59-9bfe-36bd-81fc-bed263ddfd62": {
+   "1/Christmas With Nat King Cole saved": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/both saved, after Christmas With Nat King Cole": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "1/both saved, after The Definitive Christmas Collection": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "1/side two first": [
+    1,
+    0,
+    0,
+    7,
+    0
+   ],
+   "2/both saved, after Christmas With Nat King Cole": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "2/both saved, after The Definitive Christmas Collection": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "3/Christmas With Nat King Cole saved": [
+    15,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/both saved, after Christmas With Nat King Cole": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "3/both saved, after The Definitive Christmas Collection": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "3/saved, after itself": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "3/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "4/Christmas With Nat King Cole saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/The Definitive Christmas Collection saved": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/both saved, after Christmas With Nat King Cole": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "4/both saved, after The Definitive Christmas Collection": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "4/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/Christmas With Nat King Cole saved": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5/both saved, after Christmas With Nat King Cole": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "5/both saved, after The Definitive Christmas Collection": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "5/side two first": [
+    1,
+    0,
+    0,
+    7,
+    0
+   ],
+   "6/Christmas With Nat King Cole saved": [
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6/both saved, after Christmas With Nat King Cole": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "6/both saved, after The Definitive Christmas Collection": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  "9d4daabd-c5f6-46d8-9289-6bfc4361e514": {
+   "3/stopped halfway, on with it later": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  "ab49392e-296e-441f-ad3c-e5e030226ad2": {
+   "1/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "af644731-f586-47c8-b80d-4f5244121a89": {
+   "1/Cool Yule (deluxe edition) saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/Cool Yule (deluxe edition) saved": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "b6b1c43f-71be-4865-8472-3a55a1d9fb9b": {
+   "1/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3/side two first": [
+    3,
+    0,
+    0,
+    11,
+    0
+   ],
+   "5/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6/side two first": [
+    4,
+    0,
+    0,
+    10,
+    0
+   ]
+  },
+  "b8a0445b-56a0-315b-b67d-f1edd3d643d0": {
+   "4/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "bc6c2573-bc7d-346a-8880-0e34b8fb7e50": {
+   "1/side two first": [
+    1,
+    0,
+    0,
+    2,
+    0
+   ],
+   "2/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "3/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "4/side two first": [
+    2,
+    0,
+    0,
+    2,
+    0
+   ]
+  },
+  "c896acf3-7538-325a-a2bc-291c004674fc": {
+   "2/saved, after itself": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "2/side two first": [
+    1,
+    0,
+    0,
+    1,
+    0
+   ],
+   "3/side two first": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  "c8f39a5b-e9b0-3b9e-9292-3c4527ecb61f": {
+   "1/nothing saved": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/nothing saved": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/side two first": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/stopped halfway, on with it later": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/stray answers between two songs": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "cac3ced3-b737-4bfc-99ee-8f1bcdfc29b4": {
+   "1/Ella & Louis Christmas saved": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/Ella and Louis Again saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/nothing saved": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "d3b009e4-8d80-3689-99e2-0e0b55c4418a": {
+   "2/side two first": [
+    7,
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  "d88a20fe-80ea-33b0-a246-0413b77f4167": {
+   "2/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "db1bfad9-232e-46b1-aa7e-01700f4320ce": {
+   "1/Christmas Together With Ella & Louis saved": [
+    16,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/Ella and Louis Again saved": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/nothing saved": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/side two first": [
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    4,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "dd8ce39e-9a37-4905-a7d0-41ad6b05f9a7": {
+   "4/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "e4e74204-ff9b-3136-9284-1c138613c355": {
+   "1/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4/side two first": [
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "f0a5cc48-7686-4305-bca9-74ab14cac5b3": {
+   "1/nothing saved": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/side two first": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stopped halfway, on with it later": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1/stray answers between two songs": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  }
+ }
+}

@@ -1,0 +1,60 @@
+# GrooveSignal receiver as a native systemd service (no Docker).
+# Install: backend/ in /opt/groovesignal, the paired key in
+# /etc/groovesignal/groovesignal.env (root, 0600). systemd reads that file
+# before dropping to the dynamic user.
+# GROOVESIGNAL_BIND=0.0.0.0 goes in that file too; without it no microphone can connect.
+[Unit]
+Description=GrooveSignal receiver
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/groovesignal/groovesignal.env
+# Local mute/unmute commands: run `sudo python3.13 -m backend.control status|mute|unmute|password` from /opt/groovesignal.
+Environment=GROOVESIGNAL_CONTROL_SOCKET=/run/groovesignal/control.sock
+# Recognition sends only the microphone's fingerprints to the provider; "off" disables it.
+Environment=GROOVESIGNAL_RECOGNITION=songrec
+# The Tuneshine, the MusicBrainz mirror and the like are set on the settings page and kept in the history file; a value here
+# would win and be locked there. A firewall between the two has to let the Tuneshine reach this machine's TCP port 8080.
+# The web pages: http://<this machine>:8080/
+Environment=GROOVESIGNAL_WEB=0.0.0.0:8080
+# Every play with its album and cover, kept across restarts (the timeline page reads it; saved albums and the web password's hash are here too).
+Environment=GROOVESIGNAL_HISTORY=/var/lib/groovesignal/history.db
+# A second key for the API, which may also mute and unmute; the receiver makes it on first start (root and the service only).
+Environment=GROOVESIGNAL_API_CONTROL_TOKEN_FILE=/var/lib/groovesignal/control-token
+RuntimeDirectory=groovesignal
+RuntimeDirectoryMode=0700
+StateDirectory=groovesignal
+StateDirectoryMode=0700
+WorkingDirectory=/opt/groovesignal
+ExecStart=/usr/bin/python3.13 -B -s -m backend.receiver
+Restart=always
+RestartSec=2
+
+DynamicUser=yes
+UMask=0077
+LimitCORE=0
+# Python on glibc keeps freed memory in per-thread pools; one pool, trimmed early, saved 8 MB.
+Environment=MALLOC_ARENA_MAX=1 MALLOC_TRIM_THRESHOLD_=131072
+MemoryMax=64M
+MemorySwapMax=0
+TasksMax=16
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

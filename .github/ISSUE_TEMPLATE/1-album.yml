@@ -1,0 +1,74 @@
+name: The wrong album shows
+description: You gave it a few songs, and it still shows another album.
+labels: [wrong album]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Many albums share the same songs, so the first cover is often a guess. Before you send this:
+
+        1. Play four songs of the album in a row.
+        2. If it's still wrong, open Timeline, press ⋯ on the album and choose **Wrong album?** Then save the album. That fixes it for you, right away.
+
+        If that did it and the album is right next time, you don't need this form. [How it picks the album](https://github.com/groovesignal/groovesignal/blob/main/docs/matching.md)
+
+        **Everything you post here is public.** This is a hobby project, so an answer may take a while.
+  - type: input
+    id: played
+    attributes:
+      label: Which album did you play?
+      placeholder: After Eleven by the Ray Colden Quartet
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Its link on MusicBrainz
+      description: "GrooveSignal gets its albums from there. Search for yours on [musicbrainz.org](https://musicbrainz.org) and copy the address of its page. If it isn't there, that's why: you can [add it](https://musicbrainz.org/doc/How_to_Add_a_Release)."
+      placeholder: https://musicbrainz.org/release-group/...
+    validations:
+      required: true
+  - type: input
+    id: showed
+    attributes:
+      label: Which album showed instead?
+    validations:
+      required: true
+  - type: dropdown
+    id: medium
+    attributes:
+      label: What did you play it on?
+      options:
+        - Record
+        - CD
+        - Cassette
+        - MiniDisc
+        - Streaming
+    validations:
+      required: true
+  - type: upload
+    id: log
+    attributes:
+      label: Log file
+      description: "In Settings, go to Troubleshooting and press Download log. Do it on the same day, before you restart GrooveSignal, and leave the songs in. It shows what you played, but no passwords, keys, Wi-Fi details or addresses. Without it, nobody can find out what happened."
+    validations:
+      required: true
+      accept: ".txt,.log"
+  - type: checkboxes
+    id: testing
+    attributes:
+      label: Help new versions find the right album (optional)
+      description: "If you check this, the songs you played just before, during and after this album can become a test for new versions. The test has those songs and how far apart they were, the album you played and the ones GrooveSignal picked. It doesn't have your name or when you played them. It's public, like everything here. You can ask to have it taken out, but it stays in the project's history and in copies people already have."
+      options:
+        - label: You can keep the songs from this part of my log as a public test.
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: Before you send it
+      options:
+        - label: I played at least four songs of the album in a row.
+          required: true
+        - label: I've seen this myself, and I've read what I'm sending. It's fine if AI helped you write it.
+          required: true
+        - label: There's no password, key or anything else private in what I wrote or added.
+          required: true

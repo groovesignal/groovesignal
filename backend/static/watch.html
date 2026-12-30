@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<!-- Now playing, for a TV, a tablet or a phone. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GrooveSignal: now playing</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="manifest" href="/app.webmanifest" crossorigin="use-credentials">
+<meta name="theme-color" content="#0b0b0c">
+<!-- Tells browsers that darken pages by themselves (TV Bro does) to leave this one alone. -->
+<meta name="color-scheme" content="dark">
+<style>
+  :root { --fade: .9s; --small: clamp(.85rem, 2vmin, 1.4rem); --dot: calc(var(--small) * 1.88); }  /* some TVs count 1080 lines, not 540 */
+  [hidden] { display: none !important; }
+  /* No overflow: hidden here: on a phone it turns off the browser's own pull-down-to-refresh. */
+  html, body { margin: 0; height: 100%; background: #0b0b0c; color: #f4f4f5;
+               font: 16px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  /* Soft glows in the cover's own colors fill the screen behind everything. Two layers crossfade on a change. */
+  .backdrop { position: fixed; top: 0; right: 0; bottom: 0; left: 0; opacity: 0; transition: opacity calc(var(--fade) * 1.5) ease; }
+  .backdrop.on { opacity: 1; }
+  .shade { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: radial-gradient(ellipse at center, #0000 30%, #0007 100%); }
+  /* The whole layout drifts about 1% of the screen over 20 minutes, too slowly to see, so no edge of the cover,
+     title or pill sits on the same pixels for hours (OLED screens). */
+  @keyframes orbit { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(.9vmin, -.6vmin); }
+                     50% { transform: translate(-.4vmin, .8vmin); } 75% { transform: translate(-.9vmin, -.5vmin); } }
+  main { animation: orbit 1200s linear infinite; }
+  main { position: relative; min-height: 100%; display: flex; flex-direction: column; align-items: center;
+         justify-content: center; gap: clamp(1.2rem, 4vmin, 3rem); padding: 4vmin; box-sizing: border-box; }
+  .art { position: relative; width: min(62vmin, 560px); flex: none; } .art::before { content: ""; display: block; padding-top: 100%; }  /* square, also on a TV of 2022 */
+  .art img { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 10px;
+             box-shadow: 0 30px 80px #000c, 0 0 0 1px #ffffff14; opacity: 0;
+             transition: opacity var(--fade) ease, transform var(--fade) ease; transform: scale(.98); }
+  .art img.on { opacity: 1; transform: none; }
+  /* While nothing plays: a record turning at about 20 rpm, light catching its grooves, with one of our own labels
+     (labels.js), over a drifting glow in the label's colors. Shown also while a cover loads. */
+  @property --glow { syntax: "<color>"; inherits: true; initial-value: #15305f; }
+  @property --glow2 { syntax: "<color>"; inherits: true; initial-value: #441d28; }
+  @property --tint { syntax: "<color>"; inherits: true; initial-value: #e4d4d8; }
+  html { transition: --glow 2s, --glow2 2s, --tint 2s; }
+  @property --hue { syntax: "<number>"; inherits: true; initial-value: 0; }
+  @keyframes hue { to { --hue: 360; } }
+  @keyframes drift { to { transform: translate(6%, -5%) rotate(18deg); } }
+  .art .empty { position: absolute; top: 6%; right: 6%; bottom: 6%; left: 6%; border-radius: 50%; opacity: 0; transition: opacity var(--fade);
+                background: var(--vinyl);
+                box-shadow: 0 30px 80px #000c; animation: spin 3s linear infinite; }
+  .art .empty.stopped { animation: none; }  /* muted; labels.js slows it down */
+  .art .empty::before { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 50%;
+                        background: conic-gradient(transparent 0 40deg, #ffffff16 60deg, transparent 80deg 220deg,
+                                                   #ffffff0e 240deg, transparent 260deg); }
+  @keyframes appear { from { opacity: 0; } }
+  .art .empty svg { position: absolute; top: 31.5%; right: 31.5%; bottom: 31.5%; left: 31.5%; width: 37%; height: 37%; border-radius: 50%; animation: appear 1.2s ease; }
+  #side.record .turn::after { display: none; } #side.record svg { position: absolute; top: 32%; right: 32%; bottom: 32%; left: 32%; width: 36%; height: 36%; border-radius: 50%; }
+  .art .empty text, #side text { font-family: system-ui, sans-serif; font-weight: 700; letter-spacing: .6px; text-anchor: middle; }
+  .idle .art .empty, .coverless .art .empty { opacity: 1; }
+  .aurora { position: fixed; top: -30vmax; right: -30vmax; bottom: -30vmax; left: -30vmax; opacity: 0; transition: opacity calc(var(--fade) * 1.5);
+            background: radial-gradient(circle at 30% 30%, var(--glow) 0, transparent 40%),
+                        radial-gradient(circle at 70% 70%, var(--glow2) 0, transparent 40%);
+            animation: drift 18s ease-in-out infinite alternate; }
+  .idle .aurora, .coverless .aurora { opacity: 1; }
+  /* Above the cover: the cover is positioned, so its long drop shadow would otherwise paint over the title. */
+  .text { position: relative; z-index: 1; text-align: center; max-width: 34rem; min-width: 0; overflow-wrap: break-word; }
+  #title { font-size: clamp(1.6rem, 4.6vmin, 3.2rem); font-weight: 700; letter-spacing: -.01em; line-height: 1.15; text-wrap: balance; }
+  #artist { margin-top: .5rem; font-size: clamp(1.1rem, 3vmin, 2.05rem); }
+  #album, #spot { margin-top: .9rem; font-size: clamp(1rem, 2.8vmin, 1.8rem); font-variant-numeric: tabular-nums; color: #d4d4d8; } #album span { color: #b9b9c1; }
+  #spot { margin-top: .45rem; font-size: clamp(.9rem, 2.4vmin, 1.5rem); color: #c4c4cc; } #spot:empty { display: none; }
+  #state { display: inline-flex; align-items: center; gap: .55rem; margin-top: 1.4rem; padding: .3rem .85rem .3rem .3rem;
+           border-radius: 999px; background: #ffffff12; font-size: var(--small); color: #d4d4d8; }
+  /* The rest of the song as a thin line in the cover's color, on the label's row, so the page gets no longer.
+     The row keeps its width without the line, so that the cover stays where it is. */
+  #row { display: flex; align-items: center; justify-content: center; gap: 1rem; margin: 0 auto; } body:not(.idle) #row { width: min(max(24rem, var(--small) * 28), 84vw); max-width: 100%; }
+  #state { flex: none; }
+  #line { display: none; flex: 1; align-items: center; gap: .8rem; margin-top: 1.4rem; color: #d4d4d8; font-size: var(--small); font-variant-numeric: tabular-nums; }
+  #line i { flex: 1; height: 3px; border-radius: 2px; background: #ffffff24; overflow: hidden; }
+  #line i::before { content: ""; display: block; height: 100%; transform: translateX(calc((var(--done, 0) - 1) * 100%)); border-radius: 2px; background: var(--album, #d4d4d8); transition: transform 1s linear; }
+  .timed #line { display: flex; }
+  /* When the record has to be turned over. The same measures as the label above it, so its picture is under the small record
+     and its words are under the label's. No red, that was too distracting. On the side's last song it is
+     words, as the song's own time left says the same; when it is time, the arrows and the record turn halfway and rest. */
+  #flip { display: flex; align-items: center; gap: .55rem; box-sizing: border-box; width: min(max(24rem, var(--small) * 28), 84vw); max-width: 100%; margin-top: .9rem; padding-left: .3rem; color: #d4d4d8;
+          font-size: var(--small); line-height: var(--dot); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #flip.over svg { animation: half 2.4s ease-in-out 1.2s infinite; } @keyframes half { 0% { transform: none; } 40%, 100% { transform: rotate(180deg); } }
+  body:not(.idle) #row:has(+ #flip:not([hidden])) { justify-content: flex-start; }
+  #flip svg { flex: none; box-sizing: border-box; width: var(--dot); height: var(--dot); padding: .1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } #flip .dot { fill: currentColor; stroke: none; }
+  /* While a side plays, a stop sign: the line around it closes as the side ends. Then the square is squashed into a line, the record
+     seen from its edge, and the circle opens into the arrows that flip it. Without motion only the last picture shows. */
+  #flip .square { transform-origin: 12px 12px; } #flip.over .stop, #flip:not(.over) .flat, #flip:not(.over) .turn { opacity: 0; }
+  #flip.over .stop { animation: until 1.15s step-end backwards; } @keyframes until { from { opacity: 1; } }
+  #flip.over .square { opacity: 0; animation: squash .7s ease-in-out backwards; } @keyframes squash { 0%, 10% { opacity: 1; transform: none; } 99% { opacity: 1; } 100% { opacity: 1; transform: scale(1.77, .385); } }
+  #flip.over .round { stroke-dasharray: .3694 .1306; stroke-dashoffset: -.2686; animation: open .5s ease-in-out .4s backwards; } @keyframes open { from { stroke-dasharray: .5 0; } }  /* the arrows' own lines */
+  #flip.over .stop circle:first-child { opacity: 0; }
+  #flip.over .flat { animation: appear .12s linear .58s backwards; } #flip.over .turn { animation: appear .3s ease-out .85s backwards; } @keyframes appear { from { opacity: 0; } }
+  #flip .stop circle { opacity: .28; } #flip .stop .round { opacity: 1; } #flip:not(.over) .round { stroke-dasharray: var(--done, 0) 1; }
+  .idle #flip { width: auto; justify-content: center; padding: 0; }
+  /* Which of someone's copies plays, below everything else, so that nothing moves when it comes and goes with the links to
+     the other pages. */
+  #pick { position: absolute; top: 100%; left: 0; display: flex; flex-wrap: wrap; gap: .4rem; width: max-content; max-width: 100%; margin-top: .8rem; opacity: 0; pointer-events: none; transition: opacity .5s ease; }
+  .moved #pick { opacity: 1; pointer-events: auto; transition-duration: .15s; }
+  #pick:has(:focus-visible) { opacity: 1; pointer-events: auto; transition-duration: .15s; }  /* a rule of its own: a browser that does not know :has() skips all of it */
+  #pick button { padding: .32rem .8rem; border: 0; border-radius: 99px; background: none; box-shadow: inset 0 0 0 1px #ffffff33; color: #c9c9d0; font: inherit; font-size: .8rem; cursor: pointer; }
+  #pick button:hover { background: #ffffff14; } #pick [aria-pressed=true] { background: #ffffff24; box-shadow: none; color: #f4f4f5; }
+  /* A track Shazam does not know, guessed from its album: a softer title, an amber badge, and why. */
+  #why { margin-top: 1.4rem; color: #a1a1aa; font-size: .85rem; line-height: 1.25; text-align: left; } #why:empty { display: none; }
+  .guess #title { color: #c4c4cc; }
+  /* On a phone the row is short and in the middle, like the rest. */
+  @media not all and (min-aspect-ratio: 4/3) { body:not(.idle) #row { width: min(max(18rem, var(--small) * 21), 84vw); gap: .75rem; } #line { gap: .6rem; } body:not(.idle) #flip { width: min(max(18rem, var(--small) * 21), 84vw); margin-inline: auto; } #why { white-space: nowrap; }
+    #pick { left: 50%; justify-content: center; max-width: 84vw; transform: translateX(-50%); } }
+  /* A small record turning in the pill. Its label shows the state: amber for a first answer, green once
+     confirmed, grey while listening. */
+  #disc { position: relative; width: var(--dot); height: var(--dot); flex: none; border-radius: 50%; overflow: hidden;
+          background: var(--small-vinyl); box-shadow: 0 0 0 1px #52525b;
+          animation: spin 3s linear infinite; }
+  #disc::before { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+                  background: conic-gradient(transparent 0 40deg, #ffffff22 60deg, transparent 80deg); }
+  #disc::after { content: ""; position: absolute; top: 31%; right: 31%; bottom: 31%; left: 31%; border-radius: 50%;
+                 background: radial-gradient(circle, #0b0b0c 0 13%, var(--label, #71717a) 16%); }
+  #state.confirmed { --label: #22c55e; }
+  #state.candidate { --label: #f59e0b; }
+  /* With ?awake the record is a looping video (see the script), tinted the same way. */
+  #disc.video { animation: none; background: none; }
+  #disc.video::before, #disc.video::after { display: none; }
+  #disc video { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1); }
+  #state.candidate #disc video { filter: none; }
+  #state.confirmed #disc video { filter: hue-rotate(100deg) saturate(1.3); }
+  /* As bold as a song's title, in a soft tint of the glow behind it. The animation always runs, as the
+     glow's does, so both show the same color. */
+  .idle #title { font-size: clamp(1.8rem, 5.8vmin, 3.8rem); color: var(--tint); } .idle.spins #title { color: #fafafa; }
+  .idle #artist { font-size: clamp(1.15rem, 3.4vmin, 2.2rem); line-height: 1.4; color: #f4f4f5; text-wrap: balance; } #artist a, #said a { color: inherit; text-underline-offset: .15em; }
+  #lift { margin-top: 1.3rem; padding: .5rem 1.5rem; border: 0; border-radius: 999px; background: #ffffff24; color: #f4f4f5; font: inherit; font-weight: 600; cursor: pointer; } #lift:hover { background: #ffffff38; }
+  /* Nothing to hear though a song counts as playing: it stands still. */
+  body.calm #disc, body.calm .disc .turn, body.calm .disc rect { animation-play-state: paused; }
+  /* The song may be over (a track gap, or past its expected end): dimmed until the receiver answers again, so
+     nobody reads the last song's title over the next one. */
+  #title, #artist, #album, #spot, .art { transition: opacity 1.2s ease; }
+  .checking #title, .checking #artist, .checking #album, .checking #spot { opacity: .45; }
+  .checking .art { opacity: .7; }
+  /* Wide screens (a laptop or TV): cover on the left, words on the right. */
+  @media (min-aspect-ratio: 4/3) {
+    main { flex-direction: row; gap: 6vmin; }
+    .text { text-align: left; } #row, .idle #flip { justify-content: flex-start; } #row { margin: 0; } .idle #row:has(#state:not([hidden])) + #flip { padding-left: .3rem; }
+  }
+  /* Tall screens (a phone): the cover nearly fills the width, but leaves room for a two-line title. */
+  @media (max-aspect-ratio: 3/4) {
+    .art { width: min(86vw, 52vh, 560px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --fade: 0s; }
+    #disc, .art .empty, .aurora, #title, .disc *, #flip svg, #flip svg * { animation: none !important; } #side, #line i::before { transition: none; }
+  }
+  /* The other view (a setting): the cover is a sleeve, and a record, a CD or a stream's bars in the cover's
+     colors slides out of it and moves. The discs are the timeline's. */
+  #side:not(.disc), #kind:not(.disc) { display: none; }
+  .disc.record .turn { background: var(--shiny-vinyl); animation: spin 3s linear infinite; }
+  #kind.record .turn { background: var(--small-vinyl); }
+  .disc.cd .turn { animation: spin 1.6s linear infinite; }
+  .disc.stream rect { animation: bar .9s ease-in-out infinite alternate; } .disc.stream rect:nth-of-type(2n) { animation-duration: .7s; } .disc.stream rect:nth-of-type(3n) { animation-duration: 1.15s; }
+  #side { overflow: hidden; position: absolute; top: 2.5%; left: 2.5%; width: 95%; height: 95%; box-shadow: 0 10px 40px #000b; transition: left 1s cubic-bezier(.3, 0, .2, 1); }
+  .art.out #side { left: 46.5%; }
+  #side.cassette { left: 36.7%; width: 60.8%; } .art.out #side.cassette { left: 80.7%; } #side.minidisc { top: 5.35%; height: 89.3%; }
+  /* The new cover fades in over the old one, so the disc never shines through. */
+  .sleeve .art { isolation: isolate; } .sleeve .art img { z-index: 1; } .sleeve .art img.on { z-index: 2; } .sleeve:not(.coverless) .art img:not(.on) { transition-delay: var(--fade); }
+  body:not(.sleeve) #side, body:not(.sleeve) #kind, .idle #side, .coverless #side { display: none; }
+  .sleeve:not(.idle):not(.coverless) .art { --s: min(62vmin, 560px); width: var(--s); margin-right: calc(var(--s) * .42); }
+  @media (min-aspect-ratio: 4/3) { .sleeve:not(.idle):not(.coverless) .art { --s: min(62vmin, 560px, 36vw); } .sleeve:not(.idle):not(.coverless) .text { max-width: max(27rem, 56vmin); } }
+  /* The small one beside the state, in the state's color. Not with ?awake: there it is the video that keeps the screen on. */
+  #kind { --album: var(--label, #71717a); --bars: var(--label, #71717a); width: var(--dot); height: var(--dot); }
+  .sleeve #disc:not(.video), #disc.video + #kind { display: none; }
+  body.still { cursor: none; }
+  /* Until the receiver has answered and the cover is there: opening this page while music played showed the waiting screen
+     for a moment. */
+  main { transition: opacity .3s ease; }
+  .starting main, .starting .backdrop, .starting .aurora { opacity: 0; } .starting main, .starting main *, .starting main .empty, .starting .backdrop, .starting .aurora { transition: none; }
+  /* The way to the other pages, as on the timeline; only while the mouse moves, after a tap, or when reached with Tab. */
+  nav { position: fixed; z-index: 2; top: 20px; right: 20px; display: flex; gap: 8px; opacity: 0; pointer-events: none; transition: opacity .5s ease; }
+  .moved nav { opacity: 1; pointer-events: auto; transition-duration: .15s; } nav:has(:focus-visible) { opacity: 1; pointer-events: auto; transition-duration: .15s; }
+  nav a { display: flex; align-items: center; gap: 9px; padding: 7px 15px 7px 12px; border-radius: 999px; background: #0b0b0c66; box-shadow: inset 0 0 0 100px #ffffff1c;
+          color: #f4f4f5; font-size: 13px; font-weight: 500; text-decoration: none; }
+  nav a:hover { box-shadow: inset 0 0 0 100px #ffffff30; }
+  nav svg { width: 16px; height: 16px; fill: currentColor; }
+  .mic { display: flex; align-items: center; gap: 9px; padding: 7px 15px 7px 12px; border: 0; border-radius: 999px; background: #0b0b0c66; color: #f4f4f5; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+  .mic.muted { color: #fecaca; }
+  .mic path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; } .mic:not(.muted) .slash { display: none; } .mic .slash { stroke-width: 2; }
+  .mic { box-shadow: inset 0 0 0 100px #ffffff1c; } .mic:hover { box-shadow: inset 0 0 0 100px #ffffff30; } .mic.muted { box-shadow: inset 0 0 0 100px #ef444433; } .mic.muted:hover { box-shadow: inset 0 0 0 100px #ef44444d; }
+  #said { position: fixed; z-index: 2; top: 62px; right: 20px; margin: 0; padding: 8px 14px; border-radius: 12px; background: #1c1c1fee; color: #f4f4f5; font-size: 13px; }
+  @media (max-width: 600px) { nav a, .mic:not(.failed) { padding: 8px; } nav a span, .mic:not(.failed) span { display: none; } }
+  /* After 10 minutes with no music (?awake=N for N), the page fades to black, which turns an OLED screen's pixels
+     off, for screens held awake by the browser (TV Bro's "Keep screen on") rather than by the page. A small, dim
+     record wanders slowly over it, so the screen does not look dead. Music, a key or a touch brings the page back. */
+  #dark { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 5; background: #000; opacity: 0; pointer-events: none;
+          transition: opacity 3s ease; }
+  body.dark #dark { opacity: 1; }
+  body.dark { cursor: none; }
+  @keyframes wander { 0% { transform: translate(8vw, 12vh); } 20% { transform: translate(70vw, 22vh); }
+                      40% { transform: translate(35vw, 70vh); } 60% { transform: translate(82vw, 78vh); }
+                      80% { transform: translate(15vw, 55vh); } 100% { transform: translate(55vw, 8vh); } }
+  #dark .wander { position: absolute; left: 0; top: 0; width: 7vmin; height: 7vmin; opacity: 0; transition: opacity .3s;
+                  animation: wander 900s ease-in-out infinite alternate; }
+  body.dark #dark .wander { opacity: .25; transition-duration: 3s; }  /* gone at once with music, not floating over the page */
+  #dark .mini { position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 50%;
+                background: var(--small-vinyl);
+                animation: spin 3s linear infinite, hue 30s linear infinite; }
+  #dark .mini::after { content: ""; position: absolute; top: 33%; right: 33%; bottom: 33%; left: 33%; border-radius: 50%;
+                       background: radial-gradient(circle, #000 0 12%, hsl(var(--hue) 55% 45%) 15%); }
+  body:not(.dark) #dark .wander, body:not(.dark) #dark .mini { animation-play-state: paused; }
+</style>
+</head>
+<body class="idle starting">
+<div id="dark"><div class="wander"><div class="mini"></div></div></div>
+<div class="aurora"></div><div class="backdrop" id="bg0"></div><div class="backdrop" id="bg1"></div><div class="shade"></div>
+<main title="Double-click for full screen">
+  <div class="art"><div class="empty"></div><span id="side"></span><img id="img0" alt=""><img id="img1" alt=""></div>
+  <div class="text">
+    <div id="title">Waiting for music</div>
+    <div id="artist"></div>
+    <button id="lift" hidden>Unmute</button>
+    <div id="album"></div>
+    <div id="spot"></div>
+    <div id="row"><div id="state" hidden><span id="disc"></span><span id="kind"></span><span id="state-text"></span></div><div id="why"></div><div id="line" role="timer" aria-label="Time left"><i></i><span></span></div></div>
+    <div id="flip" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><g class="turn"><path d="M3.5 11A8.6 8.6 0 0 1 18.6 6.4M19 2.6V6.8H14.8M20.5 13A8.6 8.6 0 0 1 5.4 17.6M5 21.4V17.2H9.2"/></g><path class="flat" d="M7.4 12H16.6"/><g class="stop"><circle cx="12" cy="12" r="8.6"/><circle class="round" cx="12" cy="12" r="8.6" pathLength="1" transform="rotate(-90 12 12)"/><path class="dot square" d="M9.4 9.4h5.2v5.2H9.4z"/></g></svg><span></span></div>
+    <div id="pick" role="group" aria-label="Which copy is playing" hidden></div>
+  </div>
+</main>
+<nav><button class="mic" id="mic" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.6" y="1.2" width="4.8" height="8.4" rx="2.4"/><path d="M3 7.6a5 5 0 0 0 10 0M8 12.6V14.8"/><path class="slash" d="M2 1.5 14 14.5"/></svg><span></span></button>
+  <a href="/timeline" title="Timeline" aria-label="Timeline"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1V15M4 3.5C4 6.5 11.5 5 11.5 8S4 9.5 4 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="11.5" cy="8" r="2.4"/></svg><span>Timeline</span></a>
+  <a href="/albums" title="Albums" aria-label="Albums"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M8 .9A7.1 7.1 0 1 0 8 15.1 7.1 7.1 0 0 0 8 .9ZM8 5.3A2.7 2.7 0 1 1 8 10.7 2.7 2.7 0 0 1 8 5.3Z"/><circle cx="8" cy="8" r="1"/></svg><span>Albums</span></a>
+  <a href="/settings" id="set" title="Settings" aria-label="Settings" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5V14.5M8 1.5V14.5M13 1.5V14.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="3" cy="10" r="2.3"/><circle cx="8" cy="5" r="2.3"/><circle cx="13" cy="9" r="2.3"/></svg><span>Settings</span></a></nav>
+<p id="said" role="status" hidden></p>
+<script src="/pages.js"></script><script src="/discs.js"></script><script src="/season.js"></script><script src="/lockscreen.js"></script><script src="/fresh.js"></script><script src="/labels.js"></script>
+<script>
+// The receiver sends covers sized for the Tuneshine (250-400 px). Ask both image hosts for a bigger copy for this
+// page, and fall back to the original URL if the bigger one fails.
+function big(url) {
+  return url.replace(/_thumb(250|500)\.jpg$/, "_thumb1200.jpg").replace(/\/\d+x\d+(cc|bb)\.jpg$/, "/1000x1000$1.jpg");
+}
+let wanted = "", layer = 0, access = {};
+let microphone = null;  // as micButton() has it
+const off = () => microphone === "muted" || microphone === "hard_muted";
+const mic = text => micButton(microphone, access.signed_in, text);
+// What is wrong and what to do about it, in place of a song: [title, words under it].
+function trouble(now) {
+  if (gone) return ["Can't reach the receiver", "Retrying\u2026"];
+  if (MIC_TROUBLE[microphone]) return MIC_TROUBLE[microphone];
+  if (microphone !== "muted") return null;
+  const why = mutedWhy(now.muted_after);
+  return ["Microphone muted", ...access.signed_in ? [why] : access.signed_in === false
+    ? [why + "Press the button on the microphone, or ", el("a", { href: "/settings" }, "sign in"), " to unmute."] : [why]];
+}
+let sayTimer;
+function say(...words) {
+  $("said").replaceChildren(...words); $("said").hidden = false;
+  clearTimeout(sayTimer); sayTimer = setTimeout(() => $("said").hidden = true, words.length > 1 ? 20000 : 5000);  // longer with a link
+}
+// Both cover hosts allow reading an image's pixels from another site (CORS), which the colors need. If a host
+// ever does not, load the image the plain way and go without the colors.
+function fetchImage(src, ok, fail) {
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.onload = () => ok(img.src, img);
+  img.onerror = () => {
+    const plain = new Image();
+    plain.onload = () => ok(plain.src, null);
+    plain.onerror = fail || (() => {});
+    plain.src = src;
+  };
+  img.src = src;
+}
+// The cover's three main colors: count its pixels in coarse color bins, favor colorful bins over grey, black
+// and white ones, and skip any too close to one already picked.
+function palette(img, vivid = .25, plain = .15) {
+  const colors = colorBins(img, 32, ({ s, l, n }) => n * (vivid + s) * (l > .1 && l < .9 ? 1 : plain));
+  const picked = [];
+  for (const c of colors) {
+    if (picked.every(p => Math.hypot(...p.rgb.map((v, i) => v - c.rgb[i])) > 70)) picked.push(c);
+    if (picked.length === 3) break;
+  }
+  while (picked.length < 3) picked.push(picked[picked.length - 1] || { h: 0, s: 0, l: .2 });
+  return picked;
+}
+// Dim each color enough for white text to read over it, keeping its hue and most of its strength.
+const tone = (c, l, a = 1) => `hsla(${c.h.toFixed(0)} ${(Math.min(1, c.s * 1.15) * 100).toFixed(0)}% ${
+  (Math.min(Math.max(c.l, .2), l) * 100).toFixed(0)}% / ${a})`;
+function glow(img) {
+  let c;
+  try { c = palette(img); } catch (e) { return ""; }  // pixels not readable: no colors
+  return `radial-gradient(ellipse 80% 70% at 12% 18%, ${tone(c[0], .42)} 0%, transparent 70%),
+          radial-gradient(ellipse 70% 80% at 90% 30%, ${tone(c[1], .36)} 0%, transparent 70%),
+          radial-gradient(ellipse 90% 60% at 50% 105%, ${tone(c[2], .34)} 0%, transparent 75%),
+          ${tone(c[0], .09)}`;
+}
+// The disc goes back into the sleeve, changes there (another cover's colors, another kind) and comes out again.
+let kind = "", picture = null, sliding, key = "", keyed;  // key: which album it is, for its record's label, and the song that settled it
+function slide() {
+  const art = document.querySelector(".art"), side = $("side");
+  art.classList.remove("out"); clearTimeout(sliding);
+  if (!wanted) {
+    side.className = "";  // or it would show again for a moment with the next cover
+    return document.body.removeAttribute("style");
+  }
+  sliding = setTimeout(() => {
+    let main = "", other = "", more = {}, tones = [0, 0, .63], second = null;
+    try {  // the same two colors as on the timeline
+      const c = palette(picture, .15, .1)[0];
+      tones = [c.h, Math.min(1, c.s), Math.min(Math.max(c.l, .52), .72)];
+      main = `hsl(${c.h.toFixed(0)} ${(tones[1] * 100).toFixed(0)}% ${(tones[2] * 100).toFixed(0)}%)`;
+      second = accent(picture, c); other = second || main;
+      more = shades(picture);
+    } catch (e) { /* pixels not readable: grey */ }
+    document.body.removeAttribute("style");
+    for (const [name, color] of Object.entries({ "--album": main, "--bars": other, ...more })) document.body.style.setProperty(name, color);
+    if (!kind) return;
+    side.className = `disc ${kind}`;
+    side.replaceChildren(...disc(kind).childNodes); tick();
+    if (kind === "record") side.firstElementChild.innerHTML = albumLabel(key, tones, second);
+    imprint();
+    side.getBoundingClientRect();  // in place first, so that it also slides the first time
+    art.classList.add("out");
+  }, 1000);
+}
+// own: the receiver's copy of a saved album's cover, shown first because it needs no internet.
+let missing = "";  // a cover that could not be loaded: the record spins, and each answer of the receiver tries again
+function setCover(url, own) {
+  wanted = url;
+  if (!url) {
+    slide();
+    for (const i of [0, 1]) { $("img" + i).className = ""; $("bg" + i).className = "backdrop"; }
+    return;
+  }
+  // Crossfade to the cover as sent (small, quick to load), then swap in the bigger copy when it arrives.
+  const put = (src, img) => {
+    if (url !== wanted) return;  // a newer cover arrived while this one loaded
+    const next = 1 - layer;
+    $("img" + next).src = src;
+    $("bg" + next).style.background = img ? glow(img) : "";
+    $("img" + next).className = "on"; $("bg" + next).className = "backdrop on";
+    $("img" + layer).className = ""; $("bg" + layer).className = "backdrop";
+    layer = next;
+    if (missing) { missing = ""; document.body.classList.remove("coverless"); recordLabel(document.querySelector(".art .empty"), false, false); }
+    picture = img; slide(); begin();
+    const sharp = big(url);
+    if (sharp !== url) fetchImage(sharp, s => { if (url === wanted) $("img" + next).src = s; });
+  };
+  const lost = () => {
+    if (url !== wanted) return;
+    setCover(""); missing = url; picture = null;
+    document.body.classList.add("coverless"); recordLabel(document.querySelector(".art .empty"), true, false); begin();
+  };
+  if (own) fetchImage(own, put, () => fetchImage(url, put, lost)); else fetchImage(url, put, lost);
+}
+function begin() {
+  document.body.getBoundingClientRect();  // everything in place first, so nothing fades over from the waiting screen
+  document.body.classList.remove("starting");
+}
+setTimeout(begin, 2500);  // no answer, or no cover: show what there is
+let letter = "A", lettered = null;  // the side of this album that plays, or did last, for the records whose label names it
+function imprint() { for (const text of $("side").querySelectorAll("text")) if (text.textContent.startsWith("SIDE ")) text.textContent = `SIDE ${letter}`; }
+let album = null;  // [when the album began, if played without a break, and its length], for a cassette's tape
+let ends = 0, length = 0, song = "";  // when the song showing should be over, or 0
+let calm = false;  // nothing is heard though a song counts as playing: the needle was lifted, or its side is over
+let side = null;  // {ends, then, song, length}: when the record's side is over, what comes then, whether its last song plays, and the side's seconds; or null
+function time(now, flip) {
+  album = now && now.album_length ? [Date.now() - now.album_position * 1000, now.album_length * 1000] : null;
+  const end = now && now.playing && !now.listening && !now.quiet && now.length && now.position != null ? Date.now() + (now.length - now.position) * 1000 : 0;
+  // Each answer moves the end a little; followed only when it is off by more, so the seconds do not jump.
+  if (!end || now.track_id !== song || Math.abs(end - ends) > 3000) ends = end;
+  song = end && now.track_id; length = end && now.length;
+  const over = flip && Date.now() + flip.left * 1000;
+  side = flip && { then: flip.then, song: flip.last_song, length: flip.length, ends: side && side.then === flip.then && Math.abs(over - side.ends) <= 3000 ? side.ends : over };
+  tick();
+}
+const TURN = { flip: ["Flip the record", "Flip the record after this song", "Time to flip the record"], change: ["Change the record", "Change the record after this song", "Time to change the record"],
+  last: ["Last side, over", "Last song on the album"], side: ["Side over", "Last song on this side"], end: ["Album over", "Last song on the album"] };  // end: a CD
+function turn() {
+  const left = side ? Math.ceil((side.ends - Date.now()) / 1000) : 0, [what, song, now] = side ? TURN[side.then] : [], over = left <= 0;
+  $("flip").hidden = !side || over && !now || calm && !over;
+  $("flip").classList.toggle("over", over && !!now);
+  if (side) $("flip").style.setProperty("--done", Math.min(1, Math.max(0, 1 - left / side.length)).toFixed(4));
+  $("flip").lastElementChild.textContent = over ? now || "" : side.song ? song : `${what} in ${Math.ceil(left / 60)} min`;
+}
+// Which of the copies someone owns plays, when it is more than one: a tap corrects the receiver. Only for someone signed in.
+let choices = "", tapped = null;
+function pick() {
+  const own = access.signed_in && !document.body.classList.contains("idle") && shown && shown.copies, now = own ? JSON.stringify([own.release_group, own.list]) : "";
+  $("pick").hidden = !own;
+  if (!own) return;
+  const alike = c => own.list.some(o => o !== c && o.kind === c.kind && copyName(o) === copyName(c));
+  if (now !== choices) $("pick").replaceChildren(...own.list.map((c, i) => el("button", { onclick: () => choose(i) },
+    c.kind === "cd" && songsOn(c) ? `CD, ${plural(songsOn(c), "song")}` : copyName(c) + (alike(c) ? `, ${c.sides.join(" + ")}` : ""))));
+  choices = now;
+  [...$("pick").children].forEach((b, i) => b.setAttribute("aria-pressed", i === (tapped ?? own.playing)));
+}
+async function choose(i) {
+  const own = shown.copies;
+  if (tapped !== null || i === own.playing) return;
+  tapped = i; pick();
+  const r = await fetch(`/page/albums/${own.release_group}/copies`, { method: "POST", body: JSON.stringify({ playing: i }) }).catch(() => ({}));
+  if (r.ok) { own.playing = i; if (shown.copies?.release_group === own.release_group) shown.copies.playing = i; }
+  tapped = null; pick();  // back to what it was when it failed
+  if (r.status === 401) signed(); else poll();
+}
+function tick() {
+  turn();
+  wind($("side"), album ? (Date.now() - album[0]) / album[1] : 0);
+  const left = Math.ceil((ends - Date.now()) / 1000);
+  document.body.classList.toggle("timed", left > 0);
+  if (left <= 0) return;
+  $("line").lastElementChild.textContent = `\u2212${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+  $("line").style.setProperty("--done", Math.min(1, Math.max(0, 1 - left / length)).toFixed(4));
+}
+setInterval(tick, 1000);
+// Before the cover goes, its disc slides back into it; the page changes when it is in.
+let closing = 0;
+function closes(cover) {
+  const art = document.querySelector(".art");
+  if (cover || document.hidden || still.matches) {
+    if (closing && cover === wanted) art.classList.add("out");  // the song goes on after all
+    clearTimeout(closing); closing = 0;
+    return false;
+  }
+  if (!closing && art.classList.contains("out")) {
+    art.classList.remove("out");
+    closing = setTimeout(() => { closing = 0; show(shown); }, 1000);
+  }
+  return !!closing;
+}
+// The cover's place depends on what is beside it. It glides there instead of jumping. from: where it was.
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+let gliding;
+let left = null;  // a record that still turns, after so many minutes
+function place() {
+  const at = document.querySelector(".art").getBoundingClientRect();
+  if (gliding) gliding.cancel();
+  return at;
+}
+function glide(from) {
+  const art = document.querySelector(".art"), to = art.getBoundingClientRect(), x = from.left - to.left, y = from.top - to.top;
+  gliding = still.matches || Math.abs(x) + Math.abs(y) < 4 || document.body.classList.contains("starting") ? null
+    : art.animate([{ transformOrigin: "0 0", transform: `translate(${x}px, ${y}px) scale(${from.width / to.width})` }, { transformOrigin: "0 0", transform: "none" }],
+      { duration: 900, easing: "cubic-bezier(.3, 0, .2, 1)" });
+}
+function show(now) {
+  shown = now;
+  microphone = !gone && now && now.microphone || null; mic();
+  // Muted: the receiver may still call the song playing for a moment, until the microphone's stream has closed.
+  const muted = off();
+  if ((muted || gone) && now) now = { ...now, playing: false, listening: false, probably: null, quiet: false };
+  if (now && !now.playing && now.quiet && !now.spinning) now = { ...now, playing: true };  // the record is being turned: the song stays, paused
+  const guess = now && !now.playing && now.probably;  // Shazam does not know this track, but its album goes on
+  if (guess) now = { ...guess, playing: true, state: "candidate" };
+  const why = shown && shown.unreachable ? "Shazam isn\u2019t answering" : guess ? "Shazam\u2019s stumped"
+    : shown && shown.stumped ? "Shazam\u2019s stumped so far" : "";  // not for the noises of changing a record
+  const playing = !!(now && now.playing), wrong = !playing && trouble(now), spins = !playing && !wrong && now && now.spinning || null, sound = !playing && !spins && !!(now && now.listening);
+  if (spins && !left) lastPlaying = Date.now();  // a dark screen lights up for it, and goes dark again after a while
+  left = spins; document.body.classList.toggle("spins", !!spins);
+  calm = playing && !!now.quiet;
+  const cover = playing ? (now.cover || "") : "", bare = !cover || !!missing;
+  if (closes(cover)) return;
+  const from = place();
+  document.body.classList.toggle("guess", !!guess); $("why").textContent = guess ? why : "";
+  document.body.classList.toggle("idle", !playing);
+  document.body.classList.toggle("calm", calm);
+  document.body.classList.toggle("coverless", playing && bare);  // the record spins until the cover is chosen
+  recordLabel(document.querySelector(".art .empty"), bare, !!muted);
+  const next = playing && now.disc || "";
+  if (next !== kind) {
+    kind = next;
+    document.body.classList.toggle("sleeve", !!kind);
+    $("kind").className = kind && `disc small ${kind}`;
+    $("kind").replaceChildren(...kind ? disc(kind, true).childNodes : []);
+    if (cover === wanted) slide();
+  }
+  // The album's MusicBrainz number, as its cover's address is not always the same. If it comes after the cover, the label
+  // waits for the next song: never another one in the middle of a song.
+  if (cover) {
+    const known = now.release_group || now.cover_group, late = known && known !== key && cover === wanted && now.track_id !== keyed;
+    if (late || cover !== wanted) { key = known || cover; keyed = now.track_id; }
+    if (late) slide();
+  }
+  if (cover !== wanted) setCover(cover, now && now.saved_cover);
+  // The snow on the cover stays for the next one: with a mix of songs it would hardly show otherwise.
+  season(!!(shown && shown.seasonal), ".art", art => art.querySelector("img.on") && Date.parse(shown.music_since) || 0);
+  $("title").textContent = playing ? (now.title || "Unknown song") : wrong ? wrong[0] : spins ? "Your record is still spinning" : sound ? "Listening\u2026" : "Waiting for music";
+  const words = playing ? [now.artist || ""] : wrong ? wrong.slice(1) : [spins ? `The music ended over ${spins} minutes ago. Time to lift the needle.` : sound ? why : ""];
+  if ($("artist").textContent !== words.map(w => w.textContent ?? w).join("")) $("artist").replaceChildren(...words);  // a link keeps the focus
+  $("lift").hidden = playing || microphone !== "muted" || !access.signed_in;
+  // The year it first came out stays with the last word of a long name.
+  $("album").textContent = playing && now.album || "";
+  if (playing && now.album && now.year) $("album").append(Object.assign(document.createElement("span"), { textContent: `\u00a0\u00b7\u00a0${now.year}` }));
+  const spot = playing && now.album && now.place;
+  $("spot").textContent = spot ? `${spot.side ? `Side ${spot.side} \u00b7 ` : ""}Track ${spot.track} of ${spot.of}` : "";
+  if (playing && now.release_group !== lettered) { letter = "A"; lettered = now.release_group; }
+  if (spot && spot.side) letter = spot.side;
+  imprint();
+  const checking = playing && !!now.listening && !calm;
+  document.body.classList.toggle("checking", checking);
+  const label = guess ? "Best guess" : calm ? "Paused" : checking ? "Checking\u2026" : playing ? (now.state === "candidate" ? "Checking" : ({ stream: "Now streaming", cassette: "Now playing", minidisc: "Now playing" }[kind] || "Now spinning"))
+    : awake ? (gone ? "No answer" : muted ? "Muted" : wrong ? "Not connected" : spins ? "" : sound ? "No song yet" : "Listening") : "";
+  $("state-text").textContent = label;
+  $("state").hidden = !label;
+  $("state").className = checking || calm ? "" : playing ? now.state : "";
+  time(now, muted || gone ? null : shown && shown.flip);
+  pick();
+  lockscreen(shown, gone);
+  document.title = playing ? `${now.title}${guess ? " (best guess)" : ""} · ${now.artist}` : "GrooveSignal: now playing";
+  if (playing) lastPlaying = Date.now();
+  const resting = !playing && Date.now() - lastPlaying >= IDLE;
+  document.body.classList.toggle("dark", resting);
+  hold(!resting);
+  glide(from);
+  if (!cover) begin();
+}
+// Keep the screen on (?awake, for a TV or a phone on a stand). Browsers keep a screen on while a video plays;
+// the Wake Lock API does the same but only on HTTPS pages. The video carries a silent sound track, unmuted at
+// the first key or tap, since some browsers let a small muted video sleep.
+// It holds the screen only while music plays and for 10 minutes after (?awake=30 for 30), then lets the screen's
+// own screen saver and power-off take over, which also spares OLED screens. Music again holds it once more.
+const SPIN = "data:video/mp4;base64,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";
+const params = new URLSearchParams(location.search);
+const awake = params.has("awake");
+const IDLE = (parseFloat(params.get("awake")) || 10) * 60000;  // quiet time before letting go and fading to black
+let video = null, sentinel = null, held = false, lastPlaying = Date.now(), shown;
+// A key, a touch or the mouse on the black screen brings the page back for another idle stretch.
+for (const kind of ["keydown", "pointerdown", "mousemove"]) {
+  document.addEventListener(kind, () => {
+    if (document.body.classList.contains("dark")) { lastPlaying = woke = Date.now(); show(shown); }
+  });
+}
+// Nor does the tap that wakes it press what lay unseen under the finger: that could unmute the microphone.
+let woke = 0;
+document.addEventListener("click", e => { if (Date.now() - woke < 800 && e.target.closest("main a, main button")) { e.preventDefault(); e.stopPropagation(); } }, true);
+function lock() {
+  if (!navigator.wakeLock || sentinel) return;
+  navigator.wakeLock.request("screen").then(s => {
+    if (!held) { s.release(); return; }
+    sentinel = s;
+    s.addEventListener("release", () => { if (sentinel === s) sentinel = null; });
+  }).catch(() => {});
+}
+function hold(on) {
+  if (!awake || on === held) return;
+  held = on;
+  if (on) { video.play().catch(() => {}); lock(); }
+  else { video.pause(); if (sentinel) { sentinel.release(); sentinel = null; } }
+}
+if (awake) {
+  video = document.createElement("video");
+  video.muted = video.loop = video.playsInline = true;
+  video.src = SPIN;
+  $("disc").classList.add("video");
+  $("disc").append(video);
+  hold(true);
+  const unmute = () => { video.muted = false; video.volume = 1; if (held) video.play().catch(() => {}); };
+  document.addEventListener("keydown", unmute, { once: true });
+  document.addEventListener("pointerdown", unmute, { once: true });
+  document.addEventListener("visibilitychange", () => {  // a hidden page loses its lock; take it back
+    if (!document.hidden && held) { lock(); video.play().catch(() => {}); }
+  });
+}
+let gone = false;  // the receiver
+function answer(now) { gone = false; contact.answered(); show(now); }
+function poll() {
+  return asks("/page/now").then(r => {
+    if (r.status === 401) location.replace("/timeline#watch");  // looking needs the password: there it can be typed
+    return r.ok ? r.json() : Promise.reject();
+  }).then(answer, () => {
+    if (contact.failed() || gone) { gone = true; show(shown); }  // each time: an idle page goes dark
+  });
+}
+let live;
+function listen() {
+  live = new EventSource("/page/events");
+  live.addEventListener("now", e => answer(JSON.parse(e.data)));
+}
+listen();
+// A black screen stays black when the page loads itself again. It used to wait for music with that, so a phone still had the old
+// page after an update, and did not know the message about the record.
+try { if (sessionStorage.getItem("dark")) lastPlaying = 0; sessionStorage.removeItem("dark"); } catch (e) {}
+fresh(() => false, () => { try { if (document.body.classList.contains("dark")) sessionStorage.setItem("dark", "1"); } catch (e) {} });
+// The live link can miss that "playing" ends; check now and then. A browser gives up on the live link when a proxy answers for
+// the receiver, or when it has no place left.
+setInterval(() => { poll(); if (live.readyState === EventSource.CLOSED) listen(); }, 15000);
+poll();
+// A phone pauses a page in the background: catch up the moment it is looked at again.
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  if (gone) { gone = false; contact.woke(); show(null); }
+  poll();
+});
+// Full screen on double-click; hide the pointer when it rests, for a screen left on a wall or TV.
+document.addEventListener("dblclick", () => document.fullscreenElement ? document.exitFullscreen()
+                                                                       : document.documentElement.requestFullscreen());
+let rest, at = "";
+function stir() {
+  document.body.classList.remove("still"); document.body.classList.add("moved"); clearTimeout(rest);
+  rest = setTimeout(() => { document.body.classList.add("still"); document.body.classList.remove("moved"); }, 3000);
+}
+document.addEventListener("mousemove", e => {
+  const now = `${e.screenX} ${e.screenY}`;
+  if (at && now !== at) stir();  // browsers also send this when the page moves under a mouse that rests
+  at = now;
+});
+document.addEventListener("click", stir);  // a tap: not on touching, or the link that appears could take that tap
+for (const e of [document.querySelector("nav"), $("pick"), $("lift")]) e.addEventListener("dblclick", e => e.stopPropagation());
+// Settings and the mute button only where someone signed in, as on the timeline.
+const signed = () => fetch("/page/login").then(r => r.json()).then(a => { access = a; $("set").hidden = !a.signed_in; if (shown) show(shown); }).catch(() => {});
+signed();
+$("mic").onclick = () => { if (microphone === "hard_muted") location.href = "/settings"; else switchMic(); };
+$("lift").onclick = () => switchMic();
+async function switchMic() {
+  const to = off() ? "unmute" : "mute";
+  $("mic").disabled = $("lift").disabled = true;
+  const r = await fetch(`/page/settings/${to}`, { method: "POST" }).catch(() => ({}));
+  $("mic").disabled = $("lift").disabled = false;
+  if (r.status === 401) { say(to === "mute" ? "Not muted. " : "Still muted. ", el("a", { href: "/settings" }, "Sign in"), " first."); return signed(); }
+  if (!r.ok) mic("No answer");
+  setTimeout(poll, r.ok ? 0 : 3000);
+}
+</script>
+</body>
+</html>

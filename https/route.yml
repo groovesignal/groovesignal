@@ -1,0 +1,13 @@
+# DUCKDNS_NAME: with or without .duckdns.org. RECEIVER: where the receiver answers, if not on this computer at port 8080.
+http:
+  routers:
+    groovesignal:
+      rule: Host(`{{ env "DUCKDNS_NAME" | trim | lower | trimSuffix ".duckdns.org" }}.duckdns.org`)
+      service: groovesignal
+      tls:
+        certResolver: duckdns
+  services:
+    groovesignal:
+      loadBalancer:
+        servers:
+          - url: {{ env "RECEIVER" | default "http://host.docker.internal:8080" }}

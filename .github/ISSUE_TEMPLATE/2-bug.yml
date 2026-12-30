@@ -1,0 +1,102 @@
+name: It runs, but something is wrong
+description: Report a bug, such as a page that looks wrong or a button that does nothing.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a wrong album, please use the form **The wrong album shows**. For help with setting it up, [ask here](https://github.com/groovesignal/groovesignal/discussions/new?category=q-a).
+
+        **Everything you post here is public.** Please use one form for each problem. This is a hobby project, so an answer may take a few days.
+  - type: textarea
+    id: what
+    attributes:
+      label: What goes wrong?
+      description: What did you do, what happened, and what should have happened?
+    validations:
+      required: true
+  - type: dropdown
+    id: often
+    attributes:
+      label: How often does it happen?
+      options:
+        - Every time
+        - Now and then
+        - It happened once
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where do you see it?
+      multiple: true
+      options:
+        - Now playing
+        - Timeline
+        - Albums
+        - Settings
+        - Tuneshine
+        - The microphone
+        - Phone alerts
+        - ListenBrainz or Last.fm
+        - Somewhere else
+    validations:
+      required: true
+  - type: textarea
+    id: album
+    attributes:
+      label: What were you playing?
+      description: "If it has to do with the music: the artist and album, and whether it's a record, CD, tape or stream."
+  - type: input
+    id: version
+    attributes:
+      label: GrooveSignal version
+      description: It's in Settings, under Status.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: computer
+    attributes:
+      label: What does GrooveSignal run on?
+      options:
+        - Mac
+        - Windows PC
+        - Raspberry Pi
+        - Synology NAS
+        - Unraid
+        - Linux server
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      description: If a page looks or acts wrong, where did you open it?
+      placeholder: iPhone with Safari
+  - type: upload
+    id: log
+    attributes:
+      label: Log file
+      description: "In Settings, go to Troubleshooting and press Download log. Do it before you restart GrooveSignal, because the log starts over then. It has no passwords, keys, Wi-Fi details or addresses, and you can leave out the songs."
+    validations:
+      required: false
+      accept: ".txt,.log"
+  - type: upload
+    id: pictures
+    attributes:
+      label: Pictures or a video
+      description: A short video helps when something moves, flickers or takes too long.
+    validations:
+      required: false
+      accept: ".png,.jpg,.jpeg,.webp,.gif,.mp4,.mov,.webm"
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: Before you send it
+      options:
+        - label: I've seen this myself, and I've read what I'm sending. It's fine if AI helped you write it.
+          required: true
+        - label: There's no password, key or anything else private in what I wrote or added.
+          required: true

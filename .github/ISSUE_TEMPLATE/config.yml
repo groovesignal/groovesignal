@@ -1,0 +1,12 @@
+# What people see when they press "New issue": the forms next to this file, and these links.
+blank_issues_enabled: false
+contact_links:
+  - name: Get help setting it up
+    url: https://github.com/groovesignal/groovesignal/discussions/new?category=q-a
+    about: You're stuck, or it stopped working after a change at home. Anyone can answer there.
+  - name: Look in Problems first
+    url: https://github.com/groovesignal/groovesignal/blob/main/docs/problems.md
+    about: No page, no song or the wrong album? The answer may already be there.
+  - name: Report a security problem
+    url: https://github.com/groovesignal/groovesignal/security/advisories/new
+    about: Please don't post it as an issue. This way, only the project sees it.

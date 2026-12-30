@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GrooveSignal: settings</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="manifest" href="/app.webmanifest" crossorigin="use-credentials">
+<meta name="theme-color" content="#0b0b0c">
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="/pages.css">
+<style>
+  html, body { line-height: 1.4; }
+  main { max-width: 760px; margin: 0 auto; padding: 28px 18px 80px; }
+  a { color: #d4d4d8; }
+  section { margin-top: 14px; border-radius: 14px; padding: 18px; background: #131315; box-shadow: inset 0 0 0 1px #ffffff14; }
+  h2 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; margin: 0; }
+  h3 { font-size: 15px; font-weight: 600; margin: 0; }
+  p { margin: 0; }
+  .help { color: #a1a1aa; font-size: 13.5px; }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
+  .top > div { min-width: 0; }
+  .top .help { margin-top: 3px; } #privacy .help { margin-top: 8px; } #privacy b { color: #d4d4d8; font-weight: 600; }
+  .block { margin-top: 16px; padding-top: 16px; border-top: 1px solid #ffffff14; }
+  .field { margin-top: 14px; }
+  .field label { display: block; font-weight: 600; margin-bottom: 5px; }
+  .field .help { margin-top: 5px; }
+  .line { display: flex; flex-wrap: wrap; gap: 8px; }
+  input[type=text], input[type=password], select {
+    background: #0b0b0c; color: #f4f4f5; border: 1px solid #ffffff40; border-radius: 8px; padding: 9px 11px;
+    font: inherit; font-size: 16px; box-sizing: border-box; min-width: 0; }
+  .line input { flex: 1 1 230px; }
+  input:disabled, select:disabled { color: #a1a1aa; border-color: #ffffff1f; background: #131315; }
+  button { padding: 9px 17px; flex: none; font: 500 14px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  button:disabled { opacity: .55; }
+  #events { list-style: none; margin: 12px 0 0; padding: 0; font-size: 14px; } #events:empty { display: none; }
+  #events li { display: flex; gap: 14px; padding: 5px 0; } #events time { color: #a1a1aa; flex: 0 0 68px; font-variant-numeric: tabular-nums; }
+  #events span { min-width: 0; overflow-wrap: anywhere; }
+  #tail-box { position: relative; } :is(#tail-box, #ntfy) summary { cursor: pointer; font-weight: 600; }
+  #tail { height: 360px; max-height: 60vh; overflow-y: auto; overscroll-behavior: contain; margin-top: 12px; padding: 10px 12px; box-sizing: border-box; border-radius: 10px;
+          background: #0b0b0c; box-shadow: inset 0 0 0 1px #ffffff1f; font: 12.5px/1.55 ui-monospace, Menlo, Consolas, monospace; color: #d4d4d8; overflow-wrap: anywhere; }
+  #tail div { padding-left: 1.5em; text-indent: -1.5em; } #tail time { color: #8b8b94; } #tail .bad { color: #fbbf24; } #tail .again { color: #86efac; }
+  #tail-down { position: absolute; right: 22px; bottom: 12px; background: #3f3f46; box-shadow: 0 2px 10px #000a; } #tail-down:hover { background: #52525b; }
+  #push-list { list-style: none; margin: 14px 0 0; padding: 0; } #push-list:empty { display: none; }
+  #push-list li { display: flex; align-items: center; gap: 9px; padding: 9px 0; border-top: 1px solid #ffffff14; } #push-list li:last-child { padding-bottom: 0; }
+  #push-list div { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 500; } #push-list small { display: block; color: #a1a1aa; font-size: 13px; font-weight: 400; }
+  .pick { display: flex; align-items: center; gap: 9px; margin-top: 12px; font-weight: 500; } .pick input { accent-color: #f4f4f5; width: 18px; height: 18px; margin: 0; flex: none; }
+  .acts { margin-top: 14px; align-items: center; }
+  #lf-open { border-radius: 999px; padding: 9px 17px; background: #f4f4f5; color: #0b0b0c; font: 500 14px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; text-decoration: none; }
+
+  .state { display: flex; align-items: center; gap: 9px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #22c55e; flex: none; }
+  .dot.off { background: #71717a; } .dot.warn { background: #f59e0b; }
+  .result { font-size: 13.5px; margin-top: 9px; color: #86efac; }
+  .result.bad { color: #fbbf24; }
+  #ts-not:has(+ #ts-result:not(:empty)) { display: none; }
+  .level { height: 6px; border-radius: 3px; background: #ffffff14; margin-top: 14px; overflow: hidden; }
+  .level i { display: block; height: 100%; width: 0; border-radius: 3px; background: #22c55e; transition: width .35s ease; }
+
+  .choice { display: flex; gap: 12px; padding: 13px 14px; border-radius: 10px; margin-top: 8px; cursor: pointer;
+            box-shadow: inset 0 0 0 1px #ffffff1f; }
+  .choice:has(input:checked) { box-shadow: inset 0 0 0 2px #f4f4f5; background: #ffffff0a; }
+  .choice:has(input:disabled) { cursor: default; }
+  .choice input { accent-color: #f4f4f5; width: 18px; height: 18px; margin: 1px 0 0; flex: none; }
+  .choice b { font-weight: 600; display: block; }
+
+  /* The timeline's discs, small. */
+  .disc.small { --play: paused; }
+  .discs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .discs .choice { align-items: center; gap: 10px; margin: 0; padding: 8px 16px 8px 11px; border-radius: 999px; font-weight: 500; }
+  .discs .choice:has(input[type=checkbox]:not(:checked)) { color: #a1a1aa; } .discs .choice:has(input[type=checkbox]:not(:checked)) .disc { opacity: .45; }
+  @supports selector(:has(*)) { .discs input { position: absolute; opacity: 0; width: 1px; height: 1px; } }  /* others show them, or the choice could not be seen */
+  .discs .choice:has(:focus-visible) { outline: 2px solid #f4f4f5; outline-offset: 2px; }
+
+  .discs .choice > svg { width: 20px; height: 24px; fill: currentColor; }
+  /* The two looks of the now-playing page. */
+  .choice .words { flex: 1; } .look { position: relative; width: 66px; height: 44px; flex: none; }
+  .look i { position: absolute; top: 0; right: 22px; bottom: 0; left: 0; border-radius: 5px; background: linear-gradient(135deg, #3b638f, #192b41); box-shadow: inset 0 0 0 1px #ffffff24; }
+  .look .disc { position: absolute; left: 22px; top: 1.5px; width: 41px; height: 41px; }
+  .look { --play: paused; --c1: #6f9ac8; --c2: #c3d3e4; --c3: #2f5580; --c4: #93b4d6; } .look .disc.cassette { left: 37px; width: 26.2px; } .look .disc.minidisc { top: 2.7px; height: 38.5px; }
+
+  .switch { position: relative; width: 46px; height: 28px; flex: none; }
+  .switch input { appearance: none; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: #3f3f46;
+                  cursor: pointer; transition: background .15s; }
+  .switch input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%;
+                         background: #f4f4f5; transition: transform .15s; }
+  .switch input:checked { background: #16a34a; }
+  .switch input:checked::after { transform: translateX(18px); }
+
+  .lock { margin-top: 8px; font-size: 13px; color: #a1a1aa; }
+  .lock code { color: #d4d4d8; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 22px; margin: 14px 0 0; }
+  dt { color: #a1a1aa; } dd { margin: 0; overflow-wrap: anywhere; }
+  #toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: #f4f4f5; color: #0b0b0c;
+           border-radius: 999px; padding: 8px 18px; font-weight: 500; font-size: 14px; }
+  @media (max-width: 480px) {
+    main { padding: 20px 12px 80px; } section { padding: 15px; }
+    .line input { flex-basis: 100%; } dl { column-gap: 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Settings</h1>
+    <nav><a href="/timeline" title="Timeline" aria-label="Timeline"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1V15M4 3.5C4 6.5 11.5 5 11.5 8S4 9.5 4 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="11.5" cy="8" r="2.4"/></svg><span>Timeline</span></a>
+      <a href="/albums" id="shelf" title="Albums" aria-label="Albums"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M8 .9A7.1 7.1 0 1 0 8 15.1 7.1 7.1 0 0 0 8 .9ZM8 5.3A2.7 2.7 0 1 1 8 10.7 2.7 2.7 0 0 1 8 5.3Z"/><circle cx="8" cy="8" r="1"/></svg><span>Albums</span></a>
+      <a href="/watch" id="now" title="Now playing" aria-label="Now playing"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="1.5" width="2.4" height="13" rx="1"/><rect x="5" y="1.5" width="2.4" height="13" rx="1"/><rect x="9" y="1.5" width="2.4" height="13" rx="1"/><rect x="13" y="1.5" width="2.4" height="13" rx="1"/></svg><span>Now playing</span></a>
+      <button class="more" id="rest" title="More" aria-label="More" aria-expanded="false" aria-controls="menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="#f4f4f5" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+      <div class="menu" id="menu" role="group" aria-label="More" hidden></div></nav></header>
+  <p class="help" id="closed" style="margin-top:22px" hidden>Sign in to see the settings.</p>
+  <p class="result bad" id="problem" role="alert" hidden></p>
+
+  <div id="all" hidden>
+  <p class="result bad" id="unkept" hidden>Changes are lost when the receiver restarts. Set GROOVESIGNAL_HISTORY to keep them.</p>
+  <p class="result bad" id="broken" hidden>Can't use the history file <span id="file" style="overflow-wrap:anywhere"></span>. Your old file is still there, but new plays and changes are lost at the next restart. Check for a full disk, a damaged file or missing permissions, then restart the receiver.</p>
+  <section id="newer" hidden>
+    <h2>GrooveSignal update available: version <span id="newest"></span></h2>
+    <p class="help"><a href="https://github.com/groovesignal/groovesignal/releases" target="_blank" rel="noopener">What's new</a> &middot; <a href="https://groovesignal.com/updates.html" target="_blank" rel="noopener">How to update</a></p>
+  </section>
+
+  <section>
+    <div class="top"><div><h2>Microphone</h2>
+        <p class="state" style="margin-top:7px"><span class="dot" id="mic-dot"></span><span id="mic-text" role="status"></span></p></div>
+      <button id="mute"></button></div>
+    <div class="level" id="level" role="img" aria-label="Sound level"><i></i></div>
+    <p class="help" id="mic-help" style="margin-top:9px"></p>
+    <p class="help" id="mic-new" style="margin-top:9px"><a href="/welcome">Set up a microphone</a></p>
+    <div class="block" id="quiet"><div class="top"><div><h3 id="quiet-name">Mute when the music stops</h3>
+        <p class="help">Mutes the microphone when no song has been recognized for a while. It stays muted until you unmute it.</p>
+        <p class="lock" data-lock="mute_after" hidden></p></div>
+      <span class="switch"><input type="checkbox" role="switch" aria-labelledby="quiet-name" id="quiet-on"></span></div>
+      <div class="field" id="quiet-after"><label for="mute-after">Mute after</label>
+        <select id="mute-after"><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select>
+        <p class="help">Pick a longer time if songs often go unrecognized.</p></div></div>
+    <div class="block" id="update" hidden><div class="top"><div><h3 id="update-name"></h3>
+        <p class="help" id="update-help"></p></div>
+      <button id="update-go">Update microphone</button></div></div>
+  </section>
+
+  <section>
+    <h2>Album covers</h2>
+    <label class="choice" style="margin-top:12px"><input type="radio" name="mode" value="albums">
+      <span><b>Match whole albums</b><span class="help">Keeps one cover for the whole album. Best for records.</span></span></label>
+    <label class="choice"><input type="radio" name="mode" value="songs">
+      <span><b>Show each song</b><span class="help">Uses Shazam's cover for every song. No albums on the timeline.</span></span></label>
+    <p class="lock" data-lock="mode" hidden></p>
+
+    <div class="block" id="mb">
+      <h3>MusicBrainz</h3>
+      <p class="help">A free music database, used to find albums.</p>
+      <label class="choice"><input type="radio" name="mb" value="public">
+        <span><b>Public service</b><span class="help">No account needed.</span></span></label>
+      <label class="choice"><input type="radio" name="mb" value="own">
+        <span><b>My own server</b><span class="help" id="mirror-is">For people who run MusicBrainz at home.</span></span></label>
+      <form class="field" id="mirror" hidden><label for="mirror-url">Server address</label>
+        <div class="line"><input id="mirror-url" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="http://192.168.1.30:5000/ws/2"><button type="button" id="mb-test">Test</button><button class="go" id="mb-save">Save</button></div>
+        <p class="help">To remove it, clear the field and save.</p>
+        <div id="mb-result" role="status"></div></form>
+      <p class="lock" data-lock="musicbrainz" hidden></p>
+    </div>
+  </section>
+
+  <section id="timeline">
+    <h2>Timeline</h2>
+    <div class="top" style="margin-top:12px"><div><h3 id="open-name">Keep every album open</h3>
+        <p class="help">When off, only the newest album opens by itself.</p>
+        <p class="lock" data-lock="open_albums" hidden></p></div>
+      <span class="switch"><input type="checkbox" role="switch" aria-labelledby="open-name" data-name="open_albums"></span></div>
+    <div class="block"><h3 id="discs-name">What I play</h3>
+      <p class="help">Only these show up in the app.</p>
+      <div class="discs" id="discs" role="group" aria-labelledby="discs-name"></div>
+      <p class="lock" data-lock="discs" hidden></p></div>
+    <div class="block" id="usual"><h3 id="disc-name">I mostly play</h3>
+      <p class="help">Used for every album. To change one album, press ⋯ on its card.</p>
+      <div class="discs" id="disc" role="radiogroup" aria-labelledby="disc-name"></div>
+      <p class="lock" data-lock="disc" hidden></p></div>
+  </section>
+
+  <section>
+    <h2>Now playing page</h2>
+    <label class="choice" style="margin-top:12px"><input type="radio" name="look" value="cover">
+      <span class="words"><b>Cover only</b></span><span class="look" aria-hidden="true"><i></i></span></label>
+    <label class="choice"><input type="radio" name="look" value="disc">
+      <span class="words"><b>Cover and disc</b><span class="help">The disc slides out and spins while music plays.</span></span><span class="look" id="look" aria-hidden="true"><i></i></span></label>
+    <div id="watch" style="margin-top:16px" hidden><h3 id="watch-name">Show</h3>
+      <div class="discs" id="watch-disc" role="radiogroup" aria-labelledby="watch-name">
+        <label class="choice"><input type="radio" name="watch" value="album"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1V15M4 3.5C4 6.5 11.5 5 11.5 8S4 9.5 4 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="11.5" cy="8" r="2.4"/></svg>Same as timeline</label></div></div>
+    <p class="lock" data-lock="watch" hidden></p>
+  </section>
+
+  <section id="flips">
+    <div class="top"><div><h2 id="flip-name">Flip countdown</h2><p class="help">Shows the side and track on the now-playing page, and counts down to the flip or the end of a CD.</p>
+        <p class="lock" data-lock="flip" hidden></p></div>
+      <span class="switch"><input type="checkbox" role="switch" aria-labelledby="flip-name" aria-describedby="flip-how" data-name="flip"></span></div>
+    <div class="block" id="flip-how"><p class="help">Only for saved albums. If the timing is off, or you stream the album, change your copy on the <a href="/albums">albums page</a>.</p></div>
+  </section>
+
+  <section id="spinning">
+    <div class="top"><div><h2 id="spin-name">Record left spinning</h2><p class="help">Tells you when the music is over but the record still turns. Some records are too quiet for it.</p>
+        <p class="lock" data-lock="spinning_after" hidden></p></div>
+      <span class="switch"><input type="checkbox" role="switch" aria-labelledby="spin-name" id="spin"></span></div>
+    <div id="spin-body" hidden>
+      <div class="field"><label for="spin-after">Tell me after</label>
+        <select id="spin-after"><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option></select>
+        <p class="help">It shows on the now-playing page.</p></div>
+      <div class="block"><h3 id="push-name">Alerts on your phone</h3>
+        <p class="help" id="push-how"></p>
+        <div class="acts" id="push-acts" hidden><button class="go" id="push-on"></button></div>
+        <div id="push-result" role="status"></div>
+        <ul id="push-list" aria-label="Devices that get alerts"></ul></div>
+      <details class="block" id="ntfy"><summary>Without HTTPS: use the ntfy app</summary>
+        <div class="top" style="margin-top:12px"><div><h3 id="phone-name">Send to ntfy</h3><p class="help">A separate app that shows the alerts. <a href="https://ntfy.sh" target="_blank" rel="noreferrer">ntfy</a> is free and needs no account.</p></div>
+          <span class="switch"><input type="checkbox" role="switch" aria-labelledby="phone-name" id="phone"></span></div>
+        <form id="phone-form" hidden>
+          <div class="field"><label for="phone-url">Topic</label>
+            <div class="line"><input id="phone-url" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"><button type="button" id="phone-copy">Copy</button><button type="button" id="phone-test">Test</button><button class="go" id="phone-save">Save</button></div>
+            <p class="help">Install ntfy on your phone, tap + and enter this topic. Then press Test. Anyone who knows the topic can read the messages, so keep it to yourself.</p>
+            <p class="help">With your own ntfy server, enter the whole address, such as https://ntfy.example.com/my-topic.</p>
+            <div id="phone-result" role="status"></div>
+            <p class="lock" data-lock="phone" hidden></p></div></form></details></div>
+  </section>
+
+  <section>
+    <div class="top"><div><h2 id="card-name">Phone lock screen</h2><p class="help">Shows the song on your lock screen while the app is open. If you're signed in, pause mutes the microphone.</p>
+        <p class="lock" data-lock="lockscreen" hidden></p></div>
+      <span class="switch"><input type="checkbox" role="switch" aria-labelledby="card-name" data-name="lockscreen"></span></div>
+  </section>
+
+  <section>
+    <div class="top"><div><h2 id="season-name">Seasonal effects</h2><p class="help">Light snow from December 20 to January 1.</p>
+        <p class="lock" data-lock="seasonal" hidden></p></div>
+      <span class="switch"><input type="checkbox" role="switch" aria-labelledby="season-name" data-name="seasonal"></span></div>
+  </section>
+
+  <section>
+    <div class="top"><div><h2 id="ts-name">Tuneshine</h2><p class="help">Shows the cover on your Tuneshine.</p></div>
+      <span class="switch"><input type="checkbox" role="switch" aria-labelledby="ts-name" id="ts"></span></div>
+    <div id="ts-body" hidden>
+      <form class="field" id="ts-form"><label for="ts-url">Tuneshine address</label>
+        <div class="line"><input id="ts-url" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="http://192.168.1.50"><button type="button" id="ts-find">Find</button><button type="button" id="ts-test">Test</button><button class="go" id="ts-save">Save</button></div>
+        <p class="result bad" id="ts-not" hidden>Press Find or type the address, then Save.</p>
+        <div id="ts-result" role="status"></div>
+        <p class="lock" data-lock="tuneshine" hidden></p></form>
+      <div class="block top"><div><h3 id="near-name">Load covers from this receiver</h3>
+          <p class="help">Faster for music you've played before.</p>
+          <p class="help" id="near-how"></p><p class="lock" data-lock="url" hidden></p></div>
+        <span class="switch"><input type="checkbox" role="switch" aria-labelledby="near-name" data-name="receiver_covers" id="near"></span></div>
+      <div class="field"><label for="hold">After the music stops, keep the cover for</label>
+        <select id="hold"><option value="30">30 seconds</option><option value="90">90 seconds</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select>
+        <p class="lock" data-lock="hold" hidden></p></div>
+    </div>
+  </section>
+
+  <section id="listenbrainz">
+    <div class="top"><div><h2>ListenBrainz</h2><p class="help">Sends the songs you play to your ListenBrainz profile. It's free, and everyone can see your profile.</p></div>
+      <button id="lb-off">Disconnect</button></div>
+    <div id="lb-on"><p class="state" style="margin-top:14px"><span class="dot" id="lb-dot"></span><span id="lb-gone">Not connected</span><span id="lb-is">Connected as <a id="lb-user" target="_blank" rel="noreferrer"></a></span></p>
+      <p class="help" id="lb-help" style="margin-top:9px"></p></div>
+    <form id="lb-form">
+      <div class="field"><label for="lb-token">User token</label><div class="line"><input id="lb-token" type="password" autocomplete="off"></div>
+        <p class="help">Copy it from your <a href="https://listenbrainz.org/settings/" target="_blank" rel="noreferrer">ListenBrainz settings</a>.</p></div>
+      <div class="acts"><button class="go" id="lb-go">Connect</button></div></form>
+    <div id="lb-result" role="status"></div>
+  </section>
+
+  <section id="lastfm">
+    <div class="top"><div><h2>Last.fm</h2><p class="help">Sends the songs you play to your Last.fm profile.</p></div>
+      <button id="lf-off">Disconnect</button></div>
+    <div id="lf-on"><p class="state" style="margin-top:14px"><span class="dot" id="lf-dot"></span><span id="lf-gone">Not connected</span><span id="lf-is">Connected as <a id="lf-user" target="_blank" rel="noreferrer"></a></span></p>
+      <p class="help" id="lf-help" style="margin-top:9px"></p></div>
+    <form id="lf-form">
+      <div id="lf-keys"><div class="field"><label for="lf-key">API key</label><div class="line"><input id="lf-key" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></div></div>
+        <div class="field"><label for="lf-secret">Shared secret</label><div class="line"><input id="lf-secret" type="password" autocomplete="off"></div>
+          <p class="help">Get both from <a href="https://www.last.fm/api/account/create" target="_blank" rel="noreferrer">Last.fm</a>. New keys need Last.fm Pro.</p></div></div>
+      <div class="acts"><button class="go" id="lf-go">Connect</button></div></form>
+    <div class="block" id="lf-approve"><p>Allow access on Last.fm, then come back and press Finish. Last.fm shows the name you gave your API key.</p>
+      <div class="acts line"><a id="lf-open" target="_blank" rel="noreferrer">Open Last.fm</a><button id="lf-done">Finish</button><button id="lf-no">Cancel</button></div></div>
+    <div id="lf-result" role="status"></div>
+  </section>
+
+  <section id="store">
+    <div class="top"><div><h2>Stored covers</h2><p class="help" id="space"></p></div>
+      <button id="clear">Clear</button></div>
+    <div class="field"><label for="covers-limit">Use up to</label>
+      <select id="covers-limit"><option value="500">500 MB</option><option value="1000">1 GB</option><option value="2000">2 GB</option><option value="5000">5 GB</option><option value="10000">10 GB</option></select>
+      <p class="lock" data-lock="covers_limit" hidden></p></div>
+    <p class="help" style="margin-top:10px">When it's full, the covers you haven't seen for the longest go first. Your saved albums and history always stay.</p>
+  </section>
+
+  <section id="access">
+    <h2>Access</h2>
+    <div class="top" style="margin-top:12px"><div><h3 id="pages-name">Web pages</h3>
+        <p class="help">Now playing, timeline and albums. This page stays on.</p>
+        <p class="lock" data-lock="pages" hidden></p></div>
+      <span class="switch"><input type="checkbox" role="switch" aria-labelledby="pages-name" data-name="pages"></span></div>
+    <div class="block top" id="asks"><div><h3 id="asks-name">Ask for the password on every page</h3>
+        <p class="help">When off, anyone on your network can see what you play. Changes always need the password.</p>
+        <p class="help" id="asks-ts" hidden>When on, your Tuneshine loads covers from the internet.</p>
+        <p class="lock" data-lock="ask_password" hidden></p></div>
+      <span class="switch"><input type="checkbox" role="switch" aria-labelledby="asks-name" data-name="ask_password"></span></div>
+    <div class="block"><div class="top"><div><h3 id="api-name">API</h3>
+        <p class="help">Lets your own display or home automation read what's playing.</p>
+        <p class="lock" data-lock="api" hidden></p></div>
+      <span class="switch"><input type="checkbox" role="switch" aria-labelledby="api-name" id="api"></span></div>
+      <div id="api-body" hidden>
+        <div class="field"><h3>Key</h3><p class="help" id="key-is"></p>
+          <div class="line" id="key-box" style="margin-top:10px" hidden><input id="key" type="text" readonly aria-label="The new key" spellcheck="false"><button id="key-copy">Copy</button></div>
+          <div class="acts" id="key-acts"><button id="key-new"></button></div>
+          <p class="lock" id="key-lock" hidden>Set by <code>GROOVESIGNAL_API_KEY</code> in the .env file. Change it there.</p></div>
+        <div class="top" style="margin-top:18px"><div><h3 id="control-name">Allow changes with the key</h3>
+            <p class="help">Mute, unmute, save albums and edit the timeline. It can't change settings or undo the 2-second mute on the microphone.</p>
+            <p class="lock" data-lock="api_control" hidden></p></div>
+          <span class="switch"><input type="checkbox" role="switch" aria-labelledby="control-name" data-name="api_control"></span></div>
+      </div></div>
+  </section>
+
+  <section>
+    <h2>Password</h2>
+    <form id="change">
+      <input type="text" autocomplete="username" value="GrooveSignal" hidden>
+      <div class="field"><label for="old">Current password</label><div class="line"><input id="old" type="password" autocomplete="current-password" required></div></div>
+      <div class="field"><label for="new">New password</label><div class="line"><input id="new" type="password" autocomplete="new-password" minlength="8" required></div>
+        <p class="help">At least 8 characters. Changing it signs out your other devices.</p></div>
+      <div id="change-result" role="status"></div>
+    </form>
+    <p class="lock" id="pw-lock" hidden>Set by <code>GROOVESIGNAL_PASSWORD</code> in the .env file. Change it there.</p>
+    <div class="acts"><button class="go" id="change-go" form="change">Change password</button><button id="others">Sign out other devices</button></div>
+  </section>
+
+  <section>
+    <h2>Status</h2>
+    <dl id="status"></dl>
+  </section>
+
+  <section id="trouble">
+    <h2>Troubleshooting</h2>
+    <p class="help" id="no-events">Nothing has happened since the receiver started.</p>
+    <ul id="events"></ul>
+    <details class="block" id="tail-box"><summary>Live log</summary>
+      <div id="tail" role="log" aria-label="Live log" aria-live="off" tabindex="0"></div>
+      <button id="tail-down" hidden>Jump to newest</button></details>
+    <div class="block"><h3>Log file</h3>
+      <p class="help">What the receiver did lately. It has no passwords, keys, Wi-Fi details or addresses.</p>
+      <label class="pick"><input type="checkbox" id="log-songs" checked> Include the songs you played</label>
+      <p class="help">They help when an album or cover is wrong.</p>
+      <div class="acts"><button class="go" id="log-get">Download log</button></div></div>
+  </section>
+  </div>
+  <section id="privacy">
+    <h2>Privacy</h2>
+    <p class="help">The microphone listens to the room unless it's muted. The sound never leaves it: it only sends fingerprints of the music and how loud it is.</p>
+    <p class="help">To mute, press the button on the microphone. If you hold it for 2 seconds, only that button can unmute it.</p>
+    <p class="help">Shazam gets an audio fingerprint, not a recording. MusicBrainz gets song titles, artists and recording codes. Covers come from the internet. Your plays and albums stay on the receiver, but ListenBrainz and Last.fm get the songs you play if you connect them. Anyone on your network can see them unless every page asks for the password.</p>
+  </section>
+</main>
+<div id="toast" role="status" hidden></div>
+<script src="/pages.js"></script><script src="/signin.js"></script><script src="/discs.js"></script><script src="/lockscreen.js"></script><script src="/fresh.js"></script>
+<script>
+const all = q => document.querySelectorAll(q);
+let data = null, timer, live = null, arrived = false;  // arrived: went to the section in the address
+
+function say(text) { $("toast").textContent = text; $("toast").hidden = false; clearTimeout(timer); timer = setTimeout(() => $("toast").hidden = true, 2200); }
+function result(id, ...lines) { $(id).replaceChildren(...lines.map(([text, good]) => el("p", { className: good ? "result" : "result bad" }, text))); }
+
+// Runs an action; a sign-in that ended opens the sign-in box. Resolves to undefined when it failed.
+async function act(name, body, wrong) {
+  try { const answer = await call("POST", "/page/settings/" + name, body || {}); problem(""); return answer; }
+  catch (e) {
+    if (e.status === 401 && e.message === "sign in first") { access.signed_in = false; show(); ask(); }
+    else if (wrong) wrong(e);
+    else problem(e.status ? `That didn't work: ${e.message}` : "Can't reach the receiver. Try again.");
+  }
+}
+async function change(values, wrong) {
+  const answer = await act("change", values, wrong);
+  if (answer) { Object.assign(data, answer); say("Saved"); }
+  show();  // also puts a switch back that did not work
+  return answer;
+}
+
+const PUBLIC = "https://musicbrainz.org/ws/2";
+// Recent problems, in words: what happened, and whether to do something.
+const TROUBLE = {
+  Shazam: "Shazam didn't answer, so a song may be missing. If this keeps happening, check the receiver's internet connection.",
+  MusicBrainz: "MusicBrainz didn't answer, so an album or cover may be missing. If this keeps happening, check the receiver's internet connection.",
+  Tuneshine: "The Tuneshine didn't take a cover. If this keeps happening, check its power and address.",
+  "Last.fm": "Couldn't send songs to Last.fm.", ListenBrainz: "Couldn't send songs to ListenBrainz.",
+  "Phone alert": "Couldn't send an alert to your phone. Press Test under Record left spinning.",
+  Storage: "Couldn't save a song or cover. Check if the receiver's disk is full.",
+  "could not load a cover from the receiver": "The Tuneshine couldn't load a cover from this receiver. Press Test under Tuneshine to see why.",
+};
+let fresh_key = "";  // just made: the receiver keeps only its hash
+const size = mb => mb >= 1000 ? `${+(mb / 1000).toFixed(1)} GB` : `${+mb.toFixed(1)} MB`;
+const HELD = { 30: "30 seconds", 60: "1 minute", 90: "90 seconds" };
+const SCROBBLERS = [["lb", "listenbrainz", "ListenBrainz", "https://listenbrainz.org/user/", ["token"]], ["lf", "lastfm", "Last.fm", "https://www.last.fm/user/", ["key", "secret"]]];
+let cancelled = false;  // connecting to Last.fm
+let own = false, tuneshine = false;  // opened here, though nothing is saved yet
+const typed = new Set();  // address fields someone is typing in: left as they are
+
+function microphone() {
+  const m = data.microphone;
+  const away = ["installing", "restarting"].includes(m.update_state) && !["muted", "hard_muted"].includes(m.mode);  // for an update
+  const [dot, text, button, help] = away ? ["off", "Not listening during the update", m.online ? "Mute" : null, ""]
+    : !m.online ? ["warn", "Not connected", null, "Check its power and Wi-Fi."]
+    : m.mode === "hard_muted" ? ["warn", "Muted on the microphone", null, "Press the button on the microphone to unmute."]
+    : m.mode === "muted" ? ["off", "Muted", "Unmute", ""]
+    : ["", "Listening", "Mute", data.recognition ? "" : "Song recognition is off."];
+  const left = m.mutes_in, at = m.muted_at && new Date(m.muted_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const soon = button === "Mute" && !away && left != null && left < data.values.mute_after * 60 - 100;  // not while songs are heard
+  $("mic-dot").className = "dot " + dot; $("mic-text").textContent = soon ? `Listening. Mutes in ${count(Math.ceil(left / 60) || 1, "minute", "minutes")} if no song is recognized` : text;
+  $("mic-help").textContent = m.mode === "muted" && m.muted_after && at ? `Muted at ${at}, after ${count(m.muted_after, "minute", "minutes")} with no song recognized.` : help;
+  $("mic-new").hidden = m.online; $("mute").hidden = !button; $("mute").textContent = button || ""; $("level").hidden = button !== "Mute" || away;
+}
+// An update for the microphone. While one runs, the page asks every 2 seconds how it goes.
+let updating = false;
+const news = () => el("a", { href: "https://github.com/groovesignal/groovesignal/releases", target: "_blank", rel: "noopener" }, "What's new");
+function update() {
+  const m = data.microphone, state = m.update_state;
+  const running = ["installing", "restarting", "trial"].includes(state), hard = m.mode === "hard_muted";
+  const available = `Microphone update available: version ${m.update}`, from = m.firmware ? `, from version ${m.firmware}` : "";
+  const [name, help, button] = state === "installing" ? ["Updating\u2026" + (m.update_sent ? ` ${m.update_sent}%` : ""), m.mode === "unmuted" ? "The microphone listens again when it's done." : "It stays muted."]
+    : state === "restarting" ? ["Updating\u2026", "The microphone is restarting."]
+    : state === "trial" ? ["Updating\u2026", "Checking that the new version works."]
+    : updating && m.online && !m.update && state === "ready" ? [`Microphone updated to version ${m.firmware}`, news()]
+    : !m.update ? []
+    : state === "fixed" ? [available, ["This one needs a USB cable. Connect the microphone to a computer and open the ", el("a", { href: "https://groovesignal.com/setup/" }, "setup page"), ". ", news()]]
+    : state === "returned" ? ["The update didn't work", "The microphone went back to the version it had. You can try again.", "Try again"]
+    : state === "failed" ? ["The update didn't get through", "Nothing has changed. Try again.", "Try again"]
+    : state === "refused" ? ["The microphone refused the update", "Nothing has changed. Update the receiver, then try again.", "Try again"]
+    : [available, [hard ? "Press the button on the microphone to unmute it first. " : `This updates only the microphone${from}. It takes about two minutes, and it can't hear music in that time. `, news()], "Update microphone"];
+  $("update").hidden = !name;
+  if (!name) return;
+  $("update-name").textContent = name;
+  const now = el("span", {}, ...[help].flat());
+  if (now.textContent !== $("update-help").textContent) $("update-help").replaceChildren(now);  // or a link would lose the focus
+  $("update-go").hidden = !button || hard; $("update-go").textContent = button || "";
+  if (running) { updating = true; clearTimeout(update.timer); update.timer = setTimeout(load, 2000); }
+}
+$("update-go").onclick = () => busy("update-go", async () => {
+  const answer = await act("update-microphone", {}, e => problem(e.status ? e.message : "Can't reach the receiver. Try again."));
+  if (answer) { data = answer; data.microphone.update_state = "installing"; updating = true; show(); }
+})();
+const ago = t => { const m = Math.round((Date.now() - new Date(t)) / 6e4); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`; };
+const count = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+function lasted(s) {
+  const d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60;
+  return d ? `${count(d, "day", "days")}, ${count(h, "hour", "hours")}` : h ? `${count(h, "hour", "hours")}, ${m} min` : `${m} min`;
+}
+function show() {
+  const on = access.signed_in && data !== null;
+  $("all").hidden = !on; $("closed").hidden = access.signed_in; $("out").hidden = !access.signed_in; $("in").hidden = access.signed_in;
+  if (!on) { fresh_key = $("key").value = $("lb-token").value = $("lf-key").value = $("lf-secret").value = ""; return; }
+  const v = data.values, locked = data.locked;
+  $("unkept").hidden = data.history !== "none";
+  $("broken").hidden = data.history !== "broken"; $("file").textContent = data.history_file || "";
+  microphone(); update();
+  all("[data-lock]").forEach(e => {
+    const variable = locked[e.dataset.lock];
+    e.hidden = !variable;
+    if (variable) e.replaceChildren("Set by ", el("code", {}, variable), " in the .env file. Change it there.");
+  });
+  $("quiet").hidden = !data.recognition;
+  $("quiet-on").checked = v.mute_after > 0; $("quiet-after").hidden = !v.mute_after;
+  if (v.mute_after && ![...$("mute-after").options].some(o => +o.value === v.mute_after)) $("mute-after").append(el("option", { value: v.mute_after }, count(v.mute_after, "minute", "minutes")));
+  if (v.mute_after) $("mute-after").value = v.mute_after;
+  $("quiet-on").disabled = $("mute-after").disabled = "mute_after" in locked;
+  $("spinning").hidden = !data.recognition;
+  $("spin").checked = v.spinning_after > 0; $("spin-body").hidden = !v.spinning_after;
+  if (v.spinning_after && ![...$("spin-after").options].some(o => +o.value === v.spinning_after)) $("spin-after").append(el("option", { value: v.spinning_after }, count(v.spinning_after, "minute", "minutes")));
+  if (v.spinning_after) $("spin-after").value = v.spinning_after;
+  $("spin").disabled = $("spin-after").disabled = "spinning_after" in locked;
+  alerts();
+  $("phone").checked = v.phone_on; $("phone").disabled = "phone" in locked; $("phone-form").hidden = !v.phone_on;
+  if (!typed.has("phone-url")) $("phone-url").value = v.phone.replace("https://ntfy.sh/", "");
+  $("phone-url").disabled = "phone" in locked; $("phone-save").hidden = "phone" in locked || !typed.has("phone-url");
+  all("input[name=mode]").forEach(i => { i.checked = i.value === v.mode; i.disabled = "mode" in locked; });
+  // One that is turned off shows as the usual one, as the receiver has it.
+  const mine = v.discs, usual = mine.includes(v.disc) ? v.disc : mine[0], shows = v.watch === "album" || mine.includes(v.watch) ? v.watch : usual;
+  all("input[name=discs]").forEach(i => { i.checked = mine.includes(i.value); i.disabled = "discs" in locked || mine.length === 1 && i.checked; });
+  all("input[name=disc]").forEach(i => { i.checked = i.value === usual; i.disabled = "disc" in locked; i.parentNode.hidden = !mine.includes(i.value); });
+  all("input[name=watch]").forEach(i => { i.checked = i.value === shows; i.disabled = "watch" in locked; i.parentNode.hidden = i.value !== "album" && !mine.includes(i.value); });
+  $("usual").hidden = mine.length === 1;
+  $("look").replaceChildren(disc(usual, !["cassette", "minidisc"].includes(usual)), el("i"));
+  all("input[name=look]").forEach(i => { i.checked = (i.value === "cover") === (v.watch === "cover"); i.disabled = "watch" in locked; });
+  $("watch").hidden = v.watch === "cover" || mine.length === 1;
+  if (v.watch !== "cover") kind = v.watch;
+  $("mb").hidden = $("timeline").hidden = $("flips").hidden = $("shelf").hidden = v.mode === "songs"; $("flip-how").hidden = !v.flip;
+  const mirror = v.musicbrainz && v.musicbrainz !== PUBLIC;
+  all("input[name=mb]").forEach(i => { i.checked = (i.value === "own") === Boolean(mirror || own); i.disabled = "musicbrainz" in locked; });
+  $("mirror").hidden = !(mirror || own);
+  if (!typed.has("mirror-url")) $("mirror-url").value = mirror ? v.musicbrainz : v.mirror;
+  $("mirror-is").textContent = v.mirror || "For people who run MusicBrainz at home.";
+  $("mirror-url").disabled = "musicbrainz" in locked; $("mb-save").hidden = "musicbrainz" in locked;
+  all("[data-name]").forEach(i => { i.checked = v[i.dataset.name]; i.disabled = i.dataset.name in locked; });
+  $("ts").checked = v.tuneshine_on || tuneshine; $("ts").disabled = "tuneshine_on" in locked;
+  $("ts-body").hidden = !$("ts").checked; $("ts-not").hidden = !$("ts").checked || !!v.tuneshine;
+  if (!typed.has("ts-url")) $("ts-url").value = v.tuneshine;
+  $("ts-url").disabled = "tuneshine" in locked; $("ts-save").hidden = $("ts-find").hidden = "tuneshine" in locked;
+  if (v.ask_password) { $("near").checked = false; $("near").disabled = true; }
+  $("near-how").textContent = v.ask_password ? "Not available while every page asks for the password."
+    : data.receiver ? `The Tuneshine uses ${data.receiver}.`
+    : v.receiver_covers && v.tuneshine_on ? "Open this page at the receiver's network address (not localhost), then turn this off and on." : "";
+  if (![...$("hold").options].some(o => +o.value === v.hold)) $("hold").append(el("option", { value: v.hold }, HELD[v.hold] || `${v.hold} seconds`));
+  $("hold").value = v.hold; $("hold").disabled = "hold" in locked;
+  for (const [id, key, name, profile] of SCROBBLERS) {
+    const { user, refused, waiting } = data.scrobblers[key];
+    $(id + "-on").hidden = $(id + "-off").hidden = !user;
+    $(id + "-user").textContent = user || ""; $(id + "-user").href = profile + encodeURIComponent(user);
+    $(id + "-dot").className = refused || waiting ? "dot warn" : "dot";
+    $(id + "-gone").hidden = !refused; $(id + "-is").hidden = !!refused; $(id + "-form").hidden = user && !refused;
+    $(id + "-help").textContent = refused ? `${name} turned down your ${id === "lb" ? "token" : "API key"} (error ${refused}). Check it on ${name}, then connect again.`
+      : waiting ? `Can't reach ${name}. Your songs will be sent later.` : "Songs show up on your profile around 10 minutes after they end.";
+  }
+  const lf = data.scrobblers.lastfm, ended = lf.refused === 4 || lf.refused === 9;  // it still has a good key then
+  if (ended) $("lf-help").textContent = "Last.fm ended the connection. Connect again to send your songs.";
+  $("lf-keys").hidden = ended; $("lf-open").href = lf.approve || "";
+  $("lf-approve").hidden = !lf.approve || cancelled;
+  if (!$("lf-approve").hidden) $("lf-form").hidden = true;
+  $("store").hidden = !data.covers;
+  if (data.covers) {
+    const used = data.covers.used / 1e6;
+    $("space").textContent = !used ? "Nothing stored yet." : used < .1 ? "Less than 0.1 MB used." : `${size(used)} used.`;
+    if (![...$("covers-limit").options].some(o => +o.value === v.covers_limit)) $("covers-limit").append(el("option", { value: v.covers_limit }, size(v.covers_limit)));
+    $("covers-limit").value = v.covers_limit; $("covers-limit").disabled = "covers_limit" in locked;
+    $("clear").disabled = !data.covers.used;
+  }
+  for (const a of all('nav a, #flip-how a')) if (!v.pages) a.hidden = true; else if (a.id !== "shelf") a.hidden = false;
+  $("asks").hidden = !v.pages && !v.ask_password; $("asks-ts").hidden = !v.tuneshine_on;
+  $("api").checked = v.api !== "off"; $("api").disabled = "api" in locked;
+  $("api-body").hidden = v.api === "off";
+  const free = v.api === "open" && !v.ask_password;
+  $("key-is").textContent = fresh_key ? "Copy it now, you won't see it again. Send it with every request as \u201cAuthorization: Bearer <key>\u201d."
+    : free ? "Not needed for reading. The .env file sets the API to open." : data.api_key ? "Required for every request. If you lose it, make a new one."
+    : "No key yet.";
+  $("key-box").hidden = !fresh_key; $("key").value = fresh_key;
+  $("key-new").textContent = data.api_key ? "Make a new key" : "Make a key";
+  $("key-acts").hidden = data.api_key === "fixed"; $("key-lock").hidden = data.api_key !== "fixed";
+  $("change").hidden = $("change-go").hidden = data.password_fixed; $("pw-lock").hidden = !data.password_fixed;
+  const p = data.problems, rows = [["GrooveSignal version", `${data.revision || "in development"} `, el("a", { href: "https://groovesignal.com/updates.html", target: "_blank", rel: "noopener" }, "How to update")], ["Running for", lasted(data.uptime)]];
+  if (data.microphone.firmware) rows.splice(1, 0, ["Microphone version", data.microphone.firmware]);
+  if (data.memory_mb) rows.push(["Memory", `${Math.round(data.memory_mb)} MB`]);
+  rows.push(["Last 24 hours", count(data.plays_today || 0, "song", "songs")],
+    ["History", `${count(data.plays || 0, "play", "plays")}, ${count(data.albums, "saved album", "saved albums")}`],
+    ["Recent problems", ...p.count ? [`${p.count}, last ${ago(p.last.time)}. ${TROUBLE[p.last.error] || TROUBLE[p.last.what]} `, TROUBLE[p.last.error] ? "" : el("span", { className: "help" }, `(${p.last.error})`)] : ["None"]]);
+  $("status").replaceChildren(...rows.flatMap(([a, ...b]) => [el("dt", {}, a), el("dd", {}, ...b)]));
+  $("no-events").hidden = data.recent.length > 0;
+  $("events").replaceChildren(...data.recent.map(e => el("li", {}, el("time", { dateTime: e.time }, new Date(e.time).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })),
+    el("span", {}, e.times > 1 ? `${e.text} (${e.times} times)` : e.text))));
+  // The albums page links to a section, which was hidden until now.
+  const at = !arrived && location.hash && $(location.hash.slice(1));
+  arrived = true;
+  if (at) at.scrollIntoView();
+}
+// Whether there is a newer GrooveSignal. This browser asks GitHub, at most every 12 hours; the receiver itself asks nobody.
+let compared = false;
+async function newer() {
+  const numbers = version => (/^v?(\d+)\.(\d+)\.(\d+)/.exec(version || "") || []).slice(1).map(Number), mine = numbers(data.revision);
+  if (compared || !mine.length) return;  // one built at home has no number to compare
+  compared = true;
+  let tag;
+  try {
+    const kept = JSON.parse(localStorage.getItem("newest") || "{}");
+    tag = kept.tag;
+    if (!(Date.now() - kept.at < 43200000)) {
+      const keep = () => localStorage.setItem("newest", JSON.stringify({ tag, at: Date.now() }));
+      keep();  // a try without an answer counts too
+      tag = (await (await fetch("https://api.github.com/repos/groovesignal/groovesignal/releases/latest", { credentials: "omit" })).json()).tag_name || tag;
+      keep();
+    }
+  } catch (e) {}  // no internet, or nowhere to keep it
+  const newest = numbers(tag), at = newest.findIndex((n, i) => n !== mine[i]);
+  if (at < 0 || newest[at] < mine[at]) return;
+  $("newest").textContent = newest.join(".");
+  $("newer").hidden = false;
+}
+async function load() {
+  try {
+    access = await call("GET", "/page/login");
+    if (access.signed_in) { data = await call("GET", "/page/settings"); listen(); call("GET", "/page/now").then(heard).catch(() => {}); }
+    problem("");
+    show();
+    if (access.signed_in) newer();
+    return true;
+  } catch (e) {
+    problem(e.status === 404 ? "This receiver has no settings page." : "Can't reach the receiver. Retrying\u2026");
+    return false;
+  }
+}
+// The live link can miss that "playing" ends: load() asks again.
+const heard = now => $("now").classList.toggle("on", Boolean(now.playing));
+// The level bar, the microphone's state and whether music plays, live.
+function listen() {
+  if (live && live.readyState !== EventSource.CLOSED) return;
+  live = new EventSource("/page/events?level=1");
+  live.addEventListener("level", e => {
+    const rms = JSON.parse(e.data).rms || 0;  // loud music is around 3000; the ear, and this bar, count in ratios
+    $("level").firstElementChild.style.width = Math.min(100, Math.max(0, Math.log10(Math.max(rms, 10) / 10) / 2.7 * 100)) + "%";
+  });
+  live.addEventListener("now", e => heard(JSON.parse(e.data)));
+  live.addEventListener("mode", e => { data.microphone.online = true; data.microphone.mode = JSON.parse(e.data).mode; microphone(); load(); });  // load: when and why
+  live.addEventListener("control_disconnected", () => { data.microphone.online = false; microphone(); });
+}
+const hush = () => { if (live) live.close(); live = null; heard({}); };
+
+const busy = (button, run) => async e => { if (e) e.preventDefault(); $(button).disabled = true; try { await run(); } finally { $(button).disabled = false; } };
+$("mute").onclick = busy("mute", async () => {
+  const answer = await act(data.microphone.mode === "muted" ? "unmute" : "mute", {}, e => {
+    if (e.answer && e.answer.mode) data.microphone.mode = e.answer.mode;
+    if (!e.status) problem("Can't reach the receiver. Try again.");
+    else if (e.answer && e.answer.error !== "hard_muted") problem("The microphone didn't answer. Try again.");
+  });
+  if (answer) data.microphone.mode = answer.mode;
+  microphone();
+});
+all("input[name=mode]").forEach(i => i.onchange = () => change({ mode: i.value }));
+let kind = "album";  // the one to go back to after a look at the plain cover
+all("input[name=look]").forEach(i => i.onchange = () => change({ watch: i.value === "cover" ? "cover" : kind }));
+for (const [box, name, type] of [["discs", "discs", "checkbox"], ["disc", "disc", "radio"], ["watch-disc", "watch", "radio"]]) {
+  $(box).append(...Object.entries(DISCS).map(([value, names]) => el("label", { className: "choice" }, el("input", { type, name, value }), disc(value, true), names[name === "watch" ? 1 : 0])));
+}
+all("input[name=discs]").forEach(i => i.onchange = () => change({ discs: [...all("input[name=discs]:checked")].map(i => i.value).join() }));
+all("input[name=watch]").forEach(i => i.onchange = () => change({ watch: i.value }));
+all("input[name=disc]").forEach(i => i.onchange = () => change({ disc: i.value }));
+all("input[name=mb]").forEach(i => i.onchange = () => {
+  own = i.value === "own"; result("mb-result");
+  if (own && data.values.mirror) { own = false; change({ musicbrainz: data.values.mirror }); }
+  else if (own) { show(); $("mirror-url").focus(); }
+  else { typed.delete("mirror-url"); if (data.values.musicbrainz !== PUBLIC) change({ musicbrainz: PUBLIC }); else show(); }
+});
+all("[data-name]").forEach(i => i.onchange = () => change({ [i.dataset.name]: i.checked }));
+async function newKey() {
+  const answer = await act("api-key");
+  if (answer) { fresh_key = answer.key; data.api_key = "kept"; show(); $("key").focus(); $("key").select(); }
+}
+$("api").onchange = async () => {
+  fresh_key = "";
+  if (await change({ api: $("api").checked ? "on" : "off" }) && data.values.api === "on" && !data.api_key) await newKey();
+};
+$("key-new").onclick = busy("key-new", async () => {
+  if (data.api_key && !confirm("Make a new key? The old one stops working.")) return;
+  await newKey();
+});
+// Copies what a field shows. Where the browser refuses, it stays selected, to copy by hand.
+async function copy(field) {
+  field.select();
+  try { await navigator.clipboard.writeText(field.value); } catch (e) { if (!document.execCommand("copy")) return; }  // the first only over HTTPS
+  say("Copied");
+}
+$("key-copy").onclick = () => copy($("key"));
+$("quiet-on").onchange = () => change({ mute_after: $("quiet-on").checked ? 15 : 0 });
+$("mute-after").onchange = () => change({ mute_after: +$("mute-after").value });
+$("spin").onchange = () => change({ spinning_after: $("spin").checked ? 10 : 0 });
+$("spin-after").onchange = () => change({ spinning_after: +$("spin-after").value });
+// Alerts from the app itself (sw.js). The browser asks for permission only right after a tap, so everything is ready before that.
+const THIS = /iPhone|Android.*Mobile/.test(navigator.userAgent) ? "this phone" : matchMedia("(pointer: coarse)").matches ? "this tablet" : "this computer";
+// Someone at a computer took its button for the phone's.
+const elsewhere = (at = "") => THIS !== "this computer" ? "" : data.phones.length ? `To add a phone, open GrooveSignal on it${at} and go to this setting.` : `Turn this on from your phone: open GrooveSignal there${at} and go to this setting.`;
+const apple = /iPhone|iPad/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+let worker = null, here = null, hash = "";  // its registration, this device's own address and what the receiver calls that
+// What the list calls this device: the phone's model where the browser tells it.
+let called = "";
+async function own_name() {
+  const ua = navigator.userAgent, model = /Android/.test(ua) && await navigator.userAgentData?.getHighEntropyValues(["model"]).then(v => v.model, () => "");
+  called = /iPhone/.test(ua) ? "iPhone" : apple ? "iPad" : /Android/.test(ua) ? model || (THIS === "this phone" ? "Android phone" : "Android tablet")
+    : /Mac/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows computer" : /CrOS/.test(ua) ? "Chromebook" : "Linux computer";
+}
+async function own_address(sub) {
+  here = sub ? sub.endpoint : null;
+  hash = here ? [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(here)))].slice(0, 8).map(n => n.toString(16).padStart(2, "0")).join("") : "";
+}
+if (window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window)
+  navigator.serviceWorker.register("/sw.js").then(() => navigator.serviceWorker.ready).then(async r => { await own_name(); await own_address(await r.pushManager.getSubscription()); worker = r; show(); }).catch(() => {});
+function alerts() {
+  const able = worker && data.push_key, on = able && data.phones.some(p => p.id === hash);
+  $("push-how").replaceChildren(...!window.isSecureContext ? [elsewhere() ? elsewhere(" at its HTTPS address") + " " : "For alerts, open GrooveSignal at its HTTPS address. ", el("a", { href: "https://groovesignal.com/https.html", target: "_blank", rel: "noreferrer" }, "How to get one")]
+    : !("PushManager" in window) ? [apple ? "On an iPhone or iPad, add GrooveSignal to your Home Screen first: press Share, then Add to Home Screen. Open it from there and come back to this setting." : elsewhere() || "This browser can't show alerts."]
+    : able ? [elsewhere() ? elsewhere() + (on ? "" : " This computer can get them too.") : "Shows up even when the page is closed. No other app needed."] : data.push_key ? [elsewhere() || "This browser can't show alerts."] : ["This receiver can't send alerts."]);
+  $("push-acts").hidden = !able || on; $("push-on").textContent = `Alert ${THIS}`;
+  const list = JSON.stringify([data.phones, on]);
+  if (list !== alerts.list) $("push-list").replaceChildren(...data.phones.map(p => {  // only when it changed: a button may have the focus
+    const mine = on && p.id === hash, name = p.name || "Unnamed device";
+    return el("li", {}, el("span", { className: "dot" }), el("div", {}, name, ...(mine ? [el("small", {}, THIS[0].toUpperCase() + THIS.slice(1))] : [])),
+      ...(mine ? [el("button", { onclick: e => test(e.target) }, "Test")] : []), el("button", { onclick: e => drop(e.target, p.id, name), ariaLabel: `Remove ${name}` }, "Remove"));
+  }));
+  alerts.list = list;
+  if (data.values.phone_on) $("ntfy").open = $("ntfy").open || !alerts.shown; alerts.shown = true;
+}
+const pushed = a => { if (!a) return; Object.assign(data, a); show(); result("push-result", a.sent ? [`An alert is on its way to ${THIS}.`, true] : [a.why, false]); };
+const refused = e => result("push-result", [e.message, false]);
+$("push-on").onclick = async () => {
+  const key = Uint8Array.from(atob(data.push_key.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt()), ask = () => worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  $("push-on").disabled = true; result("push-result");
+  const slow = setTimeout(() => result("push-result", ["Setting up. This can take up to half a minute.", true]), 2000);
+  try {
+    const sub = await ask().catch(async e => {  // allowed before, for another receiver at this address
+      const old = e.name === "InvalidStateError" && await worker.pushManager.getSubscription();
+      if (!old) throw e;
+      await old.unsubscribe(); return ask();
+    });
+    await own_address(sub);
+    let answer = await act("push-on", { address: here, name: called }, refused);
+    if (!answer || answer.gone) { await sub.unsubscribe(); await own_address(null); }
+    if (answer && answer.gone) {  // the receiver tried for a while: this one is dead, and the browser would give it again
+      await own_address(await ask());
+      answer = await act("push-on", { address: here, name: called }, refused);
+      if (!answer || answer.gone) { await (await worker.pushManager.getSubscription())?.unsubscribe(); await own_address(null); }
+    }
+    pushed(answer);
+  } catch (e) {
+    result("push-result", [Notification.permission === "denied" ? `Alerts are blocked on ${THIS}. Allow notifications for GrooveSignal in its settings, then try again.` : Notification.permission === "default" ? "Allow notifications to get alerts." : `This browser couldn't set up alerts (${e.name}).`, false]);
+  } finally { clearTimeout(slow); $("push-on").disabled = false; }
+};
+async function test(button) {
+  button.disabled = true; result("push-result");
+  try { pushed(await act("push-test", { address: here, name: called }, refused)); } finally { button.disabled = false; }
+}
+async function drop(button, id, name) {
+  button.disabled = true;
+  try {
+    const answer = await act("push-off", { id });
+    if (!answer) return;
+    if (id === hash) { await (await worker.pushManager.getSubscription())?.unsubscribe(); await own_address(null); }
+    Object.assign(data, answer); result("push-result"); show(); say(`Removed ${name}`);
+  } finally { button.disabled = false; }
+}
+// A topic nobody can guess, made the first time.
+const topic = () => "groovesignal-" + [...crypto.getRandomValues(new Uint8Array(12))].map(n => (n % 32).toString(32)).join("");
+$("phone").onchange = () => change({ phone_on: $("phone").checked, ...($("phone").checked && !data.values.phone ? { phone: topic() } : {}) });
+$("phone-url").oninput = () => { typed.add("phone-url"); $("phone-save").hidden = false; };
+$("phone-copy").onclick = () => copy($("phone-url"));
+const wrongTopic = e => result("phone-result", [e.status === 400 ? "Use only letters, numbers, - and _ in the topic, or enter the whole address." : `That didn't work: ${e.message}`, false]);
+$("phone-test").onclick = busy("phone-test", async () => {
+  result("phone-result", ["Sending\u2026", true]);
+  const a = await act("test-phone", { address: $("phone-url").value }, wrongTopic);
+  if (a) result("phone-result", a.ok ? ["Sent. It should be on your phone in a moment.", true] : [a.error, false]);
+});
+$("phone-form").onsubmit = busy("phone-save", async () => {
+  if (!$("phone-url").value.trim()) return result("phone-result", ["Enter a topic.", false]);
+  if (await change({ phone: $("phone-url").value }, wrongTopic)) { result("phone-result"); typed.delete("phone-url"); show(); }
+});
+// The live log: follows the newest line, but stays where someone scrolled to.
+const tail = $("tail"), MOST = 3000;
+let tailed = 0, asking = false;
+const atEnd = () => tail.scrollHeight - tail.scrollTop - tail.clientHeight < 30;
+const reading = () => { $("tail-down").hidden = atEnd(); };
+const newest = () => { tail.scrollTop = tail.scrollHeight; reading(); };
+async function tailOn() {
+  if (asking || !$("tail-box").open || document.hidden || !access.signed_in) return;
+  asking = true;
+  try {
+    const { lines, restarted } = await call("POST", "/page/settings/live-log", { since: tailed });
+    const follow = atEnd();
+    if (restarted) { tailed = 0; tail.append(el("div", { className: "again" }, "The receiver started again")); }
+    tail.append(...lines.map(l => el("div", { className: l.bad ? "bad" : "" }, el("time", { dateTime: l.time }, new Date(l.time).toLocaleTimeString()), " " + l.text)));
+    if (lines.length) tailed = lines[lines.length - 1].id;
+    if (follow) {
+      while (tail.childElementCount > MOST) tail.firstElementChild.remove();
+      newest();
+    } else reading();
+  } catch (e) {}  // the next one
+  finally { asking = false; }
+}
+tail.onscroll = reading;
+$("tail-down").onclick = newest;
+$("tail-box").ontoggle = () => { if ($("tail-box").open) { newest(); tailOn(); } };
+setInterval(tailOn, 2000);
+$("log-get").onclick = busy("log-get", async () => {
+  const log = await act("log", { songs: $("log-songs").checked });
+  if (!log) return;
+  const link = el("a", { href: URL.createObjectURL(new Blob([log.text], { type: "text/plain" })), download: log.name });
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+});
+$("covers-limit").onchange = () => change({ covers_limit: +$("covers-limit").value });
+$("hold").onchange = () => change({ hold: +$("hold").value });
+for (const id of ["mirror-url", "ts-url", "lb-token", "lf-key", "lf-secret"]) $(id).oninput = () => typed.add(id);
+
+const bad = id => e => result(id, [e.status === 400 ? `The address ${e.message.replace(/^\w+: /, "")}.`.replace("The address Type", "Type").replace("..", ".") : `That didn't work: ${e.message}`, false]);
+$("mb-test").onclick = busy("mb-test", async () => {
+  result("mb-result", ["Testing\u2026", true]);
+  const a = await act("test-musicbrainz", { address: $("mirror-url").value }, bad("mb-result"));
+  if (a) result("mb-result", ...(!a.ok ? [[a.error, false]] : [[`It works. Answered in ${a.seconds} seconds.`, true]].concat(
+    a.search ? [] : [["Search doesn't work on this server, so some albums won't be found. Build its search index to fix that.", false]])));
+});
+$("mirror").onsubmit = busy("mb-save", async () => {
+  const address = $("mirror-url").value.trim();
+  if (!address && !data.values.mirror) return result("mb-result", ["Enter an address.", false]);
+  if (await change(address ? { musicbrainz: address } : { musicbrainz: PUBLIC, mirror: "" }, bad("mb-result"))) { result("mb-result"); typed.delete("mirror-url"); own = false; show(); }
+});
+$("ts").onchange = () => {
+  tuneshine = false; result("ts-result");
+  if ($("ts").checked && !data.values.tuneshine) { tuneshine = true; show(); $("ts-url").focus(); }  // on once it has an address
+  else if ($("ts").checked !== data.values.tuneshine_on) change({ tuneshine_on: $("ts").checked });
+  else show();
+};
+$("ts-find").onclick = busy("ts-find", async () => {
+  result("ts-result", ["Looking on your network. This can take a minute\u2026", true]);
+  const a = await act("find-tuneshine", {}, e => result("ts-result", [e.status ? e.message : "Can't reach the receiver. Try again.", false]));
+  if (!a) return;
+  const take = one => { $("ts-url").value = one.address; typed.add("ts-url"); result("ts-result", [`Found ${one.name || "your Tuneshine"}. Press Save to use it.`, true]); };
+  if (!a.found.length) return result("ts-result", ["No Tuneshine found. You can type its address.", false]);
+  if (a.found.length === 1) return take(a.found[0]);
+  result("ts-result", ["Found more than one. Which one is yours?", true]);
+  $("ts-result").append(el("div", { className: "line acts" }, ...a.found.map(one =>
+    el("button", { type: "button", onclick: () => take(one) }, [one.name, new URL(one.address).hostname].filter(Boolean).join(" \u00b7 ")))));
+});
+$("ts-test").onclick = busy("ts-test", async () => {
+  result("ts-result", ["Testing\u2026", true]);
+  const a = await act("test-tuneshine", { address: $("ts-url").value }, bad("ts-result"));
+  if (!a) return;
+  if (!a.ok) return result("ts-result", [a.error, false]);
+  const at = a.receiver && new URL(a.receiver);
+  result("ts-result", [a.loads ? "Found your Tuneshine. It's showing a test picture." : a.busy ? "Found your Tuneshine. No test picture, because something else is using it." : "Found your Tuneshine.", true],
+    ...(a.loads === false ? [[`It can't load covers from this receiver. If you have a firewall, let the Tuneshine reach ${at.hostname} on port ${at.port || (at.protocol === "https:" ? 443 : 80)}.`, false]] : []));
+});
+$("ts-form").onsubmit = busy("ts-save", async () => {
+  if (!$("ts-url").value.trim()) return result("ts-result", ["Enter an address.", false]);
+  if (await change({ tuneshine: $("ts-url").value, tuneshine_on: true }, bad("ts-result"))) { result("ts-result"); typed.delete("ts-url"); tuneshine = false; show(); }
+});
+for (const [id, service, name, , fields] of SCROBBLERS) {
+  const step = async (action, done, body = {}) => {
+    result(id + "-result"); cancelled = false;
+    const answer = await act(action, { service, ...body }, e => result(id + "-result", [e.message, false]));
+    if (!answer) return access.signed_in && load();  // it may have to start over
+    for (const field of fields) { $(`${id}-${field}`).value = ""; typed.delete(`${id}-${field}`); }
+    Object.assign(data, answer); show();
+    if (!data.scrobblers[service].approve) say(done);
+  };
+  $(id + "-form").onsubmit = busy(id + "-go", () => step("connect", "Connected", Object.fromEntries(fields.map(field => [field, $(`${id}-${field}`).value]))));
+  $(id + "-off").onclick = busy(id + "-off", async () => { if (confirm(`Disconnect ${name}? Songs that haven't been sent yet won't be.`)) await step("disconnect", "Disconnected"); });
+  if (service === "lastfm") $("lf-done").onclick = busy("lf-done", () => step("finish", "Connected"));
+}
+$("lf-no").onclick = () => { cancelled = true; result("lf-result"); show(); };
+$("clear").onclick = async () => {
+  await busy("clear", async () => {
+    const answer = await act("clear-covers");
+    if (answer) { data.covers.used = answer.used; say("Cleared"); }
+  })();
+  show();
+};
+$("change").onsubmit = busy("change-go", async () => {
+  result("change-result");
+  const answer = await act("password", { old: $("old").value, new: $("new").value }, e => result("change-result", [
+    e.status === 401 ? "Wrong current password." : e.status === 429 ? "Too many tries. Wait a minute." : e.message, false]));
+  if (answer) { $("change").reset(); say("Password changed"); }
+});
+$("others").onclick = busy("others", async () => { if (await act("sign-out-others")) say("Signed out your other devices"); });
+
+const signIn = signing({ signed: load,
+  left: () => { access.signed_in = false; data = null; fresh_key = ""; hush(); show(); } });
+const ask = () => signIn("Enter the receiver's password to open the settings.");
+$("in").onclick = ask;
+
+// Fresh when someone comes back to the page, and now and then for the status.
+document.addEventListener("visibilitychange", () => { if (document.hidden) hush(); else if (access.signed_in) load(); });
+setInterval(() => { if (!document.hidden && (access.signed_in || !$("problem").hidden)) load(); }, 30000);
+lockscreen.follow();
+fresh(() => typed.size || fresh_key);
+load().then(ok => { if (ok && !access.signed_in) ask(); });
+</script>
+</body>
+</html>

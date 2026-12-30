@@ -1,0 +1,5 @@
+**
+!backend/
+!LICENSE
+!firmware/release/
+**/__pycache__

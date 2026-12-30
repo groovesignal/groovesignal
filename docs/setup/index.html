@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Only this file and the ones next to it: the browser refuses to load from, or send to, any other place. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; connect-src 'self'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>GrooveSignal: set up the microphone</title>
+<meta name="color-scheme" content="dark">
+<style>
+  body { margin: 0; background: #0b0b0c; color: #f4f4f5; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 520px; margin: 0 auto; padding: 32px 18px 80px; }
+  h1 { font-size: 28px; line-height: 1.2; letter-spacing: -.01em; margin: 0 0 10px; }
+  h2 { font-size: 19px; line-height: 1.3; margin: 34px 0 8px; }
+  p { margin: 0 0 10px; }
+  a { color: inherit; }
+  .help { color: #a1a1aa; font-size: 13.5px; margin: 5px 0 0; }
+  label { display: block; font-weight: 600; margin: 18px 0 5px; }
+  input { width: 100%; box-sizing: border-box; background: #131315; color: #f4f4f5; border: 1px solid #ffffff40; border-radius: 8px; padding: 9px 11px; font: inherit; font-size: 16px; }
+  :focus-visible { outline: 2px solid #f4f4f5; outline-offset: 2px; }
+  .line { display: flex; gap: 8px; } .line input { flex: 1; min-width: 0; }
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 16px; }
+  button { border: 0; border-radius: 999px; padding: 10px 18px; background: #ffffff1c; color: #f4f4f5; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+  button.go { background: #f4f4f5; color: #0b0b0c; }
+  button:disabled { opacity: .5; cursor: default; }
+  .said { min-height: 3em; overflow-wrap: anywhere; } .bad { color: #fbbf24; }
+</style>
+</head>
+<body>
+<main>
+<h1>Set up the microphone</h1>
+<p>Connect the microphone (M5Stack Atom VoiceS3R, C126-ECHO) to this computer with a USB data cable. If a second microphone or another ESP32 board is connected, unplug it.</p>
+<p id="browser" class="bad" role="status"></p>
+<h2>1. Install GrooveSignal on the microphone</h2>
+<div id="installer" hidden>
+  <p>Hold the small button on its side, not the big one on top, until a green light turns on. Then let go.</p>
+  <p>Press Install, choose "USB JTAG/serial debug unit" and press Connect. If it's not in the list, see <a href="https://groovesignal.com/problems.html#the-setup-page-cant-find-the-microphone" target="_blank" rel="noreferrer">Problems</a>.</p>
+  <p class="help">This replaces the software it came with. For an update, try without holding the button. The microphone keeps your setup, and stays muted if it was.</p>
+  <div class="acts"><button type="button" class="go" id="install">Install</button></div>
+</div>
+<p id="installed" class="said" role="status"></p>
+<h2>2. Connect it to your Wi-Fi and the receiver</h2>
+<p>What you type goes over the cable to the microphone and nowhere else.</p>
+<form id="form" autocomplete="off">
+  <label for="name">Wi-Fi name</label>
+  <input id="name" required spellcheck="false" autocapitalize="off">
+  <p class="help">Exactly as your phone shows it. It has to be 2.4 GHz.</p>
+  <label for="password">Wi-Fi password</label>
+  <div class="line"><input id="password" type="password" autocomplete="off"><button type="button" id="see">Show</button></div>
+  <p class="help">Leave it empty if your Wi-Fi has no password.</p>
+  <label for="receiver">Receiver's address (optional)</label>
+  <input id="receiver" placeholder="192.168.1.20" inputmode="decimal" spellcheck="false">
+  <p class="help">Only fill this in if the microphone can't find the receiver, or if they're on separate networks.</p>
+  <label for="port">Port</label>
+  <input id="port" required value="8765" inputmode="numeric">
+  <p class="help">Leave this at 8765, unless you changed it on the receiver.</p>
+  <label for="key">Key</label>
+  <input id="key" type="password" required autocomplete="off">
+  <p class="help">Copy it from the receiver's welcome page. It only shows while the microphone isn't connected to the receiver. If you made the key yourself, it's in the receiver's .env, after GROOVESIGNAL_PSK=.</p>
+  <div class="acts"><button class="go">Send to the microphone</button><button type="button" id="check">Check the microphone</button></div>
+  <p class="help">Your browser shows a list. Choose "USB JTAG/serial debug unit".</p>
+</form>
+<p id="said" class="said" role="status"></p>
+<h2>Selling it or giving it away?</h2>
+<p>This removes your Wi-Fi password and your receiver's details from the microphone. Your songs and albums stay on the receiver.</p>
+<p class="help">First hold the small button on its side until the green light turns on, then let go.</p>
+<div class="acts"><button type="button" id="forget">Remove my details</button></div>
+<p id="forgotten" class="said" role="status"></p>
+<p class="help"><span id="ours" hidden>The firmware is free software: <a href="firmware/GPL-3.0.txt">license</a>, <a href="firmware/source.txt">source code</a>. </span><a href="THIRD-PARTY.txt">Third-party licenses</a></p>
+</main>
+<script>
+const $ = id => document.getElementById(id), sleep = ms => new Promise(done => setTimeout(done, ms));
+const espressif = 0x303a;  // who made the chip
+
+// The line of docs/protocol.md. The microphone checks the values and says what is wrong.
+function setupLine(name, password, receiver, port, key) {
+  const hex = text => [...new TextEncoder().encode(text)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+  return ["setup", hex(name), hex(password), receiver.trim(), port.trim(), key.trim().replace(/^GROOVESIGNAL_PSK=/, "")].join(" ");
+}
+
+function say(text, bad) {
+  place.textContent = text;
+  place.classList.toggle("bad", !!bad);
+}
+let place;  // where to say it: under the button that was pressed
+
+// Sends one line and returns what the microphone answers, without "setup "; "" when it says nothing for 3 seconds.
+async function ask(port, line) {
+  await port.open({ baudRate: 115200 });
+  try {
+    const writer = port.writable.getWriter();
+    try { await writer.write(new TextEncoder().encode(`\n${line}\n`)); } finally { writer.releaseLock(); }
+    const reader = port.readable.getReader(), decoder = new TextDecoder();
+    const late = setTimeout(() => reader.cancel().catch(() => {}), 3000);
+    try {
+      for (let text = "";;) {
+        const { value, done } = await reader.read();
+        if (done) return "";
+        text += decoder.decode(value, { stream: true });
+        const answer = text.match(/^setup (.*?)\r?\n/m);
+        if (answer) return answer[1];
+      }
+    } finally {
+      clearTimeout(late);
+      reader.releaseLock();
+    }
+  } finally {
+    await port.close().catch(() => {});
+  }
+}
+
+// Opening the port can restart the microphone, so it gets a few tries.
+async function state(port) {
+  for (let i = 0; i < 3; i++) {
+    try {
+      const answer = await ask(port, "setup?");
+      if (/^none$|^\S+ wifi=/.test(answer)) return answer;  // anything else is another device
+    } catch (error) {
+      if (i == 2) throw new Error("Can't connect to the microphone. Close other tabs and programs that use it, and try again.");
+    }
+    await sleep(700);
+  }
+  throw new Error("The microphone doesn't answer. Do step 1 first, or unplug it, plug it back in and try again.");
+}
+
+// Waits for an answer that begins like this, and returns it. After a restart the microphone counts as newly connected, so
+// look through the ports this page may use. "" when there are several: the answer could come from another one.
+async function afterRestart(begin, seconds) {
+  for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(1000)) {
+    const ports = (await navigator.serial.getPorts()).filter(port => port.getInfo().usbVendorId == espressif);
+    if (ports.length > 1) return "";
+    for (const port of ports) {
+      try {
+        const answer = await ask(port, "setup?");
+        if (answer && answer.startsWith(begin)) return answer;
+      } catch { /* still restarting */ }
+    }
+  }
+}
+
+function explain(answer) {
+  if (answer == "none") return "The microphone isn't set up yet.";
+  const [, wifi, receiver, port, name] = answer.match(/^\S+ wifi=(\S+) receiver=(\S+) port=(\S+) name=(.*)$/) || [];
+  if (!wifi) return answer;
+  return `The microphone is ${wifi == "on" ? "on" : "not on"} the Wi-Fi "${name}". ${receiver == "automatic" ? "It finds the receiver on its own" : `It sends to ${receiver}`}, port ${port}.`;
+}
+
+// Where each file goes, and where its room ends. The microphone keeps the setup and the mute from 0x9000 to 0xdfff, so
+// nothing may go there, and never erase everything.
+const places = {
+  "bootloader.bin": [0x0, 0x8000], "partitions.bin": [0x8000, 0x9000], "boot_app0.bin": [0xe000, 0x10000], "firmware.bin": [0x10000, 0x340000],
+};
+// What somebody else must not get: the setup, and what the chip writes down when it crashes, which can have parts of it.
+const personal = [[0x9000, 0x5000], [0x7f0000, 0x10000]];
+let manifest;  // of scripts/firmware_files.py: the version, and the SHA-256 of each file
+
+async function load(name) {
+  const answer = await fetch(`firmware/${name}`, { cache: "no-cache" });
+  if (!answer.ok) throw new Error(`${name} is missing.`);
+  return answer;
+}
+
+async function firmware() {
+  const files = [];
+  for (const [name, [address, end]] of Object.entries(places)) {
+    const data = new Uint8Array(await (await load(name)).arrayBuffer());
+    const sum = [...new Uint8Array(await crypto.subtle.digest("SHA-256", data))].map(byte => byte.toString(16).padStart(2, "0")).join("");
+    if (sum != manifest.sha256[name] || data.length > end - address) throw new Error();
+    files.push({ data, address });
+  }
+  return files;
+}
+
+const tool = () => import("./esptool.js");
+const again = button => `Hold the button on its side until the green light turns on, let go and press ${button} again.`;
+
+// Does the work with the microphone's loader, which can write and erase.
+async function withLoader(port, esptool, button, work) {
+  const transport = new esptool.Transport(port), loader = new esptool.ESPLoader({ transport, baudrate: 115200 });
+  try {
+    try {
+      await loader.main();
+    } catch (error) {
+      if (error.name == "NetworkError") throw new Error("Can't connect to the microphone. Close other tabs and programs that use it, and try again.");
+      throw new Error(`The microphone isn't ready. ${again(button)}`);
+    }
+    // Without its helper in the chip (IS_STUB) esptool erases more than a file needs, and does not always check it.
+    if (loader.chip.CHIP_NAME != "ESP32-S3" || !loader.IS_STUB) throw new Error("This isn't the right microphone. Nothing was changed.");
+    await work(loader);
+  } finally {
+    await transport.disconnect().catch(() => {});
+  }
+}
+
+async function install(port) {
+  let files, esptool;
+  try {
+    [files, esptool] = await Promise.all([firmware(), tool()]);
+  } catch {
+    throw new Error("The firmware didn't load. Nothing was installed. Reload this page and try again.");
+  }
+  await withLoader(port, esptool, "Install", async loader => {
+    try {
+      // Erases only what a file covers, and compares the MD5 of what is on the chip afterwards.
+      await loader.writeFlash({
+        fileArray: files, flashMode: "keep", flashFreq: "keep", flashSize: "keep", eraseAll: false, compress: true,
+        reportProgress: (file, sent, all) => say(`Installing. Leave it connected... ${file == files.length - 1 ? Math.floor(10 * sent / all) * 10 : 0}%`),
+      });
+    } catch (error) {
+      throw new Error(`${/MD5/.test(error.message) ? "The firmware got damaged on the way" : "The installation stopped halfway"}, so the microphone may not work now. ${again("Install")}`);
+    }
+    say("Restarting the microphone. Leave it connected...");
+    await loader.after("hard_reset").catch(() => {});  // some computers lose the port here
+  });
+  const answer = await afterRestart("", 6);
+  if (!answer) say("Installed and checked. Now press the button on its side once. A new microphone then needs step 2.");
+  else if (answer == "none") say("Installed and checked. Now do step 2.");
+  else say("Installed and checked. It's still set up, so you're done.");
+}
+
+async function forget(port) {
+  // Asked only now: the browser shows its list of ports only right after a click.
+  if (!confirm("Remove your Wi-Fi password and your receiver's details from this microphone?")) return say("Nothing was removed.");
+  const esptool = await tool().catch(() => { throw new Error("This page didn't load completely. Nothing was removed. Reload it and try again."); });
+  await withLoader(port, esptool, "Remove my details", async loader => {
+    say("Removing. Leave it connected...");
+    try {
+      // Like install(): erased, written and compared, here with nothing.
+      const fileArray = personal.map(([address, size]) => ({ address, data: new Uint8Array(size).fill(0xff) }));
+      await loader.writeFlash({ fileArray, flashMode: "keep", flashFreq: "keep", flashSize: "keep", eraseAll: false, compress: true });
+    } catch {
+      throw new Error(`Your details may still be on it. ${again("Remove my details")}`);
+    }
+    await loader.after("hard_reset").catch(() => {});
+  });
+  say("Done. Your details are gone from the microphone.");
+}
+
+async function withPort(where, work) {
+  const buttons = document.querySelectorAll("button");
+  let port;
+  place = $(where);
+  try {
+    port = await navigator.serial.requestPort({ filters: [{ usbVendorId: espressif }] });
+  } catch (error) {
+    // NotFoundError: none was chosen, or the list was empty
+    say(error.name == "NotFoundError" ? "No microphone chosen. Not in the list? Try another cable, or hold the button on its side again." : error.message, true);
+    return;
+  }
+  buttons.forEach(button => button.disabled = true);
+  say("Talking to the microphone...");
+  try { await work(port); } catch (error) { say(error.message, true); }
+  buttons.forEach(button => button.disabled = false);
+}
+
+$("form").onsubmit = event => {
+  event.preventDefault();
+  withPort("said", async port => {
+    await state(port);  // the password only goes to a microphone that knows what to do
+    const answer = await ask(port, setupLine(...["name", "password", "receiver", "port", "key"].map(id => $(id).value)));
+    if (answer != "ok") throw new Error(`That didn't work: ${answer.replace("error: ", "") || "no answer"}.`);
+    say("Saved. The microphone is restarting and joining your Wi-Fi...");
+    const answered = await afterRestart("stored wifi=on", 30);
+    if (answered == "") say("Sent, but this page can't tell if it worked, because more than one microphone or board is connected. Unplug the others and press Check the microphone.", true);
+    else if (answered) say("Done. The microphone is on your Wi-Fi. Plug it in near your speakers and go back to the welcome page.");
+    else say("It's not on your Wi-Fi yet. Check the name and password, or wait a minute and press Check the microphone.", true);
+  });
+};
+$("check").onclick = () => withPort("said", async port => say(explain(await state(port))));
+$("see").onclick = () => {
+  const hidden = $("password").type == "password";
+  $("password").type = hidden ? "text" : "password";
+  $("see").textContent = hidden ? "Hide" : "Show";
+};
+$("install").onclick = () => withPort("installed", install);
+$("forget").onclick = () => withPort("forgotten", forget);
+
+load("manifest.json").then(answer => answer.json()).then(read => {
+  manifest = read;
+  $("install").textContent = `Install version ${manifest.version}`;
+  $("installer").hidden = $("ours").hidden = false;
+}).catch(() => $("installed").textContent = "There's nothing to install here. Reload the page, or skip to step 2 if your microphone already has GrooveSignal.");
+
+// Chrome on Android has navigator.serial too, but not for USB.
+if (!navigator.serial || /Android/.test(navigator.userAgent)) {
+  place = $("browser");
+  say(isSecureContext ? "This page needs Chrome or Edge on a computer." : "This page needs https at the start of its address. Use https://groovesignal.com/setup/.", true);
+  document.querySelectorAll("button").forEach(button => button.disabled = true);
+}
+</script>
+</body>
+</html>
