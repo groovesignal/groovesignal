@@ -117,7 +117,7 @@
   <p class="result bad" id="broken" hidden>Can't use the history file <span id="file" style="overflow-wrap:anywhere"></span>. Your old file is still there, but new plays and changes are lost at the next restart. Check for a full disk, a damaged file or missing permissions, then restart the receiver.</p>
   <section id="newer" hidden>
     <h2>GrooveSignal update available: version <span id="newest"></span></h2>
-    <p class="help"><a href="https://github.com/groovesignal/groovesignal/releases" target="_blank" rel="noopener">What's new</a> &middot; <a href="https://groovesignal.com/updates.html" target="_blank" rel="noopener">How to update</a></p>
+    <p class="help"><a href="https://github.com/groovesignal/groovesignal/releases" target="_blank" rel="noopener">What's new</a> &middot; <a href="https://groovesignal.app/updates.html" target="_blank" rel="noopener">How to update</a></p>
   </section>
 
   <section>
@@ -425,7 +425,7 @@ function update() {
     : state === "trial" ? ["Updating\u2026", "Checking that the new version works."]
     : updating && m.online && !m.update && state === "ready" ? [`Microphone updated to version ${m.firmware}`, news()]
     : !m.update ? []
-    : state === "fixed" ? [available, ["This one needs a USB cable. Connect the microphone to a computer and open the ", el("a", { href: "https://groovesignal.com/setup/" }, "setup page"), ". ", news()]]
+    : state === "fixed" ? [available, ["This one needs a USB cable. Connect the microphone to a computer and open the ", el("a", { href: "https://groovesignal.app/setup/" }, "setup page"), ". ", news()]]
     : state === "returned" ? ["The update didn't work", "The microphone went back to the version it had. You can try again.", "Try again"]
     : state === "failed" ? ["The update didn't get through", "Nothing has changed. Try again.", "Try again"]
     : state === "refused" ? ["The microphone refused the update", "Nothing has changed. Update the receiver, then try again.", "Try again"]
@@ -538,7 +538,7 @@ function show() {
   $("key-new").textContent = data.api_key ? "Make a new key" : "Make a key";
   $("key-acts").hidden = data.api_key === "fixed"; $("key-lock").hidden = data.api_key !== "fixed";
   $("change").hidden = $("change-go").hidden = data.password_fixed; $("pw-lock").hidden = !data.password_fixed;
-  const p = data.problems, rows = [["GrooveSignal version", `${data.revision || "in development"} `, el("a", { href: "https://groovesignal.com/updates.html", target: "_blank", rel: "noopener" }, "How to update")], ["Running for", lasted(data.uptime)]];
+  const p = data.problems, rows = [["GrooveSignal version", `${data.revision || "in development"} `, el("a", { href: "https://groovesignal.app/updates.html", target: "_blank", rel: "noopener" }, "How to update")], ["Running for", lasted(data.uptime)]];
   if (data.microphone.firmware) rows.splice(1, 0, ["Microphone version", data.microphone.firmware]);
   if (data.memory_mb) rows.push(["Memory", `${Math.round(data.memory_mb)} MB`]);
   rows.push(["Last 24 hours", count(data.plays_today || 0, "song", "songs")],
@@ -674,7 +674,7 @@ if (window.isSecureContext && "serviceWorker" in navigator && "PushManager" in w
   navigator.serviceWorker.register("/sw.js").then(() => navigator.serviceWorker.ready).then(async r => { await own_name(); await own_address(await r.pushManager.getSubscription()); worker = r; show(); }).catch(() => {});
 function alerts() {
   const able = worker && data.push_key, on = able && data.phones.some(p => p.id === hash);
-  $("push-how").replaceChildren(...!window.isSecureContext ? [elsewhere() ? elsewhere(" at its HTTPS address") + " " : "For alerts, open GrooveSignal at its HTTPS address. ", el("a", { href: "https://groovesignal.com/https.html", target: "_blank", rel: "noreferrer" }, "How to get one")]
+  $("push-how").replaceChildren(...!window.isSecureContext ? [elsewhere() ? elsewhere(" at its HTTPS address") + " " : "For alerts, open GrooveSignal at its HTTPS address. ", el("a", { href: "https://groovesignal.app/https.html", target: "_blank", rel: "noreferrer" }, "How to get one")]
     : !("PushManager" in window) ? [apple ? "On an iPhone or iPad, add GrooveSignal to your Home Screen first: press Share, then Add to Home Screen. Open it from there and come back to this setting." : elsewhere() || "This browser can't show alerts."]
     : able ? [elsewhere() ? elsewhere() + (on ? "" : " This computer can get them too.") : "Shows up even when the page is closed. No other app needed."] : data.push_key ? [elsewhere() || "This browser can't show alerts."] : ["This receiver can't send alerts."]);
   $("push-acts").hidden = !able || on; $("push-on").textContent = `Alert ${THIS}`;

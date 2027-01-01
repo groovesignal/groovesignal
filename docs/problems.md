@@ -37,7 +37,7 @@ If you have a new router or changed your Wi-Fi password, give the microphone [th
 
 1. Check that the microphone has power.
 2. Unplug it, plug it back in and wait a few minutes.
-3. Connect it to a computer, open the [setup page](https://groovesignal.com/setup/) and press **Check the microphone**.
+3. Connect it to a computer, open the [setup page](https://groovesignal.app/setup/) and press **Check the microphone**.
    - **If it's not on the Wi-Fi,** [enter the name, password and key again](updates.md#new-wi-fi-or-a-new-address). It has to be your 2.4 GHz Wi-Fi.
    - **If it's on the Wi-Fi,** the key may be wrong. Copy it from the welcome page (your address with `/welcome` after it) and enter everything again. If you made your own key, it's in `.env`.
 4. If the microphone is on a separate network, it needs [the receiver's address](server.md#microphone-on-its-own-network).

@@ -4,7 +4,7 @@ You start with an empty memory card. The Pi can stay on all the time and doesn't
 
 **Have these ready:**
 
-- The microphone, an M5Stack Atom VoiceS3R (C126-ECHO). [Where to buy it](https://groovesignal.com/#need)
+- The microphone, an M5Stack Atom VoiceS3R (C126-ECHO). [Where to buy it](https://groovesignal.app/#need)
 - A USB-C cable that carries data. Many can only charge
 - A USB charger
 - The name and password of your home Wi-Fi. The microphone needs 2.4 GHz, which most home routers have. A guest network won't work

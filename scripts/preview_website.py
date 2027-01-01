@@ -42,13 +42,13 @@ def build(folder):
     shutil.copytree(ROOT / "docs/setup", folder / "setup", dirs_exist_ok=True)
     for path in folder.glob("*.html"):
         text = re.sub(re.escape(f'"{website.PROJECT}') + r'(?:/blob/main/(docs/[a-z-]+)\.md)?([#"])', lambda m: f'"/github/{m[1] + ".html" if m[1] else ""}{m[2]}', path.read_text())
-        path.write_text(forms.sub("/github/", text).replace('"https://groovesignal.com/', '"/').replace("</body>", RELOAD + "</body>"))
+        path.write_text(forms.sub("/github/", text).replace('"https://groovesignal.app/', '"/').replace("</body>", RELOAD + "</body>"))
     github = folder / "github"
     shutil.copytree(ROOT / "docs/images", github / "docs/images", dirs_exist_ok=True, ignore=shutil.ignore_patterns("*.html"))
     for name, shown in (("LICENSE", "LICENSE.txt"), ("scripts/songrec/LICENSE", "scripts/songrec/LICENSE.txt"), ("deploy/groovesignal.service", "deploy/groovesignal.service")):
         (github / shown).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / name, github / shown)
-    website.address = lambda link: forms.sub("/github/", re.sub(r"\.md(?=#|$)", ".html", re.sub(r"LICENSE$", "LICENSE.txt", link)).replace("https://groovesignal.com/", "/"))
+    website.address = lambda link: forms.sub("/github/", re.sub(r"\.md(?=#|$)", ".html", re.sub(r"LICENSE$", "LICENSE.txt", link)).replace("https://groovesignal.app/", "/"))
     for path in [ROOT / "README.md", *(ROOT / "docs").glob("*.md")]:
         page = github / ("index.html" if path.name == "README.md" else f"docs/{path.stem}.html")
         page.write_text(GITHUB.format(title=path.name, body=website.blocks(path.read_text().split("\n"))).replace("</body>", RELOAD + "</body>"))

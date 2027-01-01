@@ -121,7 +121,7 @@ This also works while muted, but not across networks. A microphone on another ne
 
 ## Setup over USB
 
-The [setup page](https://groovesignal.com/setup/) and `scripts.configure --usb` send one line over the USB serial port, at 115200 baud:
+The [setup page](https://groovesignal.app/setup/) and `scripts.configure --usb` send one line over the USB serial port, at 115200 baud:
 
 ```
 setup <Wi-Fi name in hex> <Wi-Fi password in hex> <address> <port> <key>

@@ -27,7 +27,7 @@ The last line deletes old versions of GrooveSignal. It doesn't touch your data o
 
 Open **Settings** and look under **Microphone**. If it says **Microphone update available**, press **Update microphone** and leave it plugged in. The update takes around two minutes, and the microphone can't hear music in that time. If the new version doesn't work, the microphone goes back to the old one.
 
-You can also update the microphone over USB. Open the [setup page](https://groovesignal.com/setup/) in Chrome or Edge and press Install. If the microphone isn't in the list, hold the side button until the green light comes on, and try again. It remembers your Wi-Fi, and stays muted if it was.
+You can also update the microphone over USB. Open the [setup page](https://groovesignal.app/setup/) in Chrome or Edge and press Install. If the microphone isn't in the list, hold the side button until the green light comes on, and try again. It remembers your Wi-Fi, and stays muted if it was.
 
 ## Forgot the password?
 
@@ -45,7 +45,7 @@ docker exec -it groovesignal python -m backend.control password
 
 1. Unplug the microphone and wait a minute. The key you need only shows while it isn't connected.
 2. Open your address with `/welcome` after it, such as `http://localhost:8080/welcome`. Sign in and copy the key.
-3. Connect the microphone to a computer over USB and open the [setup page](https://groovesignal.com/setup/) in Chrome or Edge.
+3. Connect the microphone to a computer over USB and open the [setup page](https://groovesignal.app/setup/) in Chrome or Edge.
 4. Skip Install. Fill in the new Wi-Fi and the key. If you use a port other than 8765, or the microphone needs the receiver's address, fill those in again too. Press **Send to the microphone**.
 
 ## Back up and restore

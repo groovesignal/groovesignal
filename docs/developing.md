@@ -158,7 +158,7 @@ sudo docker compose start
 
 ## Build the firmware
 
-The [setup page](https://groovesignal.com/setup/) installs the finished firmware. To build it yourself:
+The [setup page](https://groovesignal.app/setup/) installs the finished firmware. To build it yourself:
 
 ```sh
 python3 -m venv .venv   # 3.13 is what the releases use

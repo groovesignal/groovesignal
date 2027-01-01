@@ -34,7 +34,7 @@
 <h2>1. Install GrooveSignal on the microphone</h2>
 <div id="installer" hidden>
   <p>Hold the small button on its side, not the big one on top, until a green light turns on. Then let go.</p>
-  <p>Press Install, choose "USB JTAG/serial debug unit" and press Connect. If it's not in the list, see <a href="https://groovesignal.com/problems.html#the-setup-page-cant-find-the-microphone" target="_blank" rel="noreferrer">Problems</a>.</p>
+  <p>Press Install, choose "USB JTAG/serial debug unit" and press Connect. If it's not in the list, see <a href="https://groovesignal.app/problems.html#the-setup-page-cant-find-the-microphone" target="_blank" rel="noreferrer">Problems</a>.</p>
   <p class="help">This replaces the software it came with. For an update, try without holding the button. The microphone keeps your setup, and stays muted if it was.</p>
   <div class="acts"><button type="button" class="go" id="install">Install</button></div>
 </div>
@@ -284,7 +284,7 @@ load("manifest.json").then(answer => answer.json()).then(read => {
 // Chrome on Android has navigator.serial too, but not for USB.
 if (!navigator.serial || /Android/.test(navigator.userAgent)) {
   place = $("browser");
-  say(isSecureContext ? "This page needs Chrome or Edge on a computer." : "This page needs https at the start of its address. Use https://groovesignal.com/setup/.", true);
+  say(isSecureContext ? "This page needs Chrome or Edge on a computer." : "This page needs https at the start of its address. Use https://groovesignal.app/setup/.", true);
   document.querySelectorAll("button").forEach(button => button.disabled = true);
 }
 </script>

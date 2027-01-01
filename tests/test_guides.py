@@ -75,7 +75,7 @@ class Guides(unittest.TestCase):
 
     def test_the_apps_links_to_the_website_lead_somewhere(self):
         links = {link for path in (DOCS.parent / "backend/static").glob("*.*") if path.suffix in (".html", ".js")
-                 for link in re.findall(r"https://groovesignal\.com/([a-z-]+)\.html(?:#([\w-]+))?", path.read_text())}
+                 for link in re.findall(r"https://groovesignal\.app/([a-z-]+)\.html(?:#([\w-]+))?", path.read_text())}
         self.assertIn(("phone", ""), links)
         for name, place in links:
             self.assertIn(name, website.PAGES)

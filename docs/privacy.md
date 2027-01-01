@@ -90,7 +90,7 @@ You stay signed in for 90 days. If you lose a phone or computer that was signed 
 
 The microphone stores your Wi-Fi password. Nobody can read it over the network, but someone who has the microphone could, with a computer and a USB cable.
 
-- **Before you sell it or give it away,** connect it to a computer and open the [setup page](https://groovesignal.com/setup/). Hold the side button until the green light comes on, then press **Remove my details**, at the bottom. Your songs and albums stay on the receiver.
+- **Before you sell it or give it away,** connect it to a computer and open the [setup page](https://groovesignal.app/setup/). Hold the side button until the green light comes on, then press **Remove my details**, at the bottom. Your songs and albums stay on the receiver.
 - **If it's lost or stolen,** change your Wi-Fi password.
 - **If your router has a separate network for smart home devices,** you can put the microphone on that. It has to be able to [reach the receiver](server.md#microphone-on-its-own-network).
 

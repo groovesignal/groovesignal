@@ -104,4 +104,4 @@ You can only connect ListenBrainz and Last.fm on the page. Settings for experime
 
 ## Only a Tuneshine, no web pages
 
-In `.env`, leave out `GROOVESIGNAL_WEB`, and set `GROOVESIGNAL_TUNESHINE` and a key of your own in `GROOVESIGNAL_PSK`. There's no welcome page then, so open the [setup page](https://groovesignal.com/setup/) yourself and enter the same key there.
+In `.env`, leave out `GROOVESIGNAL_WEB`, and set `GROOVESIGNAL_TUNESHINE` and a key of your own in `GROOVESIGNAL_PSK`. There's no welcome page then, so open the [setup page](https://groovesignal.app/setup/) yourself and enter the same key there.
