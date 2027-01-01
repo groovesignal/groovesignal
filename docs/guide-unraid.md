@@ -62,12 +62,12 @@ Keep this page open for the next step. To get back to it, add `/welcome` to the 
 The big **top button** turns listening on and off. You only need the small **side button** for this step.
 
 1. Connect the microphone with the USB-C cable to the computer you're using now, not to the server. If a Mac asks whether to allow the accessory, allow it.
-2. On the welcome page, press **Open the setup page**. It opens in a new tab.
+2. On the welcome page, press **Open the setup page**. It opens groovesignal.app in a new tab.
 
    <img width="520" src="images/welcome-microphone.webp" alt="The welcome page at step 2, Set up the microphone, with the button that opens the setup page, and the key with a Copy button">
 
 3. Hold the **side button** until a green light comes on, then let go.
-4. On the setup page, press the **Install** button. A list opens. Choose **USB JTAG/serial debug unit** and press **Connect**. If the list is empty, try another cable and hold the side button again.
+4. On the setup page, press the **Install** button. A list opens. Choose **USB JTAG/serial debug unit** (that's the microphone) and press **Connect**. If the list is empty, try another cable and hold the side button again.
 
    <img width="520" src="images/setup-install.webp" alt="The setup page, step 1: Install GrooveSignal on the microphone, with the Install button">
 

@@ -41,7 +41,7 @@ These get something only if you turn them on:
 
 As with any website, they also see your home's internet address. Nothing goes to the people who make GrooveSignal.
 
-When you set up the microphone, your Wi-Fi password goes to it over the USB cable, not to a website.
+When you set up the microphone, your Wi-Fi password goes to it over the USB cable, not to us.
 
 ## Can I trust the microphone?
 
