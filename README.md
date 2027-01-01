@@ -2,6 +2,8 @@
 
 **Put on a record, and its cover shows up on your TV, tablet or phone, along with the song. GrooveSignal can also tell you when to flip it.**
 
+**Website:** [groovesignal.app](https://groovesignal.app/)
+
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/page-watch.webp">
   <img src="docs/images/app.webp" alt="Five pictures of the app, one after another: the cover and the song on a TV, when to flip the record on a phone, a CD and a tape, the timeline of what you played, and your saved albums">

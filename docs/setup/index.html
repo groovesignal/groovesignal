@@ -284,7 +284,7 @@ load("manifest.json").then(answer => answer.json()).then(read => {
 // Chrome on Android has navigator.serial too, but not for USB.
 if (!navigator.serial || /Android/.test(navigator.userAgent)) {
   place = $("browser");
-  say(isSecureContext ? "This page needs Chrome or Edge on a computer." : "This page needs https at the start of its address. Use https://groovesignal.app/setup/.", true);
+  say(isSecureContext ? "Open groovesignal.app/setup in Chrome or Edge on a computer." : "This page needs https at the start of its address. Use https://groovesignal.app/setup/.", true);
   document.querySelectorAll("button").forEach(button => button.disabled = true);
 }
 </script>
