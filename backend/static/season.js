@@ -1,11 +1,11 @@
 // Seasonal effects on the timeline and the now-playing page (a setting): light snow from December 20 to
-// January 1, by the clock of the device that shows the page. It falls behind the page, now and then a big flake out of focus
+// January 1, or to the end of February (another setting), by the clock of the device that shows the page. It falls behind the page, now and then a big flake out of focus
 // drifts by in front, and it settles on the covers and cards. Not for those who asked their device for less motion.
-// season(on, host, since): host selects what snow settles on, since(element) says since when (ms), or 0 for no snow on it.
+// season(on, host, since): on is "winter" when it goes on after January 1, host selects what snow settles on, since(element) says since when (ms), or 0 for no snow on it.
 const season = (() => {
   const PILE = 300;  // seconds until all the snow is there
   const main = document.querySelector("main"), still = matchMedia("(prefers-reduced-motion: reduce)");
-  const R = (a, b) => a + Math.random() * (b - a), snowing = d => d.getMonth() === 11 ? d.getDate() >= 20 : !d.getMonth() && d.getDate() === 1;
+  const R = (a, b) => a + Math.random() * (b - a), snowing = d => d.getMonth() === 11 ? d.getDate() >= 20 : on === "winter" ? d.getMonth() < 2 : !d.getMonth() && d.getDate() === 1;
   let on = false, host = "", since, running = 0, dark = false, back, front, watcher, flakes = [], W = 0, H = 0, last = 0;
   const canvas = z => { const c = document.createElement("canvas"); c.style.cssText = `position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:${z}`; return c; };
   const soft = blur => {  // a round flake, drawn once

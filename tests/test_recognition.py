@@ -11,7 +11,8 @@ from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from backend import recognition
+from backend import recognition, sides
+from backend.hub import Hub
 from backend.protocol import ANSWER, LEVEL_UNIT, LEVELS, LISTENING, QUESTION, SAMPLES, WINDOW_FRAMES, tls_context
 from backend.receiver import Receiver
 from backend.recognition import Clip, Match, ProviderError, Recognizer, Scheduler, SongRecProvider
@@ -121,6 +122,27 @@ class Plays(unittest.IsolatedAsyncioTestCase):
         if r.task:
             await r.task
         return self.events[-1]["outcome"]
+
+    async def test_a_side_that_fades_in_after_a_break(self):
+        """The next side's fade-in is named as the end of the song before (Sinatra at the Sands): after hours, or minutes, or a restart."""
+        lengths = {"A": 264, "B": 166}
+        for rest, restart in ((36000, False), (36000, True), (400, False), (1500, False), (1500, True), (120, False), (45, False)):
+            with self.subTest(rest=rest, restart=restart):
+                self.make(match("A", 3), match("A", 8), match("A", 253), match("A", 258), match("A", 263), match("B", 9), match("B", 14))
+                hub = Hub(clock=lambda: self.now)
+                start = lambda: Recognizer(self.provider, lambda **e: (self.events.append(e), hub.record(e)), clock=lambda: self.now, lengths=lambda m: lengths[m.track_id])
+                r = start()
+                for step in (0, 5, 245, rest, 5, 5, 5):
+                    self.now += step
+                    if step == rest and restart:
+                        r, hub = start(), Hub(clock=lambda: self.now, history=hub.history)
+                    r.offer(LOUD, lambda: True)
+                    await r.task
+                plays = sides.once(hub.history.plays(10)[::-1])
+                self.assertEqual([(p["track_id"], p["length"]) for p in plays], [("A", 264), ("B", 166)])
+                pause = plays[1]["began"] - plays[0]["began"] - 264
+                self.assertAlmostEqual(pause, rest + 5 + 5 - 9 + 253 - 264, delta=1)
+        self.assertEqual(len(hub.history.plays(10)), 2)
 
     async def test_quiet_window_is_not_sent(self):
         r = self.make()

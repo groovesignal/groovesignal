@@ -26,7 +26,7 @@ That's what happens while music plays. Here are the details:
 | Who | Gets |
 |---|---|
 | Shazam | Fingerprints with their time and length, random IDs, and a made-up location, time zone and phone model |
-| MusicBrainz, to find the album | Song titles, artists and recording codes |
+| MusicBrainz, to find the album | Song and album titles, artists and recording codes |
 | Cover Art Archive, Apple and others that host covers | A request for the picture, sometimes from your browser or Tuneshine |
 | GitHub, when you open Settings | Your browser asks for the newest version. GitHub also sees the address you open GrooveSignal at |
 
@@ -35,6 +35,7 @@ These get something only if you turn them on:
 | Who | Gets |
 |---|---|
 | ListenBrainz and Last.fm | The songs you play |
+| Discogs | What you search for there, and which records you picked from it |
 | The maker of your browser, for alerts | That there is an alert. The message is empty |
 | ntfy, for alerts | That a record is still spinning, not what you played |
 | DuckDNS and Let's Encrypt, for HTTPS | The name you chose. DuckDNS also gets your computer's address on your home network, such as `192.168.1.20` |
@@ -73,9 +74,10 @@ Don't open GrooveSignal's ports to the internet. To see it from outside, use a V
 
 ## What's saved, and how do I delete it?
 
-The receiver, the program on your computer, keeps the songs you played and when, your albums, covers and settings, and the microphone's key. If you use them, it also keeps your ListenBrainz and Last.fm logins, and the names and addresses of the phones that get alerts. It never keeps sound or fingerprints. Docker keeps a log of songs, and of devices that changed something, until the next update.
+The receiver, the program on your computer, keeps the songs you played and when, your albums, covers (also your own pictures) and settings, and the microphone's key. If you use them, it also keeps your ListenBrainz, Last.fm and Discogs logins, and the names and addresses of the phones that get alerts. It never keeps sound or fingerprints. Docker keeps a log of songs, and of devices that changed something, until the next update.
 
 - **One song or album:** removing it from the Timeline only hides it. It stays in the file on your computer.
+- **Daily copies:** GrooveSignal keeps the last 7 daily copies of that file. If you restore a backup, it also keeps what was there before, for 30 days. What you delete or disconnect stays in those copies until they're gone.
 - **Everything:** [remove GrooveSignal and its data](updates.md#remove-it), or follow the steps for [Unraid](guide-unraid.md#good-to-know). ListenBrainz and Last.fm keep what they already have.
 
 The log you can download in Settings goes nowhere unless you share it. It has no passwords, keys, Wi-Fi details or addresses, and you can leave out the songs.

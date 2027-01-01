@@ -102,8 +102,18 @@ The welcome page now shows the address for your other devices, such as `http://1
 - **Give the server a fixed address** in your router, if you can. Otherwise it may change one day, and your bookmarks stop working.
 - **Don't open GrooveSignal to the internet** in your router. It's only made for your home network.
 - **To update,** press **Check for Updates** on the Docker tab and apply the update. Your songs, albums and settings stay. After that, Settings tells you if there's [an update for the microphone](updates.md#the-microphone) too.
-- **To back up,** stop GrooveSignal, copy the folder `appdata/groovesignal` and start it again. Keep the copy private, because it has the microphone's key and your history in it. To restore it, stop GrooveSignal, put the folder back and start it again.
-- **To move here from another computer,** [back up GrooveSignal](updates.md#back-up-and-restore) there and stop it. Stop it on Unraid too. Copy the backup into `appdata/groovesignal`, name it `history.db`, and delete `history.db-wal` and `history.db-shm` if they're there. Then run `chown 99:100 /mnt/user/appdata/groovesignal/history.db` in Unraid's terminal and start GrooveSignal. Unplug the microphone and plug it back in, and it finds the server after around 5 minutes.
+- **To back up,** open Settings in GrooveSignal and press **Download** under **Backup**. You [restore it](updates.md#back-up-and-restore) in the same place. Keep the file private, because it has the microphone's key and your history in it.
+- **If Settings doesn't open,** stop the container and open Unraid's terminal. Go to the folder with `cd /mnt/user/appdata/groovesignal` and look at the daily copies with `ls backups`. Pick the newest one that has only a date as its name. Then type these lines with that date, and start the container again. What was there stays in the folder `before`. If you do this again, use another name for that folder.
+
+  ```sh
+  mkdir before
+  mv history.db* before
+  rm -f backups/waiting.db
+  cp backups/2027-01-15.db history.db
+  chown 99:100 history.db
+  ```
+
+- **To move here from another computer,** [download a backup](updates.md#back-up-and-restore) there and stop GrooveSignal. Then restore the backup in Settings on Unraid. Unplug the microphone and plug it back in, and it finds the server after around 5 minutes.
 - **To remove it,** remove the container on the Docker tab. Your songs and albums stay in `appdata/groovesignal` until you delete that folder.
 - **Forgot the password?** [This command](updates.md#forgot-the-password) works in Unraid's terminal. The other commands on that page don't fit Unraid.
 - **Optional:** [set up HTTPS](https.md), for phone alerts without an extra app.

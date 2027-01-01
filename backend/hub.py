@@ -10,6 +10,7 @@ from statistics import median
 
 from .albums import shares_artist
 from .history import History
+from .timeline import ending
 
 LOOKUP_OUTCOMES = {"candidate", "new", "same", "no_match", "discarded", "error"}
 NEAR_END = 75  # seconds before its end a song may have been heard last and still count as played to the end (a check every 30)
@@ -76,7 +77,7 @@ class Hub:
         self.probably = lambda: None  # what plays most likely while no song is recognized (Api)
         self.spinning = lambda: None  # after how many minutes it was said that the record still turns, while it does (spinning.Spinning)
         self.music = None  # [when this stretch of music began, when a song was last heard]
-        self.seasonal = lambda: False  # whether the pages may show seasonal effects (Api)
+        self.seasonal = lambda: False  # whether the pages may show seasonal effects, and how long (Api)
         self.lockscreen = lambda: True  # and the song on a phone's lock screen
         self.copies = lambda song: None  # the copies someone has of the album that plays (Api)
         self.disc = lambda song: None  # the disc the now-playing page shows with a song's cover, or None for none (Api)
@@ -235,7 +236,8 @@ class Hub:
                     album=source["album"] if source and source.get("album") else fields.get("album"),
                     offset=fields.get("offset"), started=keep["started"] if keep else iso(t), heard=t)
         if keep and keep is self.confirmed and outcome == "new":  # played again: it has a start of its own
-            song["started"] = iso(t - max(0, song["offset"] or 0))
+            began = t - max(0, song["offset"] or 0)
+            song["started"] = iso(t if ending(began, t, keep.get("length")) else began)  # else nobody heard it start (timeline.false_start)
         if hold:
             song["held"] = fields.get("album")  # Shazam's album, shown if the display never reports
         elif keep and "held" in keep:
@@ -327,7 +329,7 @@ class Hub:
         return out
 
     def flip(self, song, playing, guess):
-        """{left: seconds until the record's side is over, then, last_song, length: see sides.py}, or None. Once it is over, left is
+        """{left: seconds until the record's side is over, about, then, last_song, length: see sides.py}, or None. Once it is over, left is
         negative for as long as the reminder shows."""
         side = self.side()
         if not side or song["heard"] > side["ends"] + NEAR_END:  # it plays longer than MusicBrainz says
@@ -337,12 +339,12 @@ class Hub:
             shows = playing or guess
         else:
             # Only when the side was heard until near its end: someone stopped halfway, and was told to flip when it would have been over.
-            shows = side["then"] in ("flip", "change") and left > -FLIP_SHOWN and (song is self.confirmed or not playing) \
+            shows = side["then"] in ("flip", "change") and "about" not in side and left > -FLIP_SHOWN and (song is self.confirmed or not playing) \
                 and self.confirmed and self.confirmed["heard"] >= side["ends"] - NEAR_END
-        return {"left": left} | {k: side[k] for k in ("then", "last_song", "length")} if shows else None
+        return {"left": left} | {k: side[k] for k in ("about", "then", "last_song", "length") if k in side} if shows else None
 
     def plays(self, limit, before=None):
-        return [{k: v for k, v in play.items() if k != "began"} | {"time": play["started"]} for play in self.history.plays(limit, before)]
+        return [{k: v for k, v in play.items() if k not in ("began", "length")} | {"time": play["started"]} for play in self.history.plays(limit, before)]
 
     def count(self, t, fields):
         minute = int(t // 60)
@@ -392,7 +394,7 @@ class Hub:
     def publish(self, event, level=False):
         if event.get("event") == "now":
             self.told, flip = event["playing"], event.get("flip")
-            self.side_over = self.clock() + flip["left"] if flip and flip["then"] in ("flip", "change") else None
+            self.side_over = self.clock() + flip["left"] if flip and flip["then"] in ("flip", "change") and "about" not in flip else None
         for sub in list(self.subscribers):
             queue, wants_level = sub
             if level and not wants_level:

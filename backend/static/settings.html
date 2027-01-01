@@ -37,14 +37,15 @@
   #events { list-style: none; margin: 12px 0 0; padding: 0; font-size: 14px; } #events:empty { display: none; }
   #events li { display: flex; gap: 14px; padding: 5px 0; } #events time { color: #a1a1aa; flex: 0 0 68px; font-variant-numeric: tabular-nums; }
   #events span { min-width: 0; overflow-wrap: anywhere; }
-  #tail-box { position: relative; } :is(#tail-box, #ntfy) summary { cursor: pointer; font-weight: 600; }
+  #tail-box { position: relative; } :is(#tail-box, #ntfy, #bk-copies) summary { cursor: pointer; font-weight: 600; }
   #tail { height: 360px; max-height: 60vh; overflow-y: auto; overscroll-behavior: contain; margin-top: 12px; padding: 10px 12px; box-sizing: border-box; border-radius: 10px;
           background: #0b0b0c; box-shadow: inset 0 0 0 1px #ffffff1f; font: 12.5px/1.55 ui-monospace, Menlo, Consolas, monospace; color: #d4d4d8; overflow-wrap: anywhere; }
   #tail div { padding-left: 1.5em; text-indent: -1.5em; } #tail time { color: #8b8b94; } #tail .bad { color: #fbbf24; } #tail .again { color: #86efac; }
   #tail-down { position: absolute; right: 22px; bottom: 12px; background: #3f3f46; box-shadow: 0 2px 10px #000a; } #tail-down:hover { background: #52525b; }
-  #push-list { list-style: none; margin: 14px 0 0; padding: 0; } #push-list:empty { display: none; }
-  #push-list li { display: flex; align-items: center; gap: 9px; padding: 9px 0; border-top: 1px solid #ffffff14; } #push-list li:last-child { padding-bottom: 0; }
-  #push-list div { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 500; } #push-list small { display: block; color: #a1a1aa; font-size: 13px; font-weight: 400; }
+  #bk-copies { margin-top: 14px; } #bk-ask { margin-top: 14px; padding: 14px; border-radius: 10px; box-shadow: inset 0 0 0 1px #ffffff40; outline: none; }
+  .rows { list-style: none; margin: 14px 0 0; padding: 0; } .rows:empty { display: none; }
+  .rows li { display: flex; align-items: center; gap: 9px; padding: 9px 0; border-top: 1px solid #ffffff14; } .rows li:last-child { padding-bottom: 0; }
+  .rows div { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 500; } .rows small { display: block; color: #a1a1aa; font-size: 13px; font-weight: 400; }
   .pick { display: flex; align-items: center; gap: 9px; margin-top: 12px; font-weight: 500; } .pick input { accent-color: #f4f4f5; width: 18px; height: 18px; margin: 0; flex: none; }
   .acts { margin-top: 14px; align-items: center; }
   #lf-open { border-radius: 999px; padding: 9px 17px; background: #f4f4f5; color: #0b0b0c; font: 500 14px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; text-decoration: none; }
@@ -209,7 +210,7 @@
         <p class="help" id="push-how"></p>
         <div class="acts" id="push-acts" hidden><button class="go" id="push-on"></button></div>
         <div id="push-result" role="status"></div>
-        <ul id="push-list" aria-label="Devices that get alerts"></ul></div>
+        <ul id="push-list" class="rows" aria-label="Devices that get alerts"></ul></div>
       <details class="block" id="ntfy"><summary>Without HTTPS: use the ntfy app</summary>
         <div class="top" style="margin-top:12px"><div><h3 id="phone-name">Send to ntfy</h3><p class="help">A separate app that shows the alerts. <a href="https://ntfy.sh" target="_blank" rel="noreferrer">ntfy</a> is free and needs no account.</p></div>
           <span class="switch"><input type="checkbox" role="switch" aria-labelledby="phone-name" id="phone"></span></div>
@@ -229,9 +230,12 @@
   </section>
 
   <section>
-    <div class="top"><div><h2 id="season-name">Seasonal effects</h2><p class="help">Light snow from December 20 to January 1.</p>
+    <div class="top"><div><h2 id="season-name">Seasonal effects</h2><p class="help">Light snow from December 20 to <span id="season-end">January 1</span>.</p>
         <p class="lock" data-lock="seasonal" hidden></p></div>
       <span class="switch"><input type="checkbox" role="switch" aria-labelledby="season-name" data-name="seasonal"></span></div>
+    <div class="block top" id="winter"><div><h3 id="winter-name">Snow all winter</h3><p class="help">Keeps it until the end of February.</p>
+        <p class="lock" data-lock="winter" hidden></p></div>
+      <span class="switch"><input type="checkbox" role="switch" aria-labelledby="winter-name" data-name="winter"></span></div>
   </section>
 
   <section>
@@ -251,6 +255,19 @@
         <select id="hold"><option value="30">30 seconds</option><option value="90">90 seconds</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select>
         <p class="lock" data-lock="hold" hidden></p></div>
     </div>
+  </section>
+
+  <section id="discogs">
+    <div class="top"><div><h2>Discogs</h2><p class="help">Finds your exact record, and what's on each side. Many records are only listed there.</p></div>
+      <button id="dc-off">Disconnect</button></div>
+    <div id="dc-on"><p class="state" style="margin-top:14px"><span class="dot" id="dc-dot"></span><span id="dc-gone">Not connected</span><span id="dc-is">Connected as <a id="dc-user" target="_blank" rel="noreferrer"></a></span></p>
+      <p class="help" id="dc-help" style="margin-top:9px"></p></div>
+    <form id="dc-form">
+      <div class="field"><label for="dc-token">Personal access token</label><div class="line"><input id="dc-token" type="password" autocomplete="off"></div>
+        <p class="help">It's free. Sign in to Discogs, open its <a href="https://www.discogs.com/settings/developers" target="_blank" rel="noreferrer">developer settings</a>, press Generate new token and copy it.</p></div>
+      <div class="acts"><button class="go" id="dc-go">Connect</button></div></form>
+    <div id="dc-result" role="status"></div>
+    <p class="help" style="margin-top:10px">This application uses Discogs’ API but is not affiliated with, sponsored or endorsed by Discogs. ‘Discogs’ is a trademark of Zink Media, LLC.</p>
   </section>
 
   <section id="listenbrainz">
@@ -278,6 +295,23 @@
     <div class="block" id="lf-approve"><p>Allow access on Last.fm, then come back and press Finish. Last.fm shows the name you gave your API key.</p>
       <div class="acts line"><a id="lf-open" target="_blank" rel="noreferrer">Open Last.fm</a><button id="lf-done">Finish</button><button id="lf-no">Cancel</button></div></div>
     <div id="lf-result" role="status"></div>
+  </section>
+
+  <section id="backup">
+    <div class="top"><div><h2>Backup</h2><p class="help">Your albums, sides, plays, pictures and settings in one file.</p></div>
+      <button class="go" id="bk-get">Download</button></div>
+    <p class="help" id="bk-last" style="margin-top:9px"></p>
+    <p class="help" style="margin-top:9px">Keep it private. It also has the microphone's key and your logins.</p>
+    <div id="bk-result" role="status"></div>
+    <div class="block"><div class="top"><div><h3>Restore a backup</h3><p class="help">You'll see what's in it first.</p></div>
+        <button id="bk-choose">Choose a file</button><input type="file" id="bk-file" aria-label="Backup file" hidden></div>
+      <details id="bk-copies"><summary>Copies on the receiver</summary>
+        <p class="help" style="margin-top:9px">It makes one a day and keeps the last 7. Ones from before you restored a backup stay for 30 days. If its disk breaks, they're gone too, so download one now and then.</p>
+        <ul id="bk-list" class="rows"></ul></details>
+      <div id="bk-ask" tabindex="-1" hidden><p id="bk-what"></p>
+        <p class="help" style="margin-top:6px">GrooveSignal restarts, which takes up to a minute. Your password stays the same, and so does what you've set here about who may see or change things. What's on the receiver now is kept as a copy.</p>
+        <div class="acts line"><button class="go" id="bk-yes">Restore</button><button id="bk-no">Cancel</button></div></div>
+      <div id="bk-wrong" role="status"></div></div>
   </section>
 
   <section id="store">
@@ -352,7 +386,7 @@
     <h2>Privacy</h2>
     <p class="help">The microphone listens to the room unless it's muted. The sound never leaves it: it only sends fingerprints of the music and how loud it is.</p>
     <p class="help">To mute, press the button on the microphone. If you hold it for 2 seconds, only that button can unmute it.</p>
-    <p class="help">Shazam gets an audio fingerprint, not a recording. MusicBrainz gets song titles, artists and recording codes. Covers come from the internet. Your plays and albums stay on the receiver, but ListenBrainz and Last.fm get the songs you play if you connect them. Anyone on your network can see them unless every page asks for the password.</p>
+    <p class="help">Shazam gets an audio fingerprint, not a recording. MusicBrainz gets song titles, artists and recording codes. Covers come from the internet. Your plays and albums stay on the receiver, but ListenBrainz and Last.fm get the songs you play if you connect them. Discogs gets what you search for there, and which records you picked from it. Anyone on your network can see them unless every page asks for the password.</p>
   </section>
 </main>
 <div id="toast" role="status" hidden></div>
@@ -388,13 +422,15 @@ const TROUBLE = {
   Tuneshine: "The Tuneshine didn't take a cover. If this keeps happening, check its power and address.",
   "Last.fm": "Couldn't send songs to Last.fm.", ListenBrainz: "Couldn't send songs to ListenBrainz.",
   "Phone alert": "Couldn't send an alert to your phone. Press Test under Record left spinning.",
+  Backup: "Couldn't make or restore a backup. The receiver's disk may be full. If not, its file may be damaged: restore one of the copies under Backup.",
   Storage: "Couldn't save a song or cover. Check if the receiver's disk is full.",
   "could not load a cover from the receiver": "The Tuneshine couldn't load a cover from this receiver. Press Test under Tuneshine to see why.",
 };
 let fresh_key = "";  // just made: the receiver keeps only its hash
 const size = mb => mb >= 1000 ? `${+(mb / 1000).toFixed(1)} GB` : `${+mb.toFixed(1)} MB`;
 const HELD = { 30: "30 seconds", 60: "1 minute", 90: "90 seconds" };
-const SCROBBLERS = [["lb", "listenbrainz", "ListenBrainz", "https://listenbrainz.org/user/", ["token"]], ["lf", "lastfm", "Last.fm", "https://www.last.fm/user/", ["key", "secret"]]];
+// Accounts at other services: [what their fields' names begin with, name in the API, name, profile, what connecting needs]
+const ACCOUNTS = [["dc", "discogs", "Discogs", "https://www.discogs.com/user/", ["token"]], ["lb", "listenbrainz", "ListenBrainz", "https://listenbrainz.org/user/", ["token"]], ["lf", "lastfm", "Last.fm", "https://www.last.fm/user/", ["key", "secret"]]];
 let cancelled = false;  // connecting to Last.fm
 let own = false, tuneshine = false;  // opened here, though nothing is saved yet
 const typed = new Set();  // address fields someone is typing in: left as they are
@@ -448,10 +484,11 @@ function lasted(s) {
   const d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60;
   return d ? `${count(d, "day", "days")}, ${count(h, "hour", "hours")}` : h ? `${count(h, "hour", "hours")}, ${m} min` : `${m} min`;
 }
+const account = key => key === "discogs" ? data.discogs : data.scrobblers[key];
 function show() {
   const on = access.signed_in && data !== null;
   $("all").hidden = !on; $("closed").hidden = access.signed_in; $("out").hidden = !access.signed_in; $("in").hidden = access.signed_in;
-  if (!on) { fresh_key = $("key").value = $("lb-token").value = $("lf-key").value = $("lf-secret").value = ""; return; }
+  if (!on) { fresh_key = $("key").value = $("dc-token").value = $("lb-token").value = $("lf-key").value = $("lf-secret").value = ""; return; }
   const v = data.values, locked = data.locked;
   $("unkept").hidden = data.history !== "none";
   $("broken").hidden = data.history !== "broken"; $("file").textContent = data.history_file || "";
@@ -462,6 +499,7 @@ function show() {
     if (variable) e.replaceChildren("Set by ", el("code", {}, variable), " in the .env file. Change it there.");
   });
   $("quiet").hidden = !data.recognition;
+  $("winter").hidden = !v.seasonal; $("season-end").textContent = v.winter ? "the end of February" : "January 1";
   $("quiet-on").checked = v.mute_after > 0; $("quiet-after").hidden = !v.mute_after;
   if (v.mute_after && ![...$("mute-after").options].some(o => +o.value === v.mute_after)) $("mute-after").append(el("option", { value: v.mute_after }, count(v.mute_after, "minute", "minutes")));
   if (v.mute_after) $("mute-after").value = v.mute_after;
@@ -504,20 +542,21 @@ function show() {
     : v.receiver_covers && v.tuneshine_on ? "Open this page at the receiver's network address (not localhost), then turn this off and on." : "";
   if (![...$("hold").options].some(o => +o.value === v.hold)) $("hold").append(el("option", { value: v.hold }, HELD[v.hold] || `${v.hold} seconds`));
   $("hold").value = v.hold; $("hold").disabled = "hold" in locked;
-  for (const [id, key, name, profile] of SCROBBLERS) {
-    const { user, refused, waiting } = data.scrobblers[key];
+  for (const [id, key, name, profile] of ACCOUNTS) {
+    const { user, refused, waiting } = account(key);
     $(id + "-on").hidden = $(id + "-off").hidden = !user;
     $(id + "-user").textContent = user || ""; $(id + "-user").href = profile + encodeURIComponent(user);
     $(id + "-dot").className = refused || waiting ? "dot warn" : "dot";
     $(id + "-gone").hidden = !refused; $(id + "-is").hidden = !!refused; $(id + "-form").hidden = user && !refused;
-    $(id + "-help").textContent = refused ? `${name} turned down your ${id === "lb" ? "token" : "API key"} (error ${refused}). Check it on ${name}, then connect again.`
-      : waiting ? `Can't reach ${name}. Your songs will be sent later.` : "Songs show up on your profile around 10 minutes after they end.";
+    $(id + "-help").textContent = refused ? `${name} turned down your ${id === "lf" ? "API key" : "token"} (error ${refused}). Check it on ${name}, then connect again.`
+      : waiting ? `Can't reach ${name}. Your songs will be sent later.` : key === "discogs" ? "Add album searches Discogs too. For an album you've saved, press its cover, then Change and Find it on Discogs." : "Songs show up on your profile around 10 minutes after they end.";
   }
   const lf = data.scrobblers.lastfm, ended = lf.refused === 4 || lf.refused === 9;  // it still has a good key then
   if (ended) $("lf-help").textContent = "Last.fm ended the connection. Connect again to send your songs.";
   $("lf-keys").hidden = ended; $("lf-open").href = lf.approve || "";
   $("lf-approve").hidden = !lf.approve || cancelled;
   if (!$("lf-approve").hidden) $("lf-form").hidden = true;
+  backups();
   $("store").hidden = !data.covers;
   if (data.covers) {
     const used = data.covers.used / 1e6;
@@ -773,9 +812,77 @@ $("log-get").onclick = busy("log-get", async () => {
   document.body.append(link); link.click(); link.remove();
   setTimeout(() => URL.revokeObjectURL(link.href), 60000);
 });
+// Backups. One is only looked at first: what is in it, next to what is here.
+const day = t => new Date(t).toLocaleDateString([], { month: "long", day: "numeric", ...new Date(t).getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" } });
+const held = (albums, plays) => `${count(albums, "saved album", "saved albums")} and ${count(plays, "play", "plays")}`;
+let looked = null;  // the backup someone may put back
+function backups() {
+  const b = data.backups;
+  $("backup").hidden = !b;
+  if (!b) return;
+  const days = b.downloaded ? (Date.now() / 1000 - b.downloaded) / 86400 : Infinity, late = days > 90 && data.albums > 0;
+  $("bk-last").textContent = !b.downloaded ? "You haven't downloaded one yet." : `Last downloaded on ${day(b.downloaded * 1000)}.${late ? " Time for a new one." : ""}`;
+  $("bk-last").className = late ? "result bad" : "help";
+  $("bk-copies").hidden = !b.copies.length;
+  $("bk-list").replaceChildren(...b.copies.map(c => el("li", {},
+    el("div", {}, `${day(c.time * 1000)}, ${new Date(c.time * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`,
+      el("small", {}, size(c.size / 1e6) + (c.name.endsWith("replaced") ? ", from before you restored a backup" : ""))),
+    el("button", { onclick: e => look(e.currentTarget, () => call("POST", "/page/settings/backup-look", { name: c.name })) }, "Restore"))));
+}
+$("bk-get").onclick = busy("bk-get", async () => {
+  result("bk-result");
+  const made = await act("backup", {}, e => result("bk-result", [e.status ? e.message : "Can't reach the receiver. Try again.", false]));
+  if (!made) return;
+  const t = new Date(), two = n => String(n).padStart(2, "0");
+  const link = el("a", { href: "/page/settings/backup-file?name=" + made.name, download: `groovesignal-backup-${t.getFullYear()}-${two(t.getMonth() + 1)}-${two(t.getDate())}.db` });
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(load, 3000);  // when it was downloaded last
+});
+async function look(button, ask) {
+  const was = button.textContent;
+  $("bk-ask").hidden = true; looked = null; result("bk-wrong");
+  button.disabled = true; button.textContent = "Checking\u2026";
+  try {
+    looked = await ask();
+    $("bk-what").textContent = `This backup has ${held(looked.albums, looked.plays)}${looked.last ? `, up to ${day(looked.last * 1000)}` : ""}. It replaces ${looked.here ? `the ${held(looked.here.albums, looked.here.plays)}` : "what's"} on the receiver.`
+      + (looked.other_key ? " It also has another key for the microphone, which isn't connected now. If the microphone doesn't come back, set it up again." : "");
+    $("bk-ask").hidden = false; $("bk-ask").focus(); $("bk-ask").scrollIntoView({ block: "nearest" });
+  } catch (e) {
+    result("bk-wrong", [e.status === 413 ? "The file is too large for the server in front of GrooveSignal. Open GrooveSignal at its own address and try again."
+      : e.status ? e.message : "Can't reach the receiver. Try again.", false]);
+  } finally { button.disabled = false; button.textContent = was; }
+}
+$("bk-choose").onclick = () => $("bk-file").click();
+$("bk-file").onchange = () => {
+  const file = $("bk-file").files[0];
+  $("bk-file").value = "";  // or the same one can't be chosen again
+  if (file && file.size > 2e9) result("bk-wrong", ["That isn't a GrooveSignal backup.", false]);
+  else if (file) look($("bk-choose"), () => call("POST", "/page/settings/backup-file", file));
+};
+$("bk-no").onclick = () => { 
+  if (looked) call("POST", "/page/settings/backup-drop", { name: looked.name }).catch(() => {});  // it goes by itself within hours otherwise
+  $("bk-ask").hidden = true; looked = null; $("bk-choose").focus();
+};
+$("bk-yes").onclick = busy("bk-yes", async () => {
+  const done = await act("backup-restore", { name: looked.name }, e => result("bk-wrong", [e.status ? e.message : "Can't reach the receiver. Try again.", false]));
+  if (!done) return;
+  $("bk-ask").hidden = true; result("bk-wrong", ["Restoring\u2026", true]);
+  for (let tries = 0; tries < 60; tries++) {
+    await new Promise(r => setTimeout(r, 2000));
+    try {
+      const now = await call("GET", "/page/settings");
+      if (now.started === done.started) continue;  // not down yet
+      await load();
+      const went = now.restored;
+      result("bk-wrong", [went ? "Restored." : "That didn't work, so nothing was changed. The log file says why.", went]);
+      return;
+    } catch (e) { if (e.status === 401) { await load(); return; } }
+  }
+  result("bk-wrong", ["GrooveSignal hasn't come back yet. Look at the computer it runs on.", false]);
+});
 $("covers-limit").onchange = () => change({ covers_limit: +$("covers-limit").value });
 $("hold").onchange = () => change({ hold: +$("hold").value });
-for (const id of ["mirror-url", "ts-url", "lb-token", "lf-key", "lf-secret"]) $(id).oninput = () => typed.add(id);
+for (const id of ["mirror-url", "ts-url", "dc-token", "lb-token", "lf-key", "lf-secret"]) $(id).oninput = () => typed.add(id);
 
 const bad = id => e => result(id, [e.status === 400 ? `The address ${e.message.replace(/^\w+: /, "")}.`.replace("The address Type", "Type").replace("..", ".") : `That didn't work: ${e.message}`, false]);
 $("mb-test").onclick = busy("mb-test", async () => {
@@ -819,17 +926,17 @@ $("ts-form").onsubmit = busy("ts-save", async () => {
   if (!$("ts-url").value.trim()) return result("ts-result", ["Enter an address.", false]);
   if (await change({ tuneshine: $("ts-url").value, tuneshine_on: true }, bad("ts-result"))) { result("ts-result"); typed.delete("ts-url"); tuneshine = false; show(); }
 });
-for (const [id, service, name, , fields] of SCROBBLERS) {
+for (const [id, service, name, , fields] of ACCOUNTS) {
   const step = async (action, done, body = {}) => {
     result(id + "-result"); cancelled = false;
     const answer = await act(action, { service, ...body }, e => result(id + "-result", [e.message, false]));
     if (!answer) return access.signed_in && load();  // it may have to start over
     for (const field of fields) { $(`${id}-${field}`).value = ""; typed.delete(`${id}-${field}`); }
     Object.assign(data, answer); show();
-    if (!data.scrobblers[service].approve) say(done);
+    if (!account(service).approve) say(done);
   };
   $(id + "-form").onsubmit = busy(id + "-go", () => step("connect", "Connected", Object.fromEntries(fields.map(field => [field, $(`${id}-${field}`).value]))));
-  $(id + "-off").onclick = busy(id + "-off", async () => { if (confirm(`Disconnect ${name}? Songs that haven't been sent yet won't be.`)) await step("disconnect", "Disconnected"); });
+  $(id + "-off").onclick = busy(id + "-off", async () => { if (confirm(service === "discogs" ? "Disconnect Discogs? The records you've picked stay." : `Disconnect ${name}? Songs that haven't been sent yet won't be.`)) await step("disconnect", "Disconnected"); });
   if (service === "lastfm") $("lf-done").onclick = busy("lf-done", () => step("finish", "Connected"));
 }
 $("lf-no").onclick = () => { cancelled = true; result("lf-result"); show(); };

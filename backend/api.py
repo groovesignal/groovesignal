@@ -16,6 +16,7 @@ import contextlib
 import functools
 import hashlib
 import hmac
+import html
 import ipaddress
 import json
 import os
@@ -29,7 +30,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple
 
-from . import cache, login, regroup, saved, settings_api, sides, timeline
+from . import BRANCH, cache, login, regroup, saved, settings_api, sides, timeline
+from .albums import DISCOGS, album_id, titles
+from .backup import MOST as LARGEST_BACKUP
+from .cache import MAX_COVER
 from .display import CONTINUES
 from .history import History
 from .hub import NEAR_END, Hub, iso, seconds
@@ -79,16 +83,21 @@ SHARED = {f"/{name}": (WATCH_PAGE.with_name(name), kind, keep) for name, kind, k
 # Which pages this receiver has, so that open ones know when to load again after an update (fresh.js)
 PAGES = hashlib.sha256(b"".join(f.read_bytes() for f in (WATCH_PAGE, *SIGNING.values(), *(file for file, _, _ in SHARED.values())))).hexdigest()[:12]
 TIMELINE_PLAYS = 150  # plays read for one page of the timeline
-ALBUM = re.compile(rf"/api/albums/({saved.ID.pattern.replace('(', '(?:')})(?:/(covers?|disc|copies))?")
+ALBUM = re.compile(rf"/api/albums/({saved.ID.pattern.replace('(', '(?:')})(?:/(covers?|disc|copies|pressings|picture))?")
 COVER = re.compile(rf"/api/covers/({cache.KEY.pattern})")
 PLAY = re.compile(r"/api/plays/(\d{1,18}(?:,\d{1,18})*)(?:/(albums?))?")  # one play, or an album's
 NO_MOVE = "needs an album's release_group, or an undo key that is still known"
+FRESH = 6 * 3600  # seconds after which what someone picked on Discogs is asked for again (Api.renew)
+AGAIN = 3600  # seconds after which an album is looked up again whose sides someone typed (Api.compare)
+PAUSE = 1  # seconds between two of those: Discogs answers 60 a minute
 STUCK = 30  # seconds a live listener may take nothing of what waits for it
 MOST = 300  # plays moved to another album at once
 MOST_COPIES = 10  # that someone has of one album
+FULL = f"That album already has {MOST_COPIES} copies. Remove one first."
 # (method, what of an album or of plays) -> what that is called in the log; with any other method there is nothing to do
 ALBUM_ACTIONS = {("POST", None): "save_album", ("DELETE", None): "forget_album", ("GET", "covers"): "covers", ("POST", "disc"): "set_disc",
-                 ("GET", "copies"): "list_copies", ("POST", "copies"): "set_copies"}
+                 ("GET", "copies"): "list_copies", ("POST", "copies"): "set_copies",
+                 ("GET", "pressings"): "find_pressings", ("POST", "pressings"): "add_pressing", ("POST", "picture"): "set_picture"}
 PLAY_ACTIONS = {("DELETE", None): "remove_play", ("POST", None): "restore_play", ("GET", "albums"): "find_albums", ("POST", "album"): "move_plays"}
 STATUS_TEXT = {200: "OK", 204: "No Content", 302: "Found", 400: "Bad Request", 401: "Unauthorized", 403: "Forbidden", 404: "Not Found", 502: "Bad Gateway",
                405: "Method Not Allowed", 409: "Conflict", 413: "Payload Too Large", 429: "Too Many Requests",
@@ -119,13 +128,19 @@ def at_home(name):
     return bool(name) and ("." not in name or name.endswith((".local", ".localhost", ".localdomain", ".lan", ".home", ".internal", ".home.arpa")))
 
 
+def which(copy):
+    """What tells one copy of an album from another."""
+    return copy["kind"], copy["sides"]
+
+
 def right(copy, songs):
-    """Whether this is a copy an album with these numbers of songs can have. A CD needs none: its songs tell which one it is."""
+    """Whether this is a copy someone can have. A record can have any sides, as many versions are in no database. A CD has as many songs as one
+    of the album's (songs), or like a stream none: what plays tells which one it is."""
     counts = copy["sides"]
-    if counts == [] and copy["kind"] == "cd":
+    if counts == [] and copy["kind"] in ("cd", "stream"):
         return True
-    return isinstance(counts, list) and all(type(n) is int and n > 0 for n in counts) and sum(counts) in songs and (
-        copy["kind"] == "record" and len(counts) > 1 or copy["kind"] == "cd" and len(counts) == 1)
+    return isinstance(counts, list) and all(type(n) is int and 0 < n < 100 for n in counts) and (
+        copy["kind"] == "record" and 1 < len(counts) <= 26 or copy["kind"] == "cd" and len(counts) == 1 and counts[0] in songs)
 
 
 def memory():
@@ -165,6 +180,14 @@ class Request:
     params: dict
     headers: dict
     body: bytes
+    unread: int = 0  # bytes of a picture or a backup that wait until it is known who sends it
+
+    async def drop(self):
+        """Read what still comes: a browser that is still sending would not see the answer."""
+        async def rest():
+            while self.unread > 0 and (piece := await self.reader.read(min(self.unread, 65536))):
+                self.unread -= len(piece)
+        await asyncio.wait_for(rest(), 10)
 
     def number(self, name, default, most):
         try:
@@ -220,13 +243,14 @@ class Api:
         self.covers = covers  # the display.Covers in use, or None without recognition
         self.login = login  # a login.Login, for the web pages
         self.push = None  # the push.Push, which alerts phones
+        self.backups = self.restart = None  # the backup.Backups, when there is a file, and what starts the receiver anew
         self.own_key = None  # the microphone's key, when this receiver made it
         self.musicbrainz = musicbrainz  # its .saved holds the saved albums, when there is a history file
         self.saved = getattr(musicbrainz, "saved", None)
         self.cache = getattr(musicbrainz, "cache", None)
         self.saving, self.signing = asyncio.Lock(), asyncio.Lock()
         self.finding = None  # the newest album search
-        self.moves = {}  # what songs moved by hand were on before, for undo: key -> (play id -> fields, album saved with it or None)
+        self.moves = {}  # what songs moved by hand were on before, for undo: key -> (play id -> fields, album saved with it or None, names learned)
         self.hub = hub
         self.receiver = receiver
         self.report = report
@@ -249,8 +273,13 @@ class Api:
         self.asked = None  # the key of the play for which an album's sides were looked up last
         self.learning = None  # that lookup
         self.guessed = {}  # {album id: (what tells its sides, those sides)}, for saved albums whose copy nobody picked
+        self.listed = {}  # {album id: (what tells its songs by side, those)}, the same for all with known sides
+        self.compared = {}  # {album id: (when its sides were looked up again for a copy whose sides someone typed, that lookup)} (compare)
         self.dated = {}  # {album id: when its first release was looked up}, for saved ones without
         self.dating = None  # the last of these lookups
+        self.filled, self.filling = {}, None  # the same for what an album from Discogs lacks
+        self.renewed, self.stale = {}, []  # {number on Discogs: (when its release was last asked for, with which account)}, those to ask for now
+        self.renewing = None  # the task that does
         hub.disc, hub.side, hub.copies, hub.probably, hub.album = self.disc, self.side, self.copies, self.probably, self.album
         hub.year = self.year
         self.settled = None  # (play id, album id, cover) the display was last told to follow
@@ -289,17 +318,20 @@ class Api:
         except (asyncio.LimitOverrunError, ValueError):
             await self.send(writer, 400, {"error": "bad request"})
             return None
-        if length > 1024:
-            await self.send(writer, 413, {"error": "body too large"})
-            return None
-        body = await asyncio.wait_for(reader.readexactly(length), 5) if length > 0 else b""
         path, _, query = target.partition("?")
         path = path.rstrip("/") or "/"
         ours = path.startswith("/page/")
         if ours:
             path = "/api/" + path[len("/page/"):]
+        album = ALBUM.fullmatch(path)
+        picture, backup = method == "POST" and album and album[2] == "picture", method == "POST" and ours and path == "/api/settings/backup-file"
+        large = picture or backup
+        if length > (MAX_COVER if picture else LARGEST_BACKUP if backup else 1024):
+            await self.send(writer, 413, {"error": "body too large"})
+            return None
+        body = await asyncio.wait_for(reader.readexactly(length), 5) if length > 0 and not large else b""
         client = (writer.get_extra_info("peername") or ("?",))[0]
-        return Request(reader, writer, client, method, path, ours, urllib.parse.parse_qs(query, keep_blank_values=True), headers, body)
+        return Request(reader, writer, client, method, path, ours, urllib.parse.parse_qs(query, keep_blank_values=True), headers, body, max(0, length) if large else 0)
 
     async def send(self, writer, status, body, cors=None, cookie=None):
         data = (json.dumps(body, indent=1) + "\n").encode() if body is not None else b""
@@ -314,6 +346,9 @@ class Api:
         await self.write(writer, status, head, data)
 
     async def page(self, writer, data, kind="text/html; charset=utf-8", policy=WATCH_POLICY, keep="no-store", status=200, more=()):
+        if BRANCH and kind.startswith("text/html"):
+            data += (f'<div style="position:fixed;z-index:1;right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));'
+                     f'font:11px system-ui,sans-serif;color:#fff;opacity:.35;pointer-events:none">{html.escape(BRANCH)}</div>').encode()
         await self.write(writer, status, [
             *more, "Connection: close", f"Cache-Control: {keep}", "X-Content-Type-Options: nosniff", f"Content-Type: {kind}",
             f"Content-Security-Policy: {policy}", "Referrer-Policy: no-referrer", f"Content-Length: {len(data)}"], data)
@@ -322,6 +357,15 @@ class Api:
     async def write(writer, status, head, data):
         writer.write(("\r\n".join([f"HTTP/1.1 {status} {STATUS_TEXT[status]}", *head]) + "\r\n\r\n").encode() + data)
         await writer.drain()
+
+    async def file(self, writer, file):
+        """A file to download, in pieces. The page's link names it."""
+        with open(file, "rb") as opened:
+            await self.write(writer, 200, ["Connection: close", "Cache-Control: no-store", "X-Content-Type-Options: nosniff", "Content-Type: application/octet-stream",
+                                           "Content-Disposition: attachment", f"Content-Length: {os.fstat(opened.fileno()).st_size}"], b"")
+            while piece := await asyncio.to_thread(opened.read, 65536):
+                writer.write(piece)
+                await asyncio.wait_for(writer.drain(), 60)
 
     def bearer(self, headers, change=False):
         """Whether the request has a key that may read, or change things too."""
@@ -447,7 +491,7 @@ class Api:
         method, path = request.method, request.path
         if path in CONTROL and not request.ours:
             return lambda: self.control(request, CONTROL[path])
-        if album and (method not in ("GET", "OPTIONS") or album[2] in ("covers", "copies")):
+        if album and (method not in ("GET", "OPTIONS") or album[2] in ("covers", "copies", "pressings")):
             return lambda: self.change_album(request, album[1], album[2])
         if method == "OPTIONS":
             return None
@@ -469,7 +513,9 @@ class Api:
         if path == "/api/timeline":
             return await self.timeline(request.number("before", 0, 2 ** 62))
         if path == "/api/albums":
-            return {"albums": await asyncio.to_thread(self.shelf) if self.saved else [], "flip": self.flips(), **self.offered()}
+            albums = await asyncio.to_thread(self.shelf) if self.saved else []
+            self.renew(album["release_group"] for album in albums if "discogs" in album)
+            return {"albums": albums, "flip": self.flips(), **self.offered()}
         if path == "/api/status":
             return self.status()
         if path == "/api/log":
@@ -582,9 +628,16 @@ class Api:
     async def change_album(self, request, group_id, part):
         """POST saves an album or changes its cover ({"cover": "<id from /covers>"}), DELETE forgets it, POST {"undo": true} puts it back, and
         GET .../covers lists the covers to choose from. POST .../disc ({"disc": "cd"}) sets what the timeline shows it as; null forgets what was chosen.
-        GET .../copies lists the copies there are, POST sets the ones someone has ({"copies": [...]}) or which plays ({"playing": 1})."""
+        GET .../copies lists the copies there are, POST sets the ones someone has ({"copies": [...]}) or which plays ({"playing": 1}).
+        GET .../pressings?q= looks for someone's record on Discogs, POST {"id": its number there} adds its sides to the copies there are.
+        POST .../picture with a JPEG makes that the cover."""
         action = ALBUM_ACTIONS.get((request.method, part))
         if not await self.may_change(request, action, self.saved is not None and part != "cover"):
+            await request.drop()
+            return
+        if action == "set_picture":
+            image, request.unread = await asyncio.wait_for(request.reader.readexactly(request.unread), 30), 0
+            await self.finish(request, action, self.set_picture(group_id, image), "unknown album", release_group=group_id)
             return
         try:
             sent = json.loads(request.body) if request.body else {}
@@ -597,15 +650,33 @@ class Api:
         if action == "set_disc" and disc not in DISCS and not ("disc" in sent and disc is None):
             await self.send(request.writer, 400, {"error": f"disc must be {', '.join(DISCS)} or null"})
             return
-        if action == "list_copies" and self.saved.get(group_id) and self.saved.sides(group_id) is None:
-            await self.look_up_sides(group_id)  # slow, so it keeps nobody waiting who saves
+        if part == "pressings":
+            await self.finish(request, action, self.pressings(group_id, action, request.search, sent.get("id")), "unknown album", release_group=group_id)
+            return
+        asked, looked = True, False
+        if action == "list_copies" and self.saved.get(group_id):
+            known = self.saved.vinyl(group_id)
+            if known is None:
+                looked = await self.look_up_sides(group_id)  # slow, so it keeps nobody waiting who saves
+            elif not known and not self.ticked(group_id)[0] and not self.saved.sides(group_id):  # no vinyl edition then, and none picked on Discogs: someone may have added theirs since
+                asked = looked = await self.look_up_sides(group_id, fresh=True)
+            else:
+                looked = await self.compare(group_id, request.params.get("wait") == ["1"])
+            if looked is True:
+                looked = bool(self.saved.vinyl(group_id))
 
         async def work():
+            from_discogs = action == "save_album" and not sent.get("undo") and group_id.startswith(DISCOGS) and not self.saved.get(group_id)
+            if from_discogs:
+                try:
+                    from_discogs = await self.settings.discogs.release(int(group_id[len(DISCOGS):]), whole=True) if self.settings else None
+                except ValueError as error:
+                    return {"ok": False, "error": str(error)}
             if action == "covers":  # slow too, and changes nothing
-                return {"covers": await asyncio.to_thread(saved.choices, self.musicbrainz, group_id)}
+                return {"covers": await asyncio.to_thread(regroup.covers, self.musicbrainz, group_id)}
             async with self.saving:
                 if action == "list_copies":
-                    return self.saved.get(group_id) and self.list_copies(group_id)
+                    return self.saved.get(group_id) and self.list_copies(group_id) | ({} if asked else {"asked": False}) | ({} if looked is False else {"looked": looked})
                 if action == "set_copies":
                     return self.saved.get(group_id) and self.set_copies(group_id, sent)
                 if action == "set_disc":
@@ -621,23 +692,165 @@ class Api:
                 else:
                     if sent.get("undo") is True:
                         album = await asyncio.to_thread(self.saved.undo, group_id)
+                    elif from_discogs:
+                        album = await self.add_release(group_id, from_discogs)
+                        if not album:
+                            return {"ok": False, "error": FULL}
                     else:
                         album = await asyncio.to_thread(self.saved.save, self.musicbrainz, group_id, choice)
-                    result = album and {"ok": True, "title": album.title, "artist": album.artist, "cover": album.art,
-                                        "saved_cover": album.local_cover}
+                    result = album and {"ok": True, "title": album.title, "artist": album.artist, "cover": saved.public(album.art),
+                                        "saved_cover": album.local_cover, "release_group": album.group_id}
                 self.again()
                 self.tell_now()  # its year comes or goes
                 return result
         await self.finish(request, action, work(), "unknown album", release_group=group_id)
 
+    async def add_release(self, group_id, found, strict=False):
+        """Save an album from Discogs (discogs.release). It is the very one they have, next to those ticked before. strict: see Saved.saved_as.
+        None, and nothing is saved, when that album has as many copies as there can be."""
+        copy, album = {"kind": "record", "sides": saved.counted(found["sides"])}, await asyncio.to_thread(self.saved.saved_as, found, strict)
+        ticked = self.ticked(album.group_id if album else group_id)[0]  # one removed and saved again has its copies still
+        if len(ticked) >= MOST_COPIES and copy["sides"] not in [one["sides"] for one in ticked if one["kind"] == "record"]:
+            if album:
+                return None
+            ticked = ticked[:MOST_COPIES - 1]
+        album = await asyncio.to_thread(self.saved.add_release, self.musicbrainz, group_id, found, strict)
+        self.renewed[found["number"]] = self.hub.clock(), self.settings.discogs.kept
+        self.anew(album.group_id)
+        self.set_copies(album.group_id, {"copies": [*ticked, copy]})  # a set of more than 26 sides is saved without
+        return album
+
+    async def set_picture(self, group_id, image):
+        if not image.startswith(b"\xff\xd8\xff"):
+            return {"ok": False, "error": "the picture must be a JPEG"}
+        async with self.saving:
+            if not await asyncio.to_thread(self.saved.set_picture, group_id, image):
+                return None
+            self.again()
+            self.tell_now()
+        return {"ok": True}
+
+    async def pressings(self, group_id, action, text, number):
+        album, discogs = self.saved.get(group_id), self.settings and self.settings.discogs
+        if not album or not discogs:
+            return None
+        try:
+            if action == "find_pressings":
+                return {"pressings": await discogs.find(text, album.artist, album.title)}
+            if type(number) is not int or number < 1:
+                raise ValueError("id must be a release's number on Discogs")
+            found = await discogs.release(number, instead=" Enter its sides instead.")
+        except ValueError as error:
+            return {"ok": False, "error": str(error)}
+        async with self.saving:
+            lacks = await asyncio.to_thread(self.saved.lacks, group_id, found)
+            if lacks:
+                return {"ok": False, "error": f"Discogs lists only {lacks[0]} of the {lacks[1]} songs for that one. Pick another version, or search for the number on your sleeve."}
+            if not await asyncio.to_thread(self.saved.add_pressing, group_id, found):
+                return {"ok": False, "error": "That's a different album: most of its songs aren't on this one."}
+            self.renewed[number] = self.hub.clock(), discogs.kept
+            self.anew(group_id)
+            self.again()
+            self.tell_now()
+        return {"ok": True, "sides": saved.counted(found["sides"])}
+
+    def renew(self, group_ids):
+        """Discogs wants nothing shown that is more than six hours behind its site. So what someone picked there is asked for again when a
+        page shows it, once in six hours, whoever looks. What is kept stays when Discogs doesn't answer. From the event loop."""
+        discogs, now, wanted = self.settings and self.settings.discogs, self.hub.clock(), {group_id for group_id in group_ids if group_id}
+        self.fill_in(wanted)
+        if not wanted or not self.saved or not discogs or not discogs.kept or discogs.refused:
+            return
+        due = [(group_id, number) for group_id, number in self.saved.pressings() if group_id in wanted and (
+            number not in self.renewed or now - self.renewed[number][0] >= FRESH or self.renewed[number][1] is not discogs.kept)]  # connected anew
+        self.renewed.update((number, (now, discogs.kept)) for _, number in due)
+        self.stale += due
+        if self.stale and (not self.renewing or self.renewing.done()):
+            self.renewing = asyncio.get_running_loop().create_task(self.ask_discogs(discogs))
+
+    async def ask_discogs(self, discogs):
+        while self.stale:
+            group_id, number = self.stale.pop(0)
+            try:
+                if discogs.refused or not discogs.kept:
+                    self.stale.clear()
+                    break
+                if (group_id, number) not in self.saved.pressings():
+                    continue
+                found = await discogs.release(number)
+                async with self.saving:
+                    if await asyncio.to_thread(self.saved.update_pressing, group_id, found):
+                        self.anew(group_id)
+                        self.again()
+                        self.tell_now()
+            except ValueError:  # Discogs is away, or no longer has it
+                pass
+            except sqlite3.Error as error:
+                self.report(event="saved_album", outcome="error", error=f"Discogs: {type(error).__name__}: {error}"[:120])
+            await asyncio.sleep(PAUSE)
+
+    def fill_in(self, group_ids):
+        """Look up at MusicBrainz what albums saved from Discogs lack: how long the songs are, as there is no countdown without, and a
+        cover. Once an hour, as MusicBrainz may not know, or not answer."""
+        now = self.hub.clock()
+        due = [group_id for group_id in group_ids if self.saved and now - self.filled.get(group_id, -FRESH) > 3600 and self.saved.lacking(group_id)]
+        if due:
+            self.filled.update(dict.fromkeys(due, now))
+            with contextlib.suppress(RuntimeError):  # no loop: a test
+                self.filling = asyncio.get_running_loop().create_task(self.ask_musicbrainz(due))
+
+    async def ask_musicbrainz(self, group_ids):
+        for group_id in group_ids:
+            try:
+                known = self.saved.lacking(group_id)
+                other, lengths = known and await asyncio.to_thread(regroup.twin, self.musicbrainz.aside(), *known) or (None, [])
+                if not other:
+                    continue
+                async with self.saving:
+                    done = await asyncio.to_thread(self.saved.measure, group_id, [song[0] for song in known[0].listing[0]], lengths)
+                self.show_anew(group_id, done)
+                album = self.saved.get(group_id)  # gone by now, or someone picked a cover
+                if album and self.saved.bare(album):  # not while saving: it can take a minute, and the pages wait for that
+                    self.show_anew(group_id, await asyncio.to_thread(self.saved.find_cover, self.musicbrainz, group_id, f"release-group/{other}"))
+            except (urllib.error.URLError, OSError, ValueError, sqlite3.Error) as error:
+                self.report(event="saved_album", outcome="error", error=f"from MusicBrainz: {type(error).__name__}: {error}"[:120])
+
+    def show_anew(self, group_id, changed):
+        if changed:
+            self.anew(group_id)
+            self.again()
+            self.tell_now()
+
     def list_copies(self, group_id):
         ticked, _ = self.ticked(group_id)
         known, songs = self.saved.known_copies(group_id)
-        out = known + [copy for copy in ticked if copy not in known]  # typed ones
-        editions = self.saved.sides(group_id)
-        return {"copies": [copy | {"have": copy in ticked} for copy in sorted(out, key=lambda copy: copy["kind"] == "cd")],
-                "songs": songs, "asked": editions is not None, "chosen": group_id in self.saved.discs(),
-                "detected": self.detected(group_id, editions, self.saved.names())}
+        out = ticked + [copy for copy in known if which(copy) not in map(which, ticked)]
+        order, editions = [*map(which, known)], self.saved.sides(group_id)
+        out.sort(key=lambda copy: (copy["kind"] != "record", order.index(which(copy)) if which(copy) in order else len(order)))  # typed ones last
+        changer = lambda copy: {"changer": sides.is_paired(copy, editions or [])} if sides.can_pair(copy) else {}
+        names = self.saved.names()
+        hint = self.hint(group_id, editions, names)
+        typed = lambda copy: {"typed": True} if copy["kind"] == "record" and copy["sides"] and which(copy) not in order else {}  # in no edition
+        return {"copies": [copy | changer(copy) | typed(copy) | {"have": copy in ticked} for copy in out],
+                "songs": songs, "asked": self.saved.vinyl(group_id) is not None, "chosen": group_id in self.saved.discs(),
+                "detected": self.detected(group_id, editions, names),
+                "discogs": bool(self.settings and self.settings.discogs.kept)} | ({hint: True} if hint else {})
+
+    def hint(self, group_id, editions, names):
+        """What to say about the record someone picked: "misfit" when it was turned elsewhere (sides.misfit), "halved" when they typed the songs of each record (sides.by_record), "another" when the last listen says that it is another version (sides.another),
+        "learning" while it has songs that only playing it can tell (sides.to_learn), else None."""
+        (ticked, last), kept = self.ticked(group_id), self.saved.get(group_id)
+        if not kept or not ticked or ticked[last]["kind"] != "record":
+            return None
+        plays, copy = self.known_as(self.saved.played(group_id), names), ticked[last]
+        over = bool(plays) and time.time() - (plays[-1].get("began") or 0) > sides.LISTEN
+        told = sides.learned(copy["sides"], kept.listing, editions or [], plays, sides.others_of(ticked, copy), over)
+        if sides.misfit(copy, editions or [], kept.listing, plays, told=told):
+            return "misfit"
+        if sides.halved(copy, editions or [], told):
+            return "halved"
+        copy = sides.of(copy, editions or [], kept.listing, plays, plays, told=told)
+        return "learning" if sides.to_learn(copy) else "another" if plays and sides.another(copy, plays) else None
 
     def detected(self, group_id, editions, names):
         """What the plays of a saved album say about the record someone has (sides.detected)."""
@@ -654,13 +867,34 @@ class Api:
             self.guessed[group_id] = told, found and found["sides"]
         return self.guessed[group_id][1]
 
+    def anew(self, group_id):
+        """Its editions are others now."""
+        self.guessed.pop(group_id, None)
+        self.listed.pop(group_id, None)
+
+    def by_side(self, album, copy, plays, names):
+        """Saved.by_side for an album of the shelf, kept as in guess()."""
+        group_id = album["release_group"]
+        told = album["saved"], copy["kind"], copy["sides"], plays, len(names)
+        if self.listed.get(group_id, (None,))[0] != told:
+            self.listed[group_id] = told, self.saved.by_side(group_id, copy, self.known_as(self.saved.played(group_id), names))
+        return self.listed[group_id][1]
+
     def ticked(self, group_id):
         """(the copies someone has of an album, the number of the one that played last)."""
         return self.saved.copies.get(group_id, ([], 0))
 
     def set_copies(self, group_id, sent):
         ticked, last = self.ticked(group_id)
-        copies, playing = sent.get("copies"), sent.get("playing")
+        copies, playing, changer = sent.get("copies"), sent.get("playing"), sent.get("changer")
+        if changer is not None:
+            number = sent.get("copy")
+            if type(changer) is not bool or type(number) is not int or not 0 <= number < len(ticked) or not sides.can_pair(ticked[number]):
+                return {"ok": False, "error": "changer must be true or false, and copy the number of a record with four sides or more"}
+            self.saved.set_changer(group_id, number, changer)
+            self.again()
+            self.tell_now()
+            return {"ok": True, "copies": self.ticked(group_id)[0]}
         if copies is None:
             if type(playing) is not int or not 0 <= playing < len(ticked):
                 return {"ok": False, "error": "playing must be the number of one of its copies"}
@@ -670,9 +904,11 @@ class Api:
         else:
             _, songs = self.saved.known_copies(group_id)
             copies = [{"kind": c.get("kind"), "sides": c.get("sides")} if isinstance(c, dict) else None for c in copies] if isinstance(copies, list) else [None]
-            if len(copies) > MOST_COPIES or not all(c and right(c, songs) for c in copies):
-                return {"ok": False, "error": f"a copy is a record of two or more sides or a cd, with {' or '.join(map(str, songs))} songs"}
             copies = [c for i, c in enumerate(copies) if c not in copies[:i]]
+            if len(copies) > MOST_COPIES or not all(c and right(c, songs) for c in copies):
+                return {"ok": False, "error": f"a copy is a record of 2 to 26 sides with 1 to 99 songs each, a stream, or a cd (with {' or '.join(map(str, songs))} songs)"}
+            had = {str(which(c)): c for c in ticked}  # one that stays keeps what was said about its records
+            copies = [had.get(str(which(c)), c) for c in copies]
             before = ticked[last] if ticked else None
             stays = before in copies
             if not stays:
@@ -696,19 +932,48 @@ class Api:
         for album in out:
             group_id = album["release_group"]
             album["last"] = heard.get(group_id)
-            album["copies"] = self.ticked(group_id)[0]
+            album["copies"], playing = self.ticked(group_id)
             album["disc"] = self.shown(discs.get(group_id))
             album["sides"] = self.guess(group_id, plays.get(group_id), names) if album["disc"] == "record" and not album["copies"] else None
+            copy = album["copies"][playing] if album["copies"] else {"kind": "record", "sides": album["sides"]}
+            found = copy["sides"] is not None and self.by_side(album, copy, plays.get(group_id), names)
+            if found:  # the songs on that copy: Ella's Cole Porter Song Book has 32, its most common edition 16
+                by_side, others, inferred = found
+                album["songs"] = [title for side in by_side for title in side]
+                album["tracks"] = len(album["songs"])
+                if album["copies"]:
+                    album["songs_on"] = playing
+                if copy["kind"] == "record":
+                    album["on_sides"], album["others"], album["inferred"] = [len(side) for side in by_side], others, inferred
         return out
 
     async def find_albums(self, request):
-        """GET ?q= searches MusicBrainz for albums to save, also ones never played; &wide=1 for what comes near, singles and bootlegs too."""
+        """GET ?q= searches MusicBrainz for albums to save, also ones never played; &wide=1 for what comes near, singles and bootlegs too, &discogs=1 for records on
+        Discogs instead. discogs in the answer: whether it is connected."""
         action = "find_albums" if request.method == "GET" else None
         if not await self.may_change(request, action, self.can_save):
             return
         self.finding = mine = object()  # as in find_for
-        await self.finish(request, action, asyncio.to_thread(
-            regroup.to_save, self.musicbrainz, request.search, lambda: self.finding is mine, request.params.get("wide") == ["1"]))
+        discogs = self.settings and self.settings.discogs
+
+        async def work():
+            if request.params.get("discogs") != ["1"]:
+                found = await asyncio.to_thread(regroup.to_save, self.musicbrainz, request.search, lambda: self.finding is mine, request.params.get("wide") == ["1"])
+                return found | {"discogs": bool(discogs and discogs.kept)}
+            try:
+                found = await discogs.find(request.search, "", "") if discogs and request.search else []
+            except ValueError as error:
+                return {"ok": False, "error": str(error)}
+            return {"albums": [self.on_discogs(one) for one in found], "loose": True, "more": False, "discogs": True}
+        await self.finish(request, action, work())
+
+    def on_discogs(self, one):
+        """A release as the albums page lists it. Its title there is "Artist - Title"."""
+        artist, _, title = one["title"].partition(" - ") if " - " in one["title"] else ("", "", one["title"])
+        group_id = album_id(one["id"])
+        kept = self.saved.get(group_id)
+        return dict(release_group=group_id, title=title, artist=artist, year="", saved=bool(kept), url=one["url"], type="",
+                    pressing=" \u00b7 ".join(filter(None, (one["catno"], one["label"], f"{one['country']} {one['year']}".strip(), one["format"]))), cover=kept and (saved.cover_path(group_id, kept.art) if kept.local_cover else kept.art) or None)
 
     async def change_play(self, request, play_ids):
         """DELETE takes a wrongly recognized song or all songs of an album off the timeline, POST puts them back."""
@@ -725,8 +990,8 @@ class Api:
 
     async def move_plays(self, request, play_ids, part):
         """GET .../albums lists albums these songs may be from, the best first (?q= searches instead, ?near= has the plays around
-        them; ?known=1 leaves out MusicBrainz). POST .../album {"release_group": id, "save": true} puts them on that one; songs it does not list stay on their
-        own, unless "all" is true; without a release_group (null) all do. {"undo": key}, with the key it answered, takes that back."""
+        them; ?known=1 leaves out MusicBrainz, ?discogs=1 searches there, and ?discogs=<id of one found> tells its songs). POST .../album {"release_group": id, "save": true} puts them on that one; songs it does not list stay on their
+        own, unless "all" is true; without a release_group (null) all do. One from Discogs is always saved. {"undo": key}, with the key it answered, takes that back."""
         action = PLAY_ACTIONS.get((request.method, part))
         if not await self.may_change(request, action, self.can_save):
             return
@@ -746,12 +1011,33 @@ class Api:
         async def work():
             if not plays:
                 return None
+            discogs, everything = self.settings and self.settings.discogs, bool(sent.get("all"))
+            if part == "albums" and "discogs" not in request.params:
+                return await self.find_for(plays, around, request.search, "known" in request.params) | {"discogs": bool(discogs and discogs.kept)}
+            one = request.params["discogs"][0] if part == "albums" else group_id
+            found = None
+            if part == "albums" or one and one.startswith(DISCOGS) and not self.saved.get(one):
+                try:
+                    if one == "1":
+                        found = await discogs.find(request.search, "", "") if discogs and request.search else []
+                        return {"albums": [self.on_discogs(release) for release in found], "discogs": True}
+                    if not discogs or not saved.ID.fullmatch(one) or not one.startswith(DISCOGS) or not one[len(DISCOGS):].isdecimal():
+                        return None
+                    found = await discogs.release(int(one[len(DISCOGS):]), whole=part == "album")
+                except ValueError as error:
+                    return {"ok": False, "error": str(error)}
             if part == "albums":
-                return await self.find_for(plays, around, request.search, "known" in request.params)
+                return {"albums": [regroup.pressing(self.saved, self.known_as(plays), self.known_as(around), one, found)], "discogs": True}
             async with self.saving:
                 if key:
                     return await self.move_back(key)
-                return await self.move(plays, group_id, bool(sent.get("save")), bool(sent.get("all")))
+                if found and not self.saved.get(group_id):  # or another screen saved it meanwhile
+                    # Or the one saved before that it is a copy of. They picked this one by its name.
+                    album = await self.add_release(group_id, found, strict=True)
+                    if not album:
+                        return {"ok": False, "error": FULL}
+                    return await self.move(plays, album.group_id, False, everything, around, added=album.group_id == group_id)
+                return await self.move(plays, group_id, bool(sent.get("save")), everything, around)
         await self.finish(request, action, work(), "unknown play or album", plays=play_ids, release_group=group_id)
 
     async def find_for(self, plays, around, text, known):
@@ -761,26 +1047,30 @@ class Api:
         return {"albums": await asyncio.to_thread(regroup.find, self.musicbrainz, self.known_as(plays), self.known_as(around), text,
                                                   known, lambda: known or self.finding is mine)}
 
-    async def move(self, plays, group_id, save, everything):
+    async def move(self, plays, group_id, save, everything, near=(), added=False):
+        """added: it was saved for this, so taking it back forgets it."""
         if group_id:
-            found = await asyncio.to_thread(regroup.move, self.musicbrainz, self.saved, self.known_as(plays), group_id, save, everything)
+            found = await asyncio.to_thread(regroup.move, self.musicbrainz, self.saved, self.known_as(plays), group_id, save, everything,
+                                            self.known_as(near))
         else:
-            found = regroup.loosen(plays), False
-        fields, kept = found or ({}, False)
-        result = found and {"ok": True, "undo": secrets.token_hex(8), "saved": bool(group_id and self.saved.get(group_id)),
+            found = regroup.loosen(plays), False, []
+        fields, kept, named = found or ({}, False, [])
+        result = found and {"ok": True, "undo": secrets.token_hex(8), "title": next((f["album"] for f in fields.values() if f["release_group"] == group_id), None), "saved": bool(group_id and self.saved.get(group_id)), "release_group": group_id,
                             "moved": sum(f["release_group"] == group_id for f in fields.values())}
         if found:
             before = {p["id"]: {k: p[k] for k in ("release_group", "album", "cover", "chosen")} for p in plays if p["id"] in fields}
-            self.moves = dict([*self.moves.items(), (result["undo"], (before, group_id if kept else None))][-20:])
+            self.moves = dict([*self.moves.items(), (result["undo"], (before, group_id if kept or added else None, named))][-20:])
         await self.moved(fields)
         return result
 
     async def move_back(self, key):
         if key not in self.moves:  # used while this one waited
             return {"ok": False, "error": NO_MOVE}
-        fields, kept = self.moves[key]
+        fields, kept, named = self.moves[key]
         if kept:
             await asyncio.to_thread(self.saved.forget, kept)
+        for pair in named:
+            self.saved.uncall(*pair)
         await self.moved(fields)
         del self.moves[key]
         return {"ok": True}
@@ -826,7 +1116,8 @@ class Api:
         self.hub.publish(self.now_event())
 
     def seasonal(self):
-        return self.setting("seasonal", False)
+        """Whether the pages show the snow: False, True for the days around New Year, or "winter"."""
+        return self.setting("seasonal", False) and ("winter" if self.setting("winter", False) else True)
 
     def flips(self):
         return self.setting("flip", False)
@@ -863,6 +1154,7 @@ class Api:
         if self.latest.key != key:
             item = self.grouped(self.hub.history.plays(TIMELINE_PLAYS, removed=False), False, want=False)[0][0]
             self.latest = Kept(key, item if item["type"] == "album" else None)
+            self.renew([last[0]["release_group"], item.get("release_group")])
         return last[0], self.latest.value
 
     def settle(self):
@@ -875,13 +1167,16 @@ class Api:
         if not album or not album["saved"] or last["id"] != song["play"]:
             return
         fields = {"release_group": album["release_group"], "album": album["title"], "cover": album["cover"]}
-        if any(song.get(k) != v for k, v in fields.items()):
-            other = any(song.get(k) != fields[k] for k in ("release_group", "cover"))
+        new = song.get("saved_cover") != album["saved_cover"] and saved.OWN_COVER in f"{song.get('saved_cover')} {album['saved_cover']}"
+        if saved.OWN_COVER in (album["saved_cover"] or ""):
+            del fields["cover"]  # each song keeps Shazam's, for others to load
+        if new or any(song.get(k) != v for k, v in fields.items()):
+            other = new or any(song.get(k) != fields.get(k, song.get(k)) for k in ("release_group", "cover"))
             song.update(fields, saved_cover=album["saved_cover"])
             for name in ("held", "cover_group"):
                 song.pop(name, None)
             self.hub.history.update(song["play"], **fields)
-            told = song["play"], fields["release_group"], fields["cover"]
+            told = song["play"], fields["release_group"], fields.get("cover") or album["saved_cover"]
             if other and self.covers and self.settled != told:
                 self.settled = told
                 with contextlib.suppress(RuntimeError):  # no loop: a test
@@ -934,10 +1229,12 @@ class Api:
             group, plays = self.listen()
             found, (ticked, last), album = None, self.ticked(group), group and self.saved.get(group)
             if ticked and album:
-                known = [sides.of(c, self.sides_of(group) or [], album.listing, plays) for c in ticked]
+                before = self.known_as(self.saved.played(group))
+                songs = sides.once(plays)
+                known = [sides.of(c, self.sides_of(group) or [], album.listing, songs, before, sides.others_of(ticked, c)) for c in ticked]
                 playing = last
-                if all(known) and self.picked not in [(group, p["id"]) for p in plays]:
-                    playing = sides.choose(known, plays, last)
+                if all(known) and not any(sides.unsure(copy, songs) for copy in known) and self.picked not in [(group, p["id"]) for p in plays]:
+                    playing = sides.choose(known, songs, last)
                 if playing != last:
                     try:
                         self.saved.set_copies(group, ticked, playing)
@@ -965,9 +1262,12 @@ class Api:
             return None
         copy = self.copy()  # first, as it may change what the album is shown as
         disc = self.saved.discs().get(group)
+        if copy and disc == (kind := copy.copies[copy.number]["kind"]) and (kind == "stream" or kind == "record" and not copy.sides):
+            return None  # nothing to turn, or a version nobody knows yet: never go by another one's sides
         if copy and copy.sides and disc == copy.copies[copy.number]["kind"]:  # else someone chose to show it as something else
             if self.sided.key != self.latest.key:
-                self.sided = Kept(self.latest.key, sides.playing([copy.sides], self.listen()[1], known=True))
+                before = None if sides.is_printed(copy.copies[copy.number], self.sides_of(group) or []) else self.known_as(self.saved.played(group))
+                self.sided = Kept(self.latest.key, sides.playing([copy.sides], sides.once(self.listen()[1]), listings=self.saved.get(group).listing, known=True, before=before))
             return self.sided.value
         kind = self.shown(disc)
         if kind == "cd" and album and album["ends"]:
@@ -981,7 +1281,7 @@ class Api:
                 return None
             kept = self.saved.get(group)
             self.sided = Kept(self.latest.key, kept and sides.playing(
-                editions, self.listen()[1], [self.known_as(pair) for pair in self.saved.pairs(group)], kept.listing))
+                editions, sides.once(self.listen()[1]), [self.known_as(pair) for pair in self.saved.pairs(group)], kept.listing))
         return self.sided.value
 
     def year(self, group):
@@ -1005,19 +1305,35 @@ class Api:
     def sides_of(self, group):
         """The sides of the album that plays, or None while they are looked up."""
         editions = self.saved.sides(group)
-        if editions is None and self.asked != self.latest.key:  # once per song, should MusicBrainz not answer
+        if self.asked != self.latest.key and self.saved.vinyl(group) is None:  # once per song, should MusicBrainz not answer
             self.asked = self.latest.key
             self.learning = asyncio.get_running_loop().create_task(self.look_up_sides(group))
         return editions
 
-    async def look_up_sides(self, group):
+    async def compare(self, group, wait):
+        """Someone typed the sides of a record that no known edition has: MusicBrainz may have that one by now. It is asked in the
+        background, as it can be slow and the page has all it needs. None: it is being asked (wait: that is waited for), else whether
+        it had one."""
+        wanted, (since, task) = self.saved.unlisted(group), self.compared.get(group, (-AGAIN, None))
+        if not wait and wanted and self.hub.clock() - since >= AGAIN:
+            task = asyncio.get_running_loop().create_task(self.look_up_sides(group, wanted=wanted, fresh=True))
+            self.compared[group] = self.hub.clock(), task
+        if wait and task:
+            return await asyncio.shield(task)
+        return None if task and not task.done() else False
+
+    async def look_up_sides(self, group, **more):
+        """Whether MusicBrainz answered, and has one of those wanted (Saved.look_up_sides)."""
         try:
-            await asyncio.to_thread(self.saved.look_up_sides, self.musicbrainz, group)
+            if not await asyncio.to_thread(self.saved.look_up_sides, self.musicbrainz, group, **more):
+                return False
         except (urllib.error.URLError, OSError, ValueError, sqlite3.Error) as error:
             self.report(event="saved_album", outcome="error", error=f"sides: {type(error).__name__}: {error}"[:120])
-        else:
-            self.owned = Kept()
-            self.tell_now()
+            return False
+        self.anew(group)
+        self.sided = self.owned = Kept()
+        self.tell_now()
+        return True
 
     def probably(self):
         """The next track of the album that played, while that is what Shazam most likely does not know, or None: only once the
@@ -1038,10 +1354,21 @@ class Api:
             plays = self.hub.history.plays(limit + 1, before, removed=False)
             more = len(plays) > limit
             items, following = await asyncio.to_thread(self.grouped, plays[:limit], more, before > 0)
+            self.renew(item["release_group"] for item in items if item.get("discogs"))
             if not more or len(items) > 1 or limit >= 1000:
+                if items and not before:
+                    items[0]["learning"] = self.still_learning(items[0])
                 return {"items": items, "next": following, **self.offered(), "open": self.setting("open_albums", False),
                         "seasonal": self.seasonal(), "history": self.hub.history.state, "microphone": self.microphone()["microphone"]}
             limit *= 2  # one album fills the page: read on to where it began
+
+    def still_learning(self, item):
+        """Whether the timeline says that this, its newest item, is an album whose sides are being learned: there is no countdown yet,
+        and typing them in would give one."""
+        group = item["type"] == "album" and item["saved"] and item["disc"] == "record" and self.flips() and item["release_group"]
+        if not group or self.side() or self.ticked(group)[0] or self.saved.sides(group) != []:
+            return False
+        return sides.learning(sides.once(self.listen()[1]), [self.known_as(pair) for pair in self.saved.pairs(group)], self.saved.get(group).listing)
 
     def grouped(self, plays, more, older=False, want=True):
         store = self.saved
@@ -1049,10 +1376,13 @@ class Api:
             plays = [play | {"release_group": None} for play in plays]
         names = store.names() if store else {}
         plays = [play | {"also": names[play["isrc"]]} if play["isrc"] in names else play for play in plays]
-        kept = {}
+        kept, here = {}, {play["release_group"] for play in plays}
         for album in store.list() if store else ():
-            copies, playing = self.ticked(album["release_group"])
-            kept[album["release_group"]] = album | {"copy": sum(copies[playing]["sides"]) if copies else None}  # songs on the copy that plays
+            group_id = album["release_group"]
+            copies, playing = self.ticked(group_id)
+            counts = copies[playing]["sides"] if copies else None
+            tracks = self.tracks_of(group_id, copies[playing], names) if counts and group_id in here else []  # what is on the copy that plays
+            kept[group_id] = album | {"copy": tuple(titles(t[0]) if t[0] else frozenset() for t in tracks), "tracks_on": tracks}
         items, following = timeline.page(plays, more, functools.cache(store.seen if store else lambda group_id: None), kept,
                                          lambda a, b: seconds(b["started"]) - seconds(a["heard"] or a["started"]),
                                          over=older or bool(plays) and ago(plays[0]) > CONTINUES)
@@ -1060,6 +1390,8 @@ class Api:
         for item in items:
             if item["type"] == "album":
                 item["disc"] = self.shown(discs.get(item["release_group"]))
+                if "discogs" in kept.get(item["release_group"], {}):
+                    item["discogs"] = kept[item["release_group"]]["discogs"]
                 for times, names in ((item, ("ends",)), (item["upcoming"] or {}, ("starts", "ends"))):
                     times.update({k: iso(times[k]) for k in names if times.get(k)})
             if self.cache and not item.get("saved_cover"):
@@ -1067,6 +1399,16 @@ class Api:
                 if want:
                     self.cache.want(item["cover"])
         return items, following
+
+    def tracks_of(self, group_id, copy, names):
+        """[title, artist, seconds] of each song on a copy someone has, in its order; a title is "" while nobody knows the song."""
+        store, album = self.saved, self.saved.get(group_id)
+        plays = self.known_as(store.played(group_id), names) if copy["kind"] == "record" else []
+        found = copy["kind"] == "record" and sides.of(copy, store.sides(group_id) or [], album.listing, plays, plays, sides.others_of(self.ticked(group_id)[0], copy))
+        artists = {name: track[1] for tracks in album.listing for track in tracks for name in titles(track[0])}
+        by = lambda title: next((artists[name] for name in titles(title) if name in artists), None if album.several else album.artist)
+        return [[title, by(title), long] for _, tracks in found for title, long in tracks] if found else [
+            [title, by(title), None] for title in store.songs(group_id, copy["sides"])]
 
     # Who may change things.
     async def sign_in(self, request):

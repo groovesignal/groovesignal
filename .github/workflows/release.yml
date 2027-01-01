@@ -3,14 +3,19 @@
 #   image    the image and the add-on for HTTPS go to GHCR as 1.0.0, for arm64 and amd64, and are started from there
 #   release  a GitHub release with the firmware. Then "latest" becomes 1.0.0, and the website is made (website.yml)
 # For a trial, v1.0.0-rc1 does the same without the last two. If a run fails halfway, run its failed jobs again.
+# A push to next, the branch with the newest changes, makes the nightly: the same images under the tag "nightly", which moves only
+# after they were started.
 name: Tests and release
 on:
   push:
-    branches: [main]
+    branches: [main, next]
     tags: ["v[0-9]+.[0-9]+.[0-9]+", "v[0-9]+.[0-9]+.[0-9]+-*"]
   pull_request:
 permissions:
   contents: read
+concurrency:  # only the newest push makes a nightly; no other run waits or stops
+  group: ${{ github.ref == 'refs/heads/next' && 'nightly' || github.run_id }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-24.04
@@ -35,7 +40,7 @@ jobs:
           docker build -q -t https https
           .github/try-images.sh "$(docker compose config --images)" https
   image:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/next'
     needs: [test, firmware]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -52,7 +57,15 @@ jobs:
         with:
           name: setup
           path: setup
-      - run: |
+      - name: Take the signed firmware
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [ "$GITHUB_REF" = refs/heads/next ] && ! python3 -m scripts.sign_firmware --check setup; then
+            echo "The firmware changed and is not signed yet, so this nightly has the one of the last release."
+            gh release download --dir setup --clobber
+          fi
           python3 -m scripts.sign_firmware --check setup
           if [ -f firmware/release/signed.json ]; then cp setup/firmware.bin firmware/release/; fi
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
@@ -61,32 +74,48 @@ jobs:
         run: |
           image=ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
           grep -q "image: $image:" compose.yaml || { echo "compose.yaml names another image than $image"; exit 1; }
-          echo "image=$image" >> "$GITHUB_OUTPUT"
+          case "$GITHUB_REF" in
+            refs/tags/v*) tag=${GITHUB_REF_NAME#v} version=$tag ;;
+            *) tag=nightly-unchecked version=nightly-$(date -u +%F) ;;
+          esac
+          printf '%s\n' "image=$image" "tag=$tag" "version=$version" >> "$GITHUB_OUTPUT"
       - name: Build and push
         env:
           TOKEN: ${{ github.token }}
           IMAGE: ${{ steps.name.outputs.image }}
+          TAG: ${{ steps.name.outputs.tag }}
+          VERSION: ${{ steps.name.outputs.version }}
         run: |
-          version=${GITHUB_REF_NAME#v}
           labels=(--label org.opencontainers.image.source="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
-            --label org.opencontainers.image.version="$version" --label org.opencontainers.image.revision="$GITHUB_SHA")
+            --label org.opencontainers.image.version="$VERSION" --label org.opencontainers.image.revision="$GITHUB_SHA")
           echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          docker buildx build --push --platform linux/arm64,linux/amd64 --tag "$IMAGE:$version" "${labels[@]}" \
-            --build-arg REVISION="$version ($(echo "$GITHUB_SHA" | cut -c1-7))" .
-          docker buildx build --push --platform linux/arm64,linux/amd64 --tag "$IMAGE-https:$version" "${labels[@]}" https
+          docker buildx build --push --platform linux/arm64,linux/amd64 --tag "$IMAGE:$TAG" "${labels[@]}" \
+            --build-arg REVISION="$VERSION ($(echo "$GITHUB_SHA" | cut -c1-7))" .
+          docker buildx build --push --platform linux/arm64,linux/amd64 --tag "$IMAGE-https:$TAG" "${labels[@]}" https
       - name: Start what was published
         env:
           IMAGE: ${{ steps.name.outputs.image }}
+          TAG: ${{ steps.name.outputs.tag }}
           PRIVATE: ${{ github.event.repository.private }}
         run: |
-          version=${GITHUB_REF_NAME#v}
           # Without signing in, like everybody else. A new package on GHCR starts private.
           if [ "$PRIVATE" = false ]; then docker logout ghcr.io; fi
           for platform in linux/amd64 linux/arm64; do
-            for each in "$IMAGE:$version" "$IMAGE-https:$version"; do
+            for each in "$IMAGE:$TAG" "$IMAGE-https:$TAG"; do
               docker pull -q --platform "$platform" "$each" || { echo "::error::Nobody can download $each. Is its package on GHCR public?"; exit 1; }
             done
-            .github/try-images.sh "$IMAGE:$version" "$IMAGE-https:$version" "$platform"
+            .github/try-images.sh "$IMAGE:$TAG" "$IMAGE-https:$TAG" "$platform"
+          done
+      - name: Make it the nightly
+        if: github.ref == 'refs/heads/next'
+        env:
+          TOKEN: ${{ github.token }}
+          IMAGE: ${{ steps.name.outputs.image }}
+          TAG: ${{ steps.name.outputs.tag }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          for each in "$IMAGE" "$IMAGE-https"; do
+            docker buildx imagetools create --tag "$each:nightly" "$each:$TAG"
           done
   firmware:
     runs-on: ubuntu-24.04

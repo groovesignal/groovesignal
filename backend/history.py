@@ -10,6 +10,7 @@ import sqlite3
 import time
 
 from .albums import alike, shares_artist, titles
+from .timeline import ending
 
 COLUMNS = ("started", "heard", "track_id", "title", "artist", "album", "isrc", "artwork", "cover", "release_group")
 KEEP_IN_MEMORY = 200
@@ -74,17 +75,20 @@ class History:
         a new play; when it began at the same moment (began: the time of its first second) it is the same one. So is a
         paused song that goes on from where it stopped (one paused for 73 s was listed twice). After a restart
         Shazam may answer with another entry for the recording: then the name and the moment it began tell (3 of 485 plays,
-        at most 2.3 s apart; songs really played twice were 68 s or more)."""
-        last = self.run("SELECT id, began, track_id, isrc, heard, title, artist FROM plays ORDER BY id DESC LIMIT 1")
+        at most 2.3 s apart; songs really played twice were 68 s or more). One that comes back in its last seconds keeps its start:
+        most likely the record was turned over and the next side fades in (timeline.false_start)."""
+        last = self.run("SELECT id, began, track_id, isrc, heard, title, artist, length FROM plays ORDER BY id DESC LIMIT 1")
         last = last and last.fetchone()
         if last and None not in (began, last[1]):
-            play_id, last_began, track_id, isrc, last_heard, title, artist = last
+            play_id, last_began, track_id, isrc, last_heard, title, artist, length = last
             same = track_id == play.get("track_id") or isrc and isrc == play.get("isrc")
             if abs(began - last_began) < SAME_PLAY:
                 same = same or (alike(titles(title or ""), titles(play.get("title") or ""))
                                 and shares_artist(artist or "", play.get("artist") or ""))
             else:
                 same = same and resumed(began, play.get("heard"), last_began, last_heard)
+                if same and ending(began, play["heard"], length):
+                    began = last_began
             if same:
                 self.update(play_id, heard=play.get("heard"), began=began)
                 return play_id
@@ -112,9 +116,9 @@ class History:
     def plays(self, limit, before=None, removed=True):
         """Plays, newest first; before continues from an earlier page's last id. removed=False leaves out what was taken off
         the timeline. chosen: put on its album, or on its own, by hand."""
-        rows = self.run(f"SELECT id, {', '.join(COLUMNS)}, began, removed, chosen FROM plays WHERE id < ? "
+        rows = self.run(f"SELECT id, {', '.join(COLUMNS)}, began, length, removed, chosen FROM plays WHERE id < ? "
                         f"{'' if removed else 'AND removed IS NULL '}ORDER BY id DESC LIMIT ?", (before or 2 ** 62, limit))
-        return [dict(zip(("id", *COLUMNS, "began"), row)) | {"removed": bool(row[-2]), "chosen": bool(row[-1])} for row in rows] if rows else []
+        return [dict(zip(("id", *COLUMNS, "began", "length"), row)) | {"removed": bool(row[-2]), "chosen": bool(row[-1])} for row in rows] if rows else []
 
     def after(self, play_id, limit):
         """Plays stored after this one, oldest first, with their length when it is known; also those taken off the timeline."""

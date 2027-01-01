@@ -50,7 +50,15 @@ docker exec -it groovesignal python -m backend.control password
 
 ## Back up and restore
 
-These commands save your songs, albums, settings and the microphone's key to `groovesignal-backup.db` in the current folder, usually your user folder:
+One file has everything you'd miss: your albums and their sides, your own pictures, your plays and settings, the microphone's key, and any ListenBrainz, Last.fm and Discogs logins. To save it, open Settings and press **Download** under **Backup**. Do it now and then, and whenever you've added a lot of albums. Keep the file private, and not only on the computer that runs GrooveSignal.
+
+To restore it, press **Choose a file** in the same place. You'll see what's in the backup before anything changes. Then press **Restore**. GrooveSignal restarts. Your password stays the one you use now, and so does what you've set about who may see or change things.
+
+GrooveSignal also makes a copy itself every day and keeps the last 7. They're under **Copies on the receiver**, for when something was removed or changed by mistake. They're on the same disk, so they don't help if it breaks.
+
+### With commands
+
+You only need these if Settings doesn't open, or if your version doesn't have **Backup** there yet. They save the same file as `groovesignal-backup.db` in the current folder, usually your user folder:
 
 ```sh
 docker stop groovesignal
@@ -60,28 +68,35 @@ docker start groovesignal
 
 On a Raspberry Pi or a server, also run `sudo chown $USER groovesignal-backup.db`. Otherwise you can't copy the file anywhere else.
 
-Keep the copy private. It has the key, your history and any ListenBrainz and Last.fm logins.
+Keep the copy private. It has the key, your history and any ListenBrainz, Last.fm and Discogs logins.
 
-To restore it, run these in the folder with the copy. **They replace what's there now.** Run them one at a time. If a line gives an error, fix that and run it again before you go on. Your copy stays as it is, so you can always start over.
+To restore it, run these in the folder with the copy. **They replace what's there now**, also the password. Run them one at a time. If a line gives an error, fix that and run it again before you go on. Your copy stays as it is, so you can always start over.
 
 ```sh
 docker stop groovesignal
 docker cp groovesignal-backup.db groovesignal:/data/history.db
-docker run --rm -u 0 --volumes-from groovesignal --entrypoint sh ghcr.io/groovesignal/groovesignal -c "rm -f /data/history.db-wal /data/history.db-shm; chown 65534:65534 /data/history.db"
+docker run --rm -u 0 --volumes-from groovesignal --entrypoint sh ghcr.io/groovesignal/groovesignal -c "rm -f /data/history.db-wal /data/history.db-shm /data/history.db-journal /data/backups/waiting.db; chown 65534:65534 /data/history.db"
 docker start groovesignal
+```
+
+If you never downloaded a backup, use one of the daily copies. This lists them:
+
+```sh
+docker run --rm --volumes-from groovesignal --entrypoint ls ghcr.io/groovesignal/groovesignal /data/backups
+```
+
+Pick the newest one that has only a date as its name. Put that date in this line, and then restore it as above:
+
+```sh
+docker cp groovesignal:/data/backups/2027-01-15.db groovesignal-backup.db
 ```
 
 ## Move to another computer
 
-1. On the old computer, [back up](#back-up-and-restore) GrooveSignal, then run `docker stop groovesignal`. If it keeps running, the microphone stays with it.
-2. On the new computer, follow [its guide](getting-started.md) until GrooveSignal runs, and stop before you choose a password. If you set a key or password of your own in `.env`, put the same lines in the new `.env` before you start it.
-3. Copy `groovesignal-backup.db` to the new computer:
-   - **To a Mac or PC:** put it in your user folder, for example with a USB stick. On a Mac, choose **Go**, then **Home** in the Finder. On Windows, it's the folder with your name in `C:\Users`.
-   - **To a Raspberry Pi or a server:** on the old computer, go to the folder with the copy. Then run this with the new computer's user name and address: `scp groovesignal-backup.db you@192.168.1.20:`
-   - **To Unraid:** [its guide](guide-unraid.md#good-to-know) says where to put it, and you can skip step 4.
-
-4. On the new computer, type `cd ~` to go to your user folder and [restore](#back-up-and-restore) the copy. It has your password and the microphone's key in it.
-5. Unplug the microphone and plug it back in. It finds the new computer after around 5 minutes. If it's on its own network, or the new computer uses another port for it, [set it up again](#new-wi-fi-or-a-new-address).
+1. On the old computer, open Settings and press **Download** under **Backup**. Then run `docker stop groovesignal`. If it keeps running, the microphone stays with it.
+2. On the new computer, follow [its guide](getting-started.md) until you've chosen a password, and leave out the microphone. If you set a key of your own in `.env`, put the same line in the new `.env` before you start it.
+3. Open Settings there, press **Choose a file** under **Backup** and pick your backup. Then press **Restore**.
+4. Unplug the microphone and plug it back in. It finds the new computer after around 5 minutes. If it's on its own network, or the new computer uses another port for it, [set it up again](#new-wi-fi-or-a-new-address).
 
 When everything works, change your bookmarks and [remove GrooveSignal](#remove-it) from the old computer. If you [set up HTTPS](https.md), start the add-on on the new computer, enter the new address at DuckDNS, and remove the old add-on.
 
@@ -90,6 +105,21 @@ When everything works, change your bookmarks and [remove GrooveSignal](#remove-i
 Settings shows the version you have under **Status**. To go back to 0.1.0, for example, follow [the update](#groovesignal), but add `:0.1.0` to the end of the first and the third line.
 
 The microphone keeps its newer software. If it stops listening after this, go back to the newer version of GrooveSignal.
+
+## Try the newest changes
+
+New features and fixes go into the nightly version first and come out in a release later. If you're waiting for one, you can switch today. Nightlies pass the automatic tests, but hardly anyone has used them yet, so something may not work.
+
+First, back up GrooveSignal [with these commands](#back-up-and-restore) or [on Unraid](guide-unraid.md#good-to-know). You may need the copy to go back. Then:
+
+- **Mac, Windows or Raspberry Pi:** follow [the update](#groovesignal), but add `:nightly` to the end of the first and the third line.
+- **Docker Compose:** put `GROOVESIGNAL_VERSION=nightly` in `.env` and [update](server.md#update).
+- **Synology:** add `:nightly` to the end of the `image:` line in the project's text, then [update](guide-synology.md#good-to-know).
+- **Unraid:** edit the container, add `:nightly` to the end of **Repository** and press **Apply**.
+
+Settings then shows a version such as `nightly-2026-02-14` under **Status**. It doesn't tell you when there's a newer nightly. To get it, update the same way again.
+
+**To go back to the releases,** wait for one that has the change you wanted. Then take `nightly` out again and update.
 
 ## Remove it
 

@@ -511,6 +511,11 @@ class Stored(unittest.TestCase):
         hub.record(recognition("new", "1", offset=40.0))
         again, first = hub.plays(10)
         self.assertEqual([first["started"], again["started"]], [api_iso(1000), api_iso(1225)])
+        for seconds, offset, back in ((100, 55.0, 55), (264, 260.0, 0), (40, 38.0, 0)):  # in its last seconds nobody heard it start
+            hub.record(dict(event="length", track_id="1", seconds=seconds))
+            self.t += 36000
+            hub.record(recognition("new", "1", offset=offset))
+            self.assertEqual(hub.plays(1)[0]["started"], api_iso(self.t - back))
 
     def test_a_paused_song_is_one_play(self):
         self.play("1", offset=9.0)
@@ -616,6 +621,14 @@ class Http(unittest.IsolatedAsyncioTestCase):
         if headers.get("content-type", "").startswith("image/"):
             return int(lines[0].split()[1]), headers, body
         return int(lines[0].split()[1]), headers, json.loads(body) if body else None
+
+    async def test_every_page_names_the_branch_under_development(self):
+        await self.start()
+        for branch in (None, "dev:<new>"):
+            with mock.patch("backend.api.BRANCH", branch):
+                for path in ("/watch", "/timeline", "/albums", "/settings", "/nowhere"):
+                    self.assertEqual("dev:&lt;new&gt;</div>" in (await self.request("GET", path, accept="text/html"))[2], branch is not None, path)
+                self.assertNotIn("dev:", (await self.request("GET", "/pages.js"))[2])
 
     async def test_read_endpoints(self):
         await self.start()

@@ -385,7 +385,7 @@ class Recognizer:
 
     def confirm(self, match, now, took):
         self.current, self.matched_at = match, now
-        self.pending = self.pending_at = self.jump = self.ends = None
+        self.pending = self.pending_at = self.jump = self.ends = self.length_for = None
         self.likely = False
         self.tell(match)
         self.report(event="recognition", outcome="new", provider=match.provider, track_id=match.track_id,

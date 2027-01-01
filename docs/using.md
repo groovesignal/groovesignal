@@ -65,13 +65,13 @@ Take a break and finish the album within 12 hours, and it's still one listen. St
 The same song is often on several albums, so the first few songs may show the wrong cover. [Here's why](matching.md). If it stays wrong, tell GrooveSignal which album it is:
 
 1. On Timeline, press ⋯ on the album and choose **Wrong album?**
-2. Pick the right one. You can also search, or paste a link from musicbrainz.org, the music database that the albums come from.
+2. Pick the right one. You can also search, or paste a link from musicbrainz.org, the music database that the albums come from. If you've connected [Discogs](#discogs), type the album's name or the number on its sleeve and press **Search Discogs**.
 3. Leave **Save this album too** checked, so it's right next time.
 4. Press **Use this album**.
 
-If an album isn't in MusicBrainz, you can [add it there](https://musicbrainz.org/doc/How_to_Add_a_Release).
+If an album isn't in MusicBrainz, you can find it on Discogs or [add it there](https://musicbrainz.org/doc/How_to_Add_a_Release).
 
-If the songs of one album ended up apart, press ⋯ at the top, choose **Group songs**, check them and press **Find album**. If songs were grouped that don't belong together, press ⋯ on the album and choose **Split into single songs**.
+If a song ended up next to its album, drag it onto the album, on a phone by its six dots. GrooveSignal remembers it for next time. If the songs of one album ended up apart, press ⋯ at the top, choose **Group songs**, check them and press **Find album**. If songs were grouped that don't belong together, press ⋯ on the album and choose **Split into single songs**.
 
 ## Save an album
 
@@ -85,19 +85,53 @@ Now playing also shows the year a saved album first came out, even if yours is a
 
 For a saved album, Now playing can show the side and track and count down to the flip. It can also tell you to put on the next record of a set, or that a CD is over. Turn on **Flip countdown** in Settings.
 
-GrooveSignal notices the pause when you flip the record, and learns where each side ends. That can take a few listens.
+GrooveSignal notices the pause when you flip the record, and learns where each side ends. That can take a few listens. Until then, the timeline says **Learning the sides**. Press it if you'd rather type them in.
 
 A record and a stream sound the same to it, and some albums come in versions with different sides. If the countdown is wrong, press the cover on Albums. Under **Your copy**, press **Change** and choose:
 
 - **Stream**, if you stream it and there's nothing to flip.
 - Your edition from the list, if the flip comes at the wrong moment.
-- **Another record: enter its sides**, if your edition isn't listed. [Here's how to type them](#type-in-the-sides-yourself).
+- **Edit** next to your record (or **Enter its sides**), if your edition isn't listed. [Here's how to type them](#type-in-the-sides-yourself). You can type any version, even one that isn't in any database: GrooveSignal learns its songs as you play it. The first time, it knows how many songs are left but not which ones, so the countdown says **about** until the last song of the side. After that, it knows.
+- **Find it on Discogs**, if you want the songs and the countdown right away. It needs [a free Discogs account](#discogs).
 
-If you own the album more than once, press **Add another copy**. GrooveSignal usually knows which one is playing after the first side. Until then, you can choose it on Now playing.
+Once the sides are known, **Songs** lists them by side. Songs that are only on other versions are at the end, under **Not on this record**. Songs it still has to learn say **not heard yet**. If the page says **Song order from another version**, the order may differ on yours.
+
+Some old sets were made for a record changer, with sides A and D on one record and B and C on the other. Tick **Sides A and D are on the same record** under **Your copy**, and Now playing says when to change the record and when to flip it. If your copy says **Best guess**, press **Change** and pick it first.
+
+If you own the album more than once, or also stream it, press **Add another copy**. GrooveSignal usually knows which one is playing after the first side. Until then, you can choose it on Now playing.
+
+### Discogs
+
+MusicBrainz doesn't have every record. [Discogs](https://www.discogs.com) has many more, and knows what's on each side. To connect it:
+
+1. Sign in to Discogs, open its [developer settings](https://www.discogs.com/settings/developers) and press **Generate new token**.
+2. In GrooveSignal, open Settings, paste the token under **Discogs** and press **Connect**.
+
+Discogs' [API terms](https://support.discogs.com/hc/en-us/articles/360009334593-API-Terms-of-Use) apply to your token.
+
+Then, on Albums:
+
+- **If the album is missing,** press **Add album** and search for it. If MusicBrainz doesn't have it, GrooveSignal searches Discogs. You can also press **Search Discogs** yourself.
+- **If the wrong album shows on Timeline,** press ⋯, then **Wrong album?**, type the name and press **Search Discogs**.
+- **If you've saved it but the sides are wrong,** press the cover, then **Change** under **Your copy**, and **Find it on Discogs**.
+
+Pick the record with the number on your sleeve, such as `VE-2-2511`. You can search by the album's name, that number or the barcode. From then on, GrooveSignal knows the album by its songs.
+
+When you play or look at an album from Discogs, GrooveSignal gets its songs and sides from there again, at most every six hours. If Discogs is down, you keep what you have.
+
+An album from Discogs gets its cover from MusicBrainz, if the album is there too. If not, it shows one of our own sleeves until you play it, and then the cover from Shazam. You can also [use your own picture](#use-your-own-picture).
+
+This application uses Discogs’ API but is not affiliated with, sponsored or endorsed by Discogs. ‘Discogs’ is a trademark of Zink Media, LLC.
+
+### Use your own picture
+
+No cover, or the wrong one? Press the album's cover, then **Change cover** and **Use your own picture**. On a phone, you can take a photo of the sleeve. Keep the sleeve in the middle, as the picture is cut to a square.
+
+It shows on every page. A Tuneshine shows it too, if it gets its covers from your receiver. The picture stays on your receiver.
 
 ### Type in the sides yourself
 
-1. On Albums, press the cover. Under **Your copy**, press **Change** and choose **Another record: enter its sides**.
+1. On Albums, press the cover. Under **Your copy**, press **Change**, then **Edit** next to your record or **Enter its sides**.
 2. Type how many songs are on each side, with a + between them. For three songs on sides A, B and C and five on side D, type `3+3+3+5`.
 3. Press **Use**.
 

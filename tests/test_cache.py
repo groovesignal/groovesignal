@@ -214,6 +214,18 @@ class Lookups(test_saved.Saved):
             self.mb.get("isrc/USSM16801013")
         self.assertEqual(len(self.asked), 5)
 
+    def test_a_fresh_look_asks_again_and_keeps_the_new_answer(self):
+        first = self.mb.get("isrc/USMC15385420")
+        self.asked.clear()
+        self.assertEqual((self.mb.get("isrc/USMC15385420", fresh=True), len(self.asked)), (first, 1))
+        self.assertEqual((self.mb.get("isrc/USMC15385420"), len(self.asked)), (first, 1))
+        self.start(online=False)
+        self.asked.clear()
+        self.mb.interval, self.mb.sleep = 1, lambda seconds: None  # as with the public one
+        with self.assertRaises(urllib.error.URLError):  # an old answer would look like "still nothing"
+            self.mb.get("isrc/USMC15385420", fresh=True)
+        self.assertEqual((len(self.asked), self.mb.get("isrc/USMC15385420")), (2, first))
+
     def test_the_sides_need_no_second_look_at_the_track_lists(self):
         self.mb.read(self.mb.group(OK))
         asked = len(self.asked)

@@ -33,6 +33,7 @@ from functools import lru_cache
 from . import AGENT, fetch
 
 PUBLIC = "https://musicbrainz.org/ws/2"
+DISCOGS = "d15c0650-0000-4000-8000-"  # what the id of an album from Discogs begins with (discogs.py), which MusicBrainz knows nothing of
 MAX_GROUPS = 25  # release groups checked per song, to bound lookups on public MusicBrainz
 RETRIES = 3  # more tries for a lookup the public service turned away, after 1, 2 and 4 seconds
 MAX_KNOWN = 300  # release groups remembered per song for the album-order check
@@ -45,6 +46,11 @@ RESUMES = 12 * 3600  # seconds a record may rest and still go on where it stoppe
 STRAY = 180  # seconds since the album playing was last heard, within which other answers in between count as strays (lookups included)
 SWAP = 35  # seconds from when a song was last heard (checked every 30) to the next one's start: too short to change records
 PROVED = "album order", "saved album"  # the reasons that say which record plays, not only where a song is from
+
+
+def album_id(number):
+    """The id an album gets that is saved from a release on Discogs."""
+    return f"{DISCOGS}{number:012d}"
 
 
 def norm(text):
@@ -61,6 +67,23 @@ def norm(text):
 # took 18 MB to read, too much for a receiver allowed 64.
 ANSWER = 40_000_000  # bytes MusicBrainz may answer with
 ALIASES = re.compile(rb'"aliases":\[[^"\]]*+(?:"(?:[^"\\]|\\.)*+"[^"\]]*+)*+\]')
+
+
+def title_words(title):
+    """The words of a title, those in brackets too: "My Kind of Town (Reprise)" is not "My Kind of Town"."""
+    return frozenset(norm(re.sub(r"[()\[\]]", " ", title or "")).split())
+
+
+# Words that make a track another recording than the one without them, unlike "Remastered 2009" or "At the Sands".
+OTHER_TAKE = frozenset("reprise demo instrumental vocal acoustic alternate alternative edit intro outro remix take part".split())
+
+
+def distance(title, printed):
+    """How far apart two titles of a song are: by the words that say which recording it is, by those that may only be about the whole
+    album, then by all of them."""
+    number = lambda text: frozenset(re.findall(r"\b(?:take|part|pt)\b\W*(\w+)", text.casefold()))  # not the one in "Live at Studio 54"
+    apart = title_words(title) ^ title_words(printed)
+    return len(apart & OTHER_TAKE) + len(number(title) ^ number(printed)), len(apart & {"live", "mix"}), len(apart)
 
 
 def credit(entity):
@@ -85,7 +108,7 @@ def same_artist(a, b):
 
 
 def names(credit_text):
-    parts = re.split(r"\s*(?:&|,|;|\band\b|\bfeat\.?|\bft\.?|\bwith\b|\bx\b)\s*", spaced(credit_text).casefold())
+    parts = re.split(r"\s*(?:&|\+|,|;|\s[/\u2022\u00b7]\s|\band\b|\bfeat(?:uring)?\b\.?|\bft\b\.?|\bwith\b|\bx\b|\bvs\b\.?|\bmeets\b)\s*", spaced(credit_text).casefold())
     # "His Orchestra" is no name: Percy Faith's and John Scott Trotter's are two.
     return {norm(n) for n in parts if norm(n) and not re.match(r"(?:his|her|their) ", norm(n))}
 
@@ -202,6 +225,7 @@ class Album:
     saved: bool = False  # saved by the user (saved.py)
     several: bool = False  # saved: most tracks are by other artists than the album's
     listing: list = field(default_factory=list)  # saved: [title, artist, seconds] per track, per edition
+    printed: dict = field(default_factory=dict)  # saved: {artist there: [what sleeves call them]}, where that differs
     local_cover: bool = False  # saved: the receiver has its own copy of the cover
 
     @property
@@ -273,14 +297,16 @@ class MusicBrainz:
         other.ask, other.agent = lambda path, query, **more: self.ask(path, query, wanted, **more), self.agent
         return other
 
-    def get(self, path, **query):
-        """One lookup, from the cache when it was asked before."""
+    def get(self, path, fresh=False, **query):
+        """One lookup, from the cache when it was asked before; fresh: asked again in any case, for something added since."""
+        if DISCOGS in path or DISCOGS in str(query.get("release-group")):
+            return {}
         name = f"{path}?{urllib.parse.urlencode(sorted(query.items()))}"
-        known, recent = self.cache.answer(name) if self.cache else (None, False)
+        known, recent = self.cache.answer(name) if self.cache and not fresh else (None, False)
         if recent:
             return known
         try:
-            answer = self.ask(path, query, **({} if known is None else {"tries": 1}))
+            answer = self.ask(path, query, **({"tries": 2} if fresh else {} if known is None else {"tries": 1}))
         except (OSError, ValueError):
             if known is None:
                 raise
@@ -372,7 +398,7 @@ class MusicBrainz:
         with self.busy:
             for album in self.saved.find(match) if self.saved else ():
                 # A collection may hold a shorter edit, so it counts only while it plays.
-                if (not album.several or self.record[0] == album.group_id) and (seconds := self.saved_track(album, match)[2]):
+                if (not album.several or self.record[0] == album.group_id) and (seconds := self.saved_length(album, match)):
                     return seconds
             self.albums_with(match)
             return self.durations.get(self.key(match))
@@ -768,6 +794,8 @@ class MusicBrainz:
 
     def front(self, source):
         """The address of a front cover in the Cover Art Archive, or ""."""
+        if DISCOGS in source:
+            return ""
         # The archive's lookup can take seconds; the server it named last time tells sooner that the file is still there.
         name = f"front/{source}"
         known, recent = self.cache.answer(name) if self.cache else (None, False)
@@ -910,9 +938,22 @@ class MusicBrainz:
     def saved_track(album, match):
         """The saved album's entry for this song, [title, artist, seconds], or None. The artist must agree: "White
         Christmas" is on thousands of records."""
+        return next(MusicBrainz.saved_tracks(album, match), None)
+
+    @staticmethod
+    def saved_tracks(album, match):
+        """All its entries for this song: editions differ, and a reprise goes by the same name in titles()."""
         names = called(match)
-        return next((t for edition in album.listing for t in edition
-                     if names & titles(t[0]) and shares_artist(t[1], match.artist)), None)
+        return (t for edition in album.listing for t in edition if names & titles(t[0])
+                and any(shares_artist(name, match.artist) for name in (t[1], *album.printed.get(t[1], ()))))
+
+    @staticmethod
+    def saved_length(album, match):
+        """The seconds a saved album gives this song, or None: of the entry whose title is closest to the one heard."""
+        def rank(track):
+            other, version, apart = distance(match.title, track[0])
+            return other, version, not track[2], apart
+        return min(MusicBrainz.saved_tracks(album, match), key=rank, default=(None, None, None))[2]
 
     @staticmethod
     def opened(match, previous, current, showing, own, quiet=None):
@@ -1033,6 +1074,8 @@ class MusicBrainz:
         """(the Album this play belongs to, why), or (None, "") when MusicBrainz cannot tell. previous is the song heard
         just before this one, if any; quiet: the seconds from when it was last heard to the start of this one."""
         playing, last, _ = self.home
+        if self.saved and match.isrc:
+            match.also.update(self.saved.names().get(match.isrc, ()))
         if previous is not None and playing is not None and self.key(previous) != self.key(last) and self.expected(match) is not None:
             # As if the stray answers had never come: they would send the next songs off to be looked up as well.
             while self.key(self.run[-1]) != self.key(last):
@@ -1053,8 +1096,12 @@ class MusicBrainz:
             self.learn(match, playing)
         holders = self.saved.find(match) if self.saved else []
         # The user's own copies by the artist; the one with the song nearest its start first, as records start there. A
-        # live take is another recording.
-        own = sorted((a for a in holders if not a.several and live(match.title) == live(self.saved_track(a, match)[0])),
+        # live take is another recording, unless Shazam names that very album: a live album prints its songs without "live". Seen live:
+        # Sinatra at the Sands began as a best-of that opens with its first song. "OK Computer (Live)" is not OK Computer.
+        named = lambda a: norm(match.album) and norm(match.album) == norm(a.title) and live(match.album) == live(a.title)
+        # Nor does it have to print it when Shazam says so. Seen live: "Fly Me to the Moon" from the studio went to Sinatra at the Sands.
+        there = lambda a: live(self.saved_track(a, match)[0]) or self.saved.concert(a.group_id, match)
+        own = sorted((a for a in holders if not a.several and (live(match.title) == there(a) or named(a))),
                      key=lambda a: next((i for i, names in enumerate(a.order) if names & called(match)), len(a.order)))
         showing = next((a for a in holders if current is not None and a.group_id == current.group_id), None)
         album = self.opened(match, previous, current, showing, own, quiet)

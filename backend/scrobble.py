@@ -15,6 +15,7 @@ import urllib.parse
 import urllib.request
 
 from . import AGENT, fetch
+from .albums import DISCOGS
 from .history import LONGEST_PAUSE, SAME_PLAY
 from .hub import seconds
 
@@ -34,24 +35,18 @@ class Refused(Exception):
         self.code, self.wait = code, wait
 
 
-class Scrobbler:
-    """What the services share. Used from the event loop; only what talks to them, ask() and submit(), runs in a worker thread."""
-    OLDEST = float("inf")  # seconds after which a play is refused
-    # Errors to try again after, and those about what was sent. Any other is about the account, and ends in telling the user.
-    RETRY, WRONG = set(), set()
+class Account:
+    """Someone's own account at a service (also Discogs, discogs.py): what proves who they are, kept with the settings."""
     WORDS = {}  # what errors mean while connecting
 
-    def __init__(self, settings, api, urlopen=urllib.request.urlopen):
-        self.settings, self.api, self.urlopen = settings, api, urlopen
-        self.kept = {}  # user, after (the last play judged) and the secrets; another dict for another connection
+    def __init__(self, settings, urlopen=urllib.request.urlopen):
+        self.settings, self.urlopen = settings, urlopen
+        self.kept = {}  # user and the secrets, for a scrobbler also after (the last play judged); another dict for another connection
         if settings.path:
             with contextlib.suppress(sqlite3.Error), settings.open() as db:
                 self.kept = {name.partition("_")[2]: value for name, value in
                              db.execute("SELECT name, value FROM settings WHERE name GLOB ?", (self.name + "_*",))}
         self.refused = None  # the error that ended the connection
-        self.failures = self.not_before = 0
-        self.announced = None  # the play sent as playing now
-        self.unsaved = False  # the last play judged could not be stored
 
     def store(self, values):
         if self.settings.path:
@@ -63,7 +58,6 @@ class Scrobbler:
         with self.urlopen(urllib.request.Request(url, data, {"User-Agent": AGENT} | headers), timeout=10) as response:
             return json.loads(fetch.read(response, 1_000_000))
 
-    # Connecting.
     async def want(self, work):
         """What work gives; ValueError says in words why there is nothing."""
         try:
@@ -73,6 +67,31 @@ class Scrobbler:
         except Exception:  # no connection, or something else answered
             raise ValueError(f"Can't reach {self.title}. Try again.") from None
 
+    async def disconnect(self, data=None):
+        if self.settings.path:
+            with self.settings.open() as db:
+                db.execute("DELETE FROM settings WHERE name GLOB ?", (self.name + "_*",))
+        self.kept, self.refused = {}, None
+
+    def view(self):
+        """What the settings page shows."""
+        return {"user": self.kept.get("user"), "refused": self.refused}
+
+
+class Scrobbler(Account):
+    """What the two services share. Used from the event loop; only what talks to them, ask() and submit(), runs in a worker thread."""
+    OLDEST = float("inf")  # seconds after which a play is refused
+    # Errors to try again after, and those about what was sent. Any other is about the account, and ends in telling the user.
+    RETRY, WRONG = set(), set()
+
+    def __init__(self, settings, api, urlopen=urllib.request.urlopen):
+        super().__init__(settings, urlopen)
+        self.api = api
+        self.failures = self.not_before = 0
+        self.announced = None  # the play sent as playing now
+        self.unsaved = False  # the last play judged could not be stored
+
+    # Connecting.
     def connected(self, user, **secrets):
         # After the service ended a connection, the plays since then still go out. Otherwise only what plays from now on.
         newest = self.api.hub.history.plays(1)
@@ -83,15 +102,8 @@ class Scrobbler:
         self.refused = self.announced = None
         self.failures = self.not_before = 0
 
-    async def disconnect(self, data=None):
-        if self.settings.path:
-            with self.settings.open() as db:
-                db.execute("DELETE FROM settings WHERE name GLOB ?", (self.name + "_*",))
-        self.kept, self.refused = {}, None
-
     def view(self):
-        """What the settings page shows."""
-        return {"user": self.kept.get("user"), "refused": self.refused, "waiting": self.failures > 0}
+        return super().view() | {"waiting": self.failures > 0}
 
     # Sending.
     async def run(self):
@@ -239,7 +251,8 @@ class ListenBrainz(Scrobbler):
     def submit(self, kept, songs, now):
         listens = []
         for song in songs:
-            more = {"isrc": song["isrc"], "release_group_mbid": song["release_group"], "duration_ms": round((song["length"] or 0) * 1000),
+            ours = str(song["release_group"]).startswith(DISCOGS)  # the id of an album from Discogs, which is none of MusicBrainz's
+            more = {"isrc": song["isrc"], "release_group_mbid": None if ours else song["release_group"], "duration_ms": round((song["length"] or 0) * 1000),
                     "media_player": "GrooveSignal", "submission_client": "GrooveSignal"}
             about = {"artist_name": song["artist"], "track_name": song["title"], "release_name": song["album"],
                      "additional_info": {k: v for k, v in more.items() if v}}

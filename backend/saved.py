@@ -9,18 +9,80 @@ import time
 import zlib
 
 from . import fetch, sides
-from .albums import Album, MusicBrainz, called, credit, length, shares_artist, titles, track_lists
+from .albums import DISCOGS, Album, MusicBrainz, album_id, alike, called, credit, length, live, norm, shares_artist, titles, track_lists
 from .cache import fetch_image, larger
+from .timeline import reworded
 
 ARCHIVE = "https://coverartarchive.org"
 ID = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 MAX_EDITIONS = 10  # different running orders kept per album
-FIELDS = "release_group, title, artist, first_release, several, editions, art, cover IS NOT NULL"
+FIELDS = "release_group, title, artist, first_release, several, editions, art, cover IS NOT NULL, " \
+         "(SELECT group_concat(sides, char(10)) FROM pressings WHERE pressings.release_group = saved_albums.release_group), " \
+         "(SELECT group_concat(artist || char(9) || printed, char(10)) FROM sleeve_names WHERE sleeve_names.release_group = saved_albums.release_group)"
+
+HEARD = ("title", "isrc", "began", "started", "heard", "length")  # what the sides need to know of a play
+
+
+def packed(value):
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+
+OWN = "own:"  # what the address of a cover begins with that someone took themselves: only the receiver has it
+OWN_COVER = "?v=own"  # and how the path to the receiver's copy tells
+
+
+def public(art):
+    """A cover's address on the internet, or None."""
+    return None if not art or art.startswith(OWN) else art
+
+
+def songs_of(found):
+    """The songs of a release on Discogs, one after the other."""
+    return [track for _, tracks in found["sides"] for track in tracks]
+
+
+def counted(sides):
+    """How many songs are on each side."""
+    return [len(tracks) for _, tracks in sides]
+
+
+def placed(names, tracks):
+    """For each of these song titles its track ([title, ...]), or None. Each track is given once, and to the same title first: a song and its
+    reprise go by the same name in titles()."""
+    out, left = [None] * len(names), dict(enumerate(tracks))
+    known = {i: titles(track[0]) for i, track in left.items()}
+    plain = lambda text: re.sub(r"\W+", "", text.casefold())
+    for fits in (lambda name: lambda i: plain(name) == plain(left[i][0]), lambda name: lambda i, mine=titles(name): mine & known[i]):
+        for at, name in enumerate(names):
+            i = None if out[at] else next(filter(fits(name), left), None)
+            if i is not None:
+                out[at] = left.pop(i)
+    return out
+
+
+def not_on(names, tracks):
+    """Those of these song titles that are on none of the tracks ([title, ...]). A track is one song, so another take of it is not on the
+    record; a medley is all of its songs."""
+    whole = lambda text: re.sub(r"^(?:an?|the) (?=.)", "", norm(text)).replace(" ", "")
+    order = sorted(range(len(names)), key=lambda i: bool(re.search(r"[(\[]", names[i])))  # the song itself before its other takes
+    given = placed([names[i] for i in order], tracks)
+    left, out = [track for track in tracks if not any(track is one for one in given)], []
+    for i, track in zip(order, given):
+        if track:
+            continue
+        mine = titles(names[i])
+        near = [n for n, (title, *_) in enumerate(left) if alike(mine, titles(title))] or [n - 1 for n in reworded(names[i], left)]
+        if near:
+            left.pop(near[0])
+        elif not any(alike(mine, titles(title)) and whole(title) != whole(names[i]) for title, *_ in tracks):
+            out.append(i)
+    return [names[i] for i in sorted(out)]
 
 
 def cover_path(group_id, art):
     """Where the receiver serves its copy; it changes with the cover, so a browser may keep each one."""
-    return f"/api/albums/{group_id}/cover?v={zlib.crc32((art or '').encode()):08x}"
+    own = "own" if (art or "").startswith(OWN) else ""
+    return f"/api/albums/{group_id}/cover?v={own}{zlib.crc32((art or '').encode()):08x}"
 
 
 def from_env(report):
@@ -49,6 +111,11 @@ class SavedAlbums:
             db.execute("CREATE TABLE IF NOT EXISTS discs (release_group TEXT PRIMARY KEY, disc TEXT)")
             # The sides of saved albums' vinyl editions (sides.py), looked up when one plays.
             db.execute("CREATE TABLE IF NOT EXISTS sides (release_group TEXT PRIMARY KEY, editions TEXT)")
+            # Pressings someone found on Discogs (discogs.py), their sides as in the table above, with who each song is by. They stay apart
+            # from the editions of MusicBrainz: only here is anything changed when Discogs changes, or when someone picks another.
+            db.execute("CREATE TABLE IF NOT EXISTS pressings (release_group TEXT, number INTEGER, sides TEXT, PRIMARY KEY (release_group, number))")
+            # What a release on Discogs prints for an artist, where that is not their own name. Songs are found by either.
+            db.execute("CREATE TABLE IF NOT EXISTS sleeve_names (release_group TEXT, artist TEXT, printed TEXT, PRIMARY KEY (release_group, artist, printed)) WITHOUT ROWID")
             # The copies someone has of an album, [{kind, sides: songs on each}], and which of them played last.
             db.execute("CREATE TABLE IF NOT EXISTS copies (release_group TEXT PRIMARY KEY, copies TEXT, playing INTEGER)")
             # What the album was shown as until a copy was ticked, if someone had picked that.
@@ -82,9 +149,20 @@ class SavedAlbums:
 
     @staticmethod
     def album(row):
-        group_id, title, artist, first, several, editions, art, local = row
+        group_id, title, artist, first, several, editions, art, local, picked, sleeve = row
         editions = json.loads(editions)
+        orders = [[titles(track[0]) for track in edition] for edition in editions]
+        for sides in map(json.loads, (picked or "").split("\n") if picked else ()):
+            listing = [[track[0], track[2] if len(track) > 2 else None if several else artist, track[1]] for _, tracks in sides for track in tracks]
+            order = [titles(track[0]) for track in listing]
+            # Not when nobody knows who sings one of the songs, on a record by several artists.
+            if order not in orders and all(track[1] for track in listing):
+                editions.append(listing)
+                orders.append(order)
         album = Album(group_id, title, artist, first, art=art, saved=True, several=bool(several), local_cover=bool(local))
+        for name, other in (line.split("\t") for line in (sleeve or "").split("\n") if line):
+            album.printed.setdefault(name, []).append(other)
+        album.by = ", ".join([artist or "", *album.printed.get(artist, ())])
         album.listing = editions
         album.editions = tuple(tuple(titles(t[0]) for t in edition) for edition in editions)
         album.order = album.editions[0] if album.editions else ()
@@ -102,9 +180,18 @@ class SavedAlbums:
                          f"saved_names WHERE name IN ({', '.join('?' * len(names))})) ORDER BY saved DESC, rowid DESC", names)
         return [album for album in map(self.album, rows) if MusicBrainz.saved_track(album, match)]
 
+    def concert(self, group_id, match):
+        """Whether Shazam named this song as a live take when the album played, like at least half of what was heard from it."""
+        heard = {title for title, in self.rows("SELECT DISTINCT title FROM plays WHERE release_group = ? AND NOT coalesce(removed, 0)", (group_id,))}
+        takes = [title for title in heard if live(title)]
+        return 2 * len(takes) >= len(heard) and any(titles(title) & called(match) for title in takes)
+
     def call(self, isrc, title):
-        """Remember a title an album prints for a recording Shazam names differently."""
-        self.rows("INSERT OR IGNORE INTO printed VALUES (?, ?)", (isrc, title))
+        """Remember a title an album prints for a recording Shazam names differently. Whether it is new."""
+        return bool(self.rows("INSERT OR IGNORE INTO printed VALUES (?, ?) RETURNING 1", (isrc, title)))
+
+    def uncall(self, isrc, title):
+        self.rows("DELETE FROM printed WHERE isrc = ? AND title = ?", (isrc, title))
 
     def names(self):
         """{ISRC: the names albums print for it, where Shazam's title is another one}."""
@@ -148,9 +235,16 @@ class SavedAlbums:
 
     # For the API.
     def list(self):
-        keys = ("release_group", "title", "artist", "first_release", "cover", "saved")
+        keys, picked = ("release_group", "title", "artist", "first_release", "cover", "saved"), {}
+        for group_id, number in self.rows("SELECT release_group, number FROM pressings ORDER BY rowid DESC"):
+            picked.setdefault(group_id, []).append(f"https://www.discogs.com/release/{number}")
+        shown = {row[:2]: row[2] for row in self.rows(
+            "SELECT release_group, album, cover, max(id) FROM plays WHERE cover LIKE 'https://%' AND release_group IN "
+            "(SELECT release_group FROM saved_albums WHERE coalesce(art, '') = '' OR art LIKE ?) GROUP BY release_group, album", (OWN + "%",))}
         return [dict(zip(keys, row)) | {"tracks": len(songs := [t[0] for t in json.loads(row[6])[0]]), "songs": songs,
                                         "saved_cover": cover_path(row[0], row[4]) if row[7] else None}
+                | ({} if public(row[4]) else {"cover": shown.get((row[0], row[1]))})  # one from Discogs, or with someone's own picture
+                | ({"discogs": picked[row[0]]} if row[0] in picked else {})  # their terms want a link to where its data is from
                 for row in self.rows("SELECT release_group, title, artist, first_release, art, saved, editions, "
                                      "cover IS NOT NULL FROM saved_albums ORDER BY saved DESC")]
 
@@ -197,9 +291,27 @@ class SavedAlbums:
                     db.execute("DELETE FROM discs WHERE release_group = ?", (group_id,))
                     db.execute("INSERT INTO discs SELECT * FROM before_copies WHERE release_group = ?", (group_id,))
                 db.execute("DELETE FROM before_copies WHERE release_group = ?", (group_id,))
+            if copies != ticked:
+                self.tidy(db, group_id, copies)
         self.copies.pop(group_id, None)
         if copies:
             self.copies[group_id] = copies, playing
+
+    def set_changer(self, group_id, number, changer):
+        """Whether this copy is a set for a record changer. What the timeline shows the album as stays."""
+        copies, playing = self.copies[group_id]
+        copies = [copy | {"changer": changer} if i == number else copy for i, copy in enumerate(copies)]
+        with self.open() as db:
+            db.execute("UPDATE copies SET copies = ? WHERE release_group = ?", (json.dumps(copies), group_id))
+        self.copies[group_id] = copies, playing
+
+    @staticmethod
+    def tidy(db, group_id, copies):
+        """A pressing whose sides are those of no copy someone has was picked by mistake. The one an album is made from stays."""
+        wanted = [c["sides"] for c in copies or ()]
+        for number, kept in db.execute("SELECT number, sides FROM pressings WHERE release_group = ?", (group_id,)).fetchall() if copies else ():
+            if counted(json.loads(kept)) not in wanted and group_id != album_id(number):
+                db.execute("DELETE FROM pressings WHERE release_group = ? AND number = ?", (group_id, number))
 
     def known_copies(self, group_id):
         """(the copies its editions make likely, records first, the most common first; how many songs those have) of a saved album. Which
@@ -222,33 +334,217 @@ class SavedAlbums:
                 db.execute("UPDATE saved_albums SET first_release = ? WHERE release_group = ?", (first, group_id))
         return bool(first)
 
-    def sides(self, group_id):
-        """A saved album's vinyl editions by side, [] without one or when it is not saved, None when not looked up yet."""
+    def vinyl(self, group_id):
+        """A saved album's vinyl editions on MusicBrainz by side; [] without one or when it is not saved, None when not looked up yet."""
         rows = self.rows("SELECT sides.editions FROM saved_albums LEFT JOIN sides USING (release_group) WHERE release_group = ?", (group_id,))
         return [] if not rows else rows[0][0] and json.loads(rows[0][0])
 
+    def sides(self, group_id):
+        """The same with those someone picked on Discogs, which come first, the last one picked before the others."""
+        picked = [[[record, [track[:2] for track in tracks]] for record, tracks in json.loads(row[0])]
+                  for row in self.rows("SELECT sides FROM pressings JOIN saved_albums USING (release_group) WHERE release_group = ? ORDER BY pressings.rowid DESC", (group_id,))]
+        found = self.vinyl(group_id)
+        return picked + (found or []) if picked else found
+
+    @staticmethod
+    def same(album, songs):
+        """Whether songs from Discogs are this album's: at least half of them have to be on it."""
+        return sum(bool(titles(title) & album.tracks) for title, *_ in songs) * 2 >= len(songs)
+
+    def lacks(self, group_id, found):
+        """(songs it has, songs it should have) when a release leaves out the end of a side that is otherwise as on MusicBrainz's records of
+        this album, else None: also when one of those has as many, as a reissue can have a bonus song at the end of a side. Seen live: the first pressing found of Ella's Cole Porter Song Book has only half of side one on Discogs."""
+        names = lambda sides: [[titles(title) for title, *_ in tracks] for _, tracks in sides]
+        mine, printed = names(found["sides"]), [names(sides) for sides in self.vinyl(group_id) or []]
+        if any(list(map(len, edition)) == list(map(len, mine)) for edition in printed):
+            return None
+        for edition in printed:
+            if len(edition) == len(mine) and sum(map(len, edition)) > sum(map(len, mine)) and all(
+                    len(a) <= len(b) and 4 * sum(bool(x & y) for x, y in zip(a, b)) >= 3 * len(a) for a, b in zip(mine, edition)):  # some have typos
+                return sum(map(len, mine)), sum(map(len, edition))
+        return None
+
+    def songs(self, group_id, counts):
+        """The songs of the copy with this many on each side; of the most common edition when none has as many."""
+        listing = self.get(group_id).listing
+        found = next(([track for _, tracks in sides for track in tracks] for sides in self.sides(group_id) or []
+                      if counted(sides) == counts), None)
+        return [track[0] for track in found or next((e for e in listing if counts and len(e) == sum(counts)), listing[0])]
+
+    def by_side(self, group_id, copy, plays):
+        """(the songs on each side of this copy, the album's songs that are not on it, whether their order is from another version): of the
+        edition with as many on each side, and of several the one that fits all plays of the album. The flip countdown goes by the songs
+        of this listen first. None when no edition has as many, or nothing heard tells which CD it is."""
+        listing, editions = self.get(group_id).listing, self.sides(group_id) or []
+        found = sides.fitted(copy, editions, listing, plays, plays, sides.others_of(self.copies.get(group_id, ([], 0))[0], copy)) if copy["sides"] or plays else None
+        if not found:
+            return None
+        songs = [[track[0] for track in tracks] for _, tracks in found]
+        order = [titles(title) for side in songs for title in side]
+        like = [[titles(track[0]) for track in tracks] for tracks in [*listing, *([track for _, tracks in edition for track in tracks] for edition in editions)]]
+        return songs, not_on([track[0] for track in listing[0]], [[title] for side in songs for title in side if title]), found not in editions and order in like
+
+    def unlisted(self, group_id):
+        """The sides of someone's records that no known edition has: they were typed."""
+        known = [counted(edition) for edition in self.sides(group_id) or []]
+        return [copy["sides"] for copy in self.copies.get(group_id, ([], 0))[0] if copy["kind"] == "record" and copy["sides"] not in known]
+
+    def add_pressing(self, group_id, found):
+        """Keep the sides of a release (discogs.release) that someone picked for a saved album. Whether it is this album, as two records can
+        have the same number on the sleeve. Its songs and their order then tell this album as those of MusicBrainz's editions do. It takes
+        the place of one picked before with as many songs on each side: both would be the same copy."""
+        album = self.get(group_id)
+        if not album or not self.same(album, songs_of(found)):
+            return False
+        with self.open() as db:
+            for number, kept in db.execute("SELECT number, sides FROM pressings WHERE release_group = ?", (group_id,)).fetchall():
+                if number == found["number"] or counted(json.loads(kept)) == counted(found["sides"]) and group_id != album_id(number):
+                    db.execute("DELETE FROM pressings WHERE release_group = ? AND number = ?", (group_id, number))
+            self.write_pressing(db, album, found)
+        return True
+
+    @staticmethod
+    def write_pressing(db, album, found):
+        """With the lengths and artists MusicBrainz has, where it has them, and the lengths it had before. An album made from this release
+        gets its songs."""
+        group_id, number, own = album.group_id, found["number"], album.group_id == album_id(found["number"])
+        row = db.execute("SELECT editions FROM saved_albums WHERE release_group = ?", (group_id,)).fetchone()
+        before = db.execute("SELECT sides FROM pressings WHERE release_group = ? AND number = ?", (group_id, number)).fetchone()
+        names = [title for title, *_ in songs_of(found)]
+        known = [placed(names, edition) for edition in (json.loads(row[0]) if row else [])]
+        last = placed(names, [track for _, tracks in json.loads(before[0]) for track in tracks]) if before else [None] * len(names)
+        like = lambda i, what: next((songs[i][what] for songs in known if songs[i] and songs[i][what]), None)
+        at = iter(range(len(names)))
+        sides = [[record, [[title, seconds or last[i] and last[i][1] or like(i, 2), artist or found["artist"] if own else like(i, 1) or artist or (None if album.several else album.artist)]
+                           for (title, artist, seconds), i in zip(tracks, at)]] for record, tracks in found["sides"]]
+        if own:
+            listing = [[title, artist, long] for _, tracks in sides for title, long, artist in tracks]
+            db.execute("UPDATE saved_albums SET editions = ?, several = ? WHERE release_group = ?", (packed([listing]), several(listing, found["artist"]), group_id))
+        db.executemany("INSERT OR IGNORE INTO saved_names VALUES (?, ?)", {(name, group_id) for title, *_ in songs_of(found) for name in titles(title)})
+        db.executemany("INSERT OR IGNORE INTO sleeve_names VALUES (?, ?, ?)", [(group_id, *pair) for pair in found.get("printed", {}).items()])
+        db.execute("INSERT INTO pressings VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET sides = excluded.sides", (group_id, number, packed(sides)))  # keeps its place in sides()
+
+    def from_discogs(self, group_id):
+        """(the album, how many songs are on each side) for one saved from Discogs, else None."""
+        album = group_id.startswith(DISCOGS) and self.get(group_id)
+        rows = album and self.rows("SELECT sides FROM pressings WHERE release_group = ? AND number = ?", (group_id, int(group_id[len(DISCOGS):])))
+        return (album, counted(json.loads(rows[0][0]))) if rows else None
+
+    def bare(self, album):
+        """Whether it has no cover at all: none saved, and none its plays showed."""
+        return not album.art and not self.shown(album.group_id, album.title)
+
+    def lacking(self, group_id):
+        """from_discogs() for an album that has songs without a length, or no cover, else None."""
+        found = self.from_discogs(group_id)
+        return found if found and (not all(track[2] for track in found[0].listing[0]) or self.bare(found[0])) else None
+
+    def measure(self, group_id, names, lengths):
+        """Fill in the lengths found for these songs, where there is none yet. Whether that did anything: the album may have changed or be
+        gone since they were looked up."""
+        number = int(group_id[len(DISCOGS):])
+        with self.open() as db:
+            row = db.execute("SELECT editions, sides FROM saved_albums JOIN pressings USING (release_group) WHERE release_group = ? AND number = ?", (group_id, number)).fetchone()
+            [listing], sides = map(json.loads, row) if row else ([[]], [])
+            tracks = [track for _, side in sides for track in side]
+            if [track[0] for track in listing] != names or [track[0] for track in tracks] != names or not any(long and not track[1] for long, track in zip(lengths, tracks)):
+                return False
+            for long, song, track in zip(lengths, listing, tracks):
+                song[2] = track[1] = track[1] or long
+            db.execute("UPDATE saved_albums SET editions = ? WHERE release_group = ?", (packed([listing]), group_id))
+            db.execute("UPDATE pressings SET sides = ? WHERE release_group = ? AND number = ?", (packed(sides), group_id, number))
+        return True
+
+    def find_cover(self, musicbrainz, group_id, source):
+        """Give an album without any cover the one at this place in the Cover Art Archive. Whether that worked. Slow; run in a worker thread."""
+        art = musicbrainz.front(source)
+        image, kind = fetch_image((larger(art), art), musicbrainz.agent, self.urlopen) if art else (None, None)
+        # By now someone may have picked one, or a play has shown one.
+        return bool(image and self.rows("UPDATE saved_albums SET art = ?, source = ?, cover = ?, cover_type = ? WHERE release_group = ? AND coalesce(art, '') = '' AND NOT EXISTS "
+                                        "(SELECT 1 FROM plays WHERE plays.release_group = saved_albums.release_group AND album = saved_albums.title AND plays.cover LIKE 'https://%') RETURNING 1",
+                                        (art, source, image, kind, group_id)))
+
+    def pressings(self):
+        """[(album id, number on Discogs)] of what someone picked there."""
+        return self.rows("SELECT release_group, number FROM pressings")
+
+    def update_pressing(self, group_id, found):
+        """Bring a pressing up to date with its release on Discogs. Whether anything changed. What someone has stays as it is when the
+        release has other sides by now, as anyone can edit it there."""
+        read = lambda: self.rows("SELECT sides FROM pressings WHERE release_group = ? AND number = ?", (group_id, found["number"]))
+        before, album = read(), self.get(group_id)
+        if not album or not before or counted(json.loads(before[0][0])) != counted(found["sides"]) or not self.same(album, songs_of(found)):
+            return False
+        named = group_id == album_id(found["number"]) and (album.title, album.artist) != (found["title"], found["artist"])
+        with self.open() as db:
+            if named:
+                db.execute("UPDATE saved_albums SET title = ?, artist = ? WHERE release_group = ?", (found["title"], found["artist"], group_id))
+                db.execute("UPDATE plays SET album = ? WHERE release_group = ? AND album = ?", (found["title"], group_id, album.title))  # shown() looks for it
+            self.write_pressing(db, album, found)
+        return named or read() != before
+
+    def saved_as(self, found, strict=False):
+        """The saved album that a release on Discogs is a pressing of, or None. strict: only one of the same name, brackets and all (1989,
+        and 1989 (Taylor's Version))."""
+        songs = songs_of(found)
+        for album in map(self.album, self.rows(f"SELECT {FIELDS} FROM saved_albums")):
+            if strict and re.findall(r"\w+", album.title.casefold()) != re.findall(r"\w+", found["title"].casefold()):
+                continue
+            # Its name may differ: "The Cole Porter Songbook" is "Ella Fitzgerald Sings the Cole Porter Song Book". Then it needs the same songs.
+            alike = titles(album.title) & titles(found["title"]) or any(abs(len(songs) - len(order)) <= 1 and sum(
+                any(titles(title) & names for names in order) for title, *_ in songs) >= .9 * len(songs) for order in album.editions)
+            if alike and any(shares_artist(album.by, name) for name in (found["artist"], found.get("printed", {}).get(found["artist"], ""))) and self.same(album, songs):
+                return album
+        return None
+
+    def add_release(self, musicbrainz, group_id, found, strict=False):
+        """Save an album from Discogs (discogs.release), for one MusicBrainz lacks. When it is saved already (saved_as), that one gets this pressing."""
+        songs, album = songs_of(found), self.saved_as(found, strict)
+        if album:
+            self.add_pressing(album.group_id, found)
+            return self.get(album.group_id)
+        album = Album(group_id, found["title"], found["artist"], found["first"])
+        with self.open() as db:  # the album last: stopped before it, saving it again does all of this
+            db.execute("INSERT OR REPLACE INTO sides VALUES (?, '[]')", (group_id,))
+            self.write_pressing(db, album, found)
+        return self.keep(musicbrainz, album, [[[title, artist or found["artist"], seconds] for title, artist, seconds in songs]], None)
+
     def pairs(self, group_id):
-        """Plays of the album right after each other, oldest first, for the pauses between them."""
-        keys = ("title", "isrc", "began")
-        return [[dict(zip(keys, row[:3])), dict(zip(keys, row[3:]))] for row in self.rows(
-            "SELECT a.title, a.isrc, a.began, b.title, b.isrc, b.began FROM plays a JOIN plays b ON b.id = (SELECT min(id) FROM plays "
+        """Plays of the album right after each other, oldest first, for the pauses between them; without what did not play (sides.once)."""
+        runs, last = [], None
+        for a, b, *row in self.rows(
+            f"SELECT a.id, b.id, {', '.join(f'{one}.{name}' for one in 'ab' for name in HEARD)} FROM plays a JOIN plays b ON b.id = (SELECT min(id) FROM plays "
             "WHERE id > a.id AND NOT coalesce(removed, 0)) WHERE a.release_group = ? AND b.release_group = a.release_group "
-            "AND NOT coalesce(a.removed, 0) ORDER BY a.id", (group_id,))]
+            "AND NOT coalesce(a.removed, 0) ORDER BY a.id", (group_id,)):
+            one, two = (dict(zip(HEARD, half)) for half in (row[:len(HEARD)], row[len(HEARD):]))
+            if a != last:
+                runs.append([one])
+            runs[-1].append(two)
+            last = b
+        return [[one, two] for run in map(sides.once, runs) for one, two in zip(run, run[1:])]
 
     def played(self, group_id):
-        """All plays of the album, oldest first."""
-        return [dict(zip(("title", "isrc", "began"), row)) for row in self.rows(
-            "SELECT title, isrc, began FROM plays WHERE release_group = ? AND NOT coalesce(removed, 0) ORDER BY id", (group_id,))]
+        """All plays of the album, oldest first, without what did not play (sides.once)."""
+        return sides.once(dict(zip(HEARD, row)) for row in self.rows(
+            f"SELECT {', '.join(HEARD)} FROM plays WHERE release_group = ? AND NOT coalesce(removed, 0) ORDER BY id", (group_id,)))
 
-    def look_up_sides(self, musicbrainz, group_id):
-        found = json.dumps(sides.look_up(musicbrainz, group_id), ensure_ascii=False, separators=(",", ":"))
+    def look_up_sides(self, musicbrainz, group_id, wanted=(), **more):
+        """Whether it was kept. wanted: sides someone typed (unlisted). What is known stays then, and grows when an edition with some of
+        those is found."""
+        found = sides.look_up(musicbrainz, group_id, wanted, **more)
+        if wanted:
+            if not any(counted(edition) in wanted for edition in found):
+                return False
+            have = [counted(edition) for edition in found]
+            found += [edition for edition in self.vinyl(group_id) or [] if counted(edition) not in have]
         with self.open() as db:
-            db.execute("INSERT OR REPLACE INTO sides VALUES (?, ?)", (group_id, found))
+            db.execute("INSERT OR REPLACE INTO sides VALUES (?, ?)", (group_id, packed(found)))
+        return True
 
     def forget(self, group_id):
         kept = {}
         with self.open() as db:
-            for table in ("sides", "saved_names", "saved_albums"):
+            for table in ("sides", "pressings", "sleeve_names", "saved_names", "saved_albums"):
                 kept[table] = db.execute(f"SELECT * FROM {table} WHERE release_group = ?", (group_id,)).fetchall()
                 db.execute(f"DELETE FROM {table} WHERE release_group = ?", (group_id,))
         if kept["saved_albums"]:
@@ -283,7 +579,13 @@ class SavedAlbums:
                 with contextlib.suppress(OSError, ValueError):  # looked up again when it plays
                     album.first_release = musicbrainz.about(group_id).get("first-release-date") or ""
         else:
+            if choice is None and (album.art or "").startswith(OWN):
+                return album  # someone's own picture stays until they pick another
             listing = album.listing
+        return self.keep(musicbrainz, album, listing, choice)
+
+    def keep(self, musicbrainz, album, listing, choice):
+        group_id = album.group_id
         art, source = self.choose(musicbrainz, album, choice)
         # Without an image the address still works for the display.
         image, kind = fetch_image((larger(art), art), musicbrainz.agent, self.urlopen) if art else (None, None)
@@ -294,7 +596,7 @@ class SavedAlbums:
                        "art = excluded.art, source = excluded.source, cover = excluded.cover, "
                        "cover_type = excluded.cover_type",
                        (group_id, album.title, album.artist, album.first_release, several(listing[0], album.artist),
-                        json.dumps(listing, ensure_ascii=False, separators=(",", ":")), art, source, image, kind,
+                        packed(listing), art, source, image, kind,
                         time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())))
             db.executemany("INSERT OR IGNORE INTO saved_names VALUES (?, ?)",
                            {(name, group_id) for edition in listing for t in edition for name in titles(t[0])})
@@ -312,6 +614,11 @@ class SavedAlbums:
                 edition = re.search(f"mbid-({ID.pattern})", shown)
                 return shown, f"release/{edition[1]}" if edition else source
         return musicbrainz.front(source), source
+
+    def set_picture(self, group_id, image):
+        """Someone's own picture (a JPEG) as the cover of a saved album. Whether that worked."""
+        return bool(self.rows("UPDATE saved_albums SET art = ?, source = '', cover = ?, cover_type = 'image/jpeg' WHERE release_group = ? RETURNING 1",
+                              (f"{OWN}{zlib.crc32(image):08x}", image, group_id)))
 
     def renew(self, musicbrainz, group_id):
         """The Cover Art Archive moves files between servers; look a saved cover's address up again."""

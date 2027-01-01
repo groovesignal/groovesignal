@@ -22,6 +22,7 @@
 
 - [Problems](problems.md): no page, no song or the wrong album
 - [Updates and backups](updates.md): also for a forgotten password, new Wi-Fi or another computer
+- [Nightly versions](updates.md#try-the-newest-changes): the newest features and fixes, before the next release
 - [HTTPS](https.md): a secure address, for phone alerts without an extra app
 - [Docker Compose and settings](server.md): ports and every setting, for servers
 - [Privacy](privacy.md): what the microphone hears and sends, what leaves your home, and who can see your history
