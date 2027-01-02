@@ -214,6 +214,18 @@ class Lookups(test_saved.Saved):
             self.mb.get("isrc/USSM16801013")
         self.assertEqual(len(self.asked), 5)
 
+    def test_a_fresh_look_asks_again_and_keeps_the_new_answer(self):
+        first = self.mb.get("isrc/USMC15385420")
+        self.asked.clear()
+        self.assertEqual((self.mb.get("isrc/USMC15385420", fresh=True), len(self.asked)), (first, 1))
+        self.assertEqual((self.mb.get("isrc/USMC15385420"), len(self.asked)), (first, 1))
+        self.start(online=False)
+        self.asked.clear()
+        self.mb.interval, self.mb.sleep = 1, lambda seconds: None  # as with the public one
+        with self.assertRaises(urllib.error.URLError):  # an old answer would look like "still nothing"
+            self.mb.get("isrc/USMC15385420", fresh=True)
+        self.assertEqual((len(self.asked), self.mb.get("isrc/USMC15385420")), (2, first))
+
     def test_the_sides_need_no_second_look_at_the_track_lists(self):
         self.mb.read(self.mb.group(OK))
         asked = len(self.asked)
@@ -298,6 +310,13 @@ class TuneshineCovers(Store):
         self.time += 3601
         self.play(1)
         self.assertEqual(self.device.loaded[-1], own)
+
+    def test_only_a_picture_from_the_receiver_says_that_it_cannot_be_reached(self):
+        self.start()
+        for sent, told in ((("own:1", A.format(1)), 0), ((A.format(1), "http://receiver:8080/x"), 1)):  # Shazam's for someone's own picture
+            self.tuneshine.sent, self.device.state = sent, dict(lastImageError="HTTP_CONNECT_ERROR")
+            self.assertIsNone(self.tuneshine.ours())
+            self.assertEqual([e["outcome"] for e in self.events].count("receiver_unreachable"), told)
 
     def test_a_cover_the_device_could_not_load_is_sent_again(self):
         self.start()

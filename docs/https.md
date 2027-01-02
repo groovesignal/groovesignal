@@ -167,11 +167,14 @@ Once the add-on is gone, you can also delete the name at DuckDNS. GrooveSignal k
 
 ## With your own reverse proxy
 
-Point it at GrooveSignal's normal address, such as `http://192.168.1.20:8080`. If that's another computer, the connection between the two isn't encrypted. The proxy has to do three things, and Caddy and Traefik do them without extra settings. In nginx, you have to turn them on:
+Point it at GrooveSignal's normal address, such as `http://192.168.1.20:8080`. If that's another computer, the connection between the two isn't encrypted. The proxy has to do four things, and Caddy and Traefik do them without extra settings. In nginx, you have to turn them on:
 
 - Pass on the requested name and port in `Host` or `X-Forwarded-Host` (in nginx, that's `$http_host`)
 - Send `X-Forwarded-Proto: https`, so the sign-in is only sent over HTTPS
 - Pass on answers right away (`proxy_buffering off`), so the pages stay up to date
+- Let large files through (`client_max_body_size 0`), so you can restore a backup
+
+Traefik ends an upload after a minute. If restoring a large backup fails there, open GrooveSignal at its normal address and try again.
 
 To get a certificate without opening anything to the internet, use a DNS challenge. Traefik has it built in, and [Caddy](https://caddyserver.com) needs the plugin for your DNS provider. In Caddy, it then looks like this, with your own name, provider, token and address:
 

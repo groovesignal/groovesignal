@@ -19,21 +19,23 @@ import urllib.request
 import zlib
 
 from . import AGENT, fetch, logfile, nearby, push
+from .backup import PASSING
 from .display import is_tuneshine
 from .login import hashed
+from .discogs import Discogs
 from .scrobble import Lastfm, ListenBrainz
 from .settings import FIELDS
 from .spinning import send
 
 ACTIONS = ("change", "mute", "unmute", "test-musicbrainz", "test-tuneshine", "find-tuneshine", "test-phone", "push-on", "push-off", "push-test", "update-microphone", "clear-covers", "log", "live-log", "password", "sign-out-others", "api-key",
-           "connect", "finish", "disconnect")
+           "connect", "finish", "disconnect", "backup", "backup-file", "backup-look", "backup-restore", "backup-drop")
 # The others go one at a time. These change nothing, and some take long; the search has a limit of its own. Muting waits for nothing.
-AT_ONCE = ("find-tuneshine", "test-musicbrainz", "test-phone", "log", "live-log", "mute", "unmute")
+AT_ONCE = ("find-tuneshine", "test-musicbrainz", "test-phone", "log", "live-log", "mute", "unmute", "backup-file")
 ARTIST = "89ad4ac3-39f7-470e-963a-56509c546377"  # MusicBrainz's own entry "Various Artists", in every copy
 TROUBLE = (OSError, ValueError, http.client.HTTPException)  # what a request to another address can end in
 LOADS = 6  # seconds a Tuneshine gets to fetch the test image
 PROBLEMS = {"recognition": "Shazam", "album": "MusicBrainz", "length": "MusicBrainz", "display": "Tuneshine",
-            "history": "Storage", "cache": "Storage", "saved_album": "Storage", "settings": "Storage", "login": "Storage", "lastfm": "Last.fm", "listenbrainz": "ListenBrainz", "phone": "Phone alert"}
+            "history": "Storage", "cache": "Storage", "saved_album": "Storage", "settings": "Storage", "login": "Storage", "backup": "Backup", "lastfm": "Last.fm", "listenbrainz": "ListenBrainz", "phone": "Phone alert"}
 
 
 def test_image(size=64):
@@ -87,12 +89,17 @@ class SettingsApi:
         self.api, self.settings, self.covers, self.urlopen = api, settings, covers, urlopen
         self.changing = asyncio.Lock()
         self.scrobblers = {kind.name: kind(settings, api) for kind in (ListenBrainz, Lastfm)}
+        self.discogs = Discogs(settings)
         self.rested = 0  # when the next search for a Tuneshine may start
+        self.uploading = False  # a backup
+        self.started = secrets.token_hex(4)  # another one after every start, for a page that waits for it
         self.trial = None  # (name of the test image, event set when the Tuneshine fetches it)
 
     async def handle(self, request, action):
         api, writer = self.api, request.writer
-        if action and action not in ACTIONS:
+        if action == "backup-file" and request.method == "GET" and api.login.signed_in(request.headers):
+            await self.download(request)
+        elif action and action not in ACTIONS:
             await api.send(writer, 404, {"error": "not found"})
         elif not api.login.signed_in(request.headers):
             await api.send(writer, 401, {"error": "sign in first"})
@@ -128,6 +135,8 @@ class SettingsApi:
                 api.report(event="api_command", command=f"settings {action}", client=request.client, ok=status == 200,
                            **({"changed": sorted(data)} if action == "change" and status == 200 else {}))
             await api.send(writer, status, answer, cookie=cookie)
+        if request.unread:
+            await request.drop()
 
     # What the page shows. live(): from the event loop only.
     def view(self):
@@ -137,7 +146,15 @@ class SettingsApi:
         except (OSError, subprocess.SubprocessError, sqlite3.Error):  # no openssl, or nowhere to keep it
             key = None
         return {"push_key": key, "covers": cache and {"used": cache.total(), "limit": cache.limit},
-                "albums": len(saved.list()) if saved else 0}
+                "albums": len(saved.list()) if saved else 0, "backups": self.backed_up(), "restored": bool(self.api.backups and self.api.backups.restored)}
+
+    def backed_up(self):
+        backups, downloaded = self.api.backups, None
+        if not backups:
+            return None
+        with contextlib.suppress(sqlite3.Error):  # a damaged file, which is what the copies are for
+            downloaded = backups.downloaded()
+        return {"copies": backups.copies(), "downloaded": downloaded}
 
     def live(self):
         api, settings = self.api, self.settings
@@ -148,8 +165,8 @@ class SettingsApi:
                 "kept": settings.path is not None, "history": history.state, "history_file": os.getenv("GROOVESIGNAL_HISTORY") or None, "receiver": settings.receiver,
                 "password_fixed": bool(api.login.fixed), "api_key": "fixed" if api.login.api_fixed else "kept" if api.login.api_key else None, "recognition": self.covers is not None,
                 "phones": api.push.known() if api.push else [],
-                "scrobblers": {name: service.view() for name, service in self.scrobblers.items()},
-                "microphone": status["microphone"] | api.receiver.firmware.view(status["microphone"]["online"]), "revision": status["revision"], "uptime": status["uptime"],
+                "scrobblers": {name: service.view() for name, service in self.scrobblers.items()}, "discogs": self.discogs.view(),
+                "microphone": status["microphone"] | api.receiver.firmware.view(status["microphone"]["online"]), "revision": status["revision"], "uptime": status["uptime"], "started": self.started,
                 "memory_mb": status["memory_mb"], "plays": history.count(), "plays_today": history.since(86400),
                 "recent": logfile.recent(api.hub.log),
                 "problems": {"count": len(problems), "last": last and {
@@ -179,7 +196,7 @@ class SettingsApi:
             await asyncio.to_thread(self.api.cache.allow, self.settings.get("covers_limit") * 1_000_000)
         if "mute_after" in data and self.api.quiet:
             self.api.quiet.left()  # starts counting now
-        if {"watch", "disc", "discs", "flip", "seasonal", "lockscreen"} & set(data):
+        if {"watch", "disc", "discs", "flip", "seasonal", "winter", "lockscreen"} & set(data):
             self.api.tell_now()
         if {"pages", "ask_password", "api"} & set(data):
             self.api.close_streams()
@@ -193,8 +210,8 @@ class SettingsApi:
         return 200, {"key": key}
 
     async def connect(self, data, request, step="connect"):
-        """{"service": its name} and what that needs (scrobble.py)."""
-        step = getattr(self.scrobblers.get(str(data.get("service"))), step, None)
+        """{"service": its name} and what that needs (scrobble.py, discogs.py)."""
+        step = getattr((self.scrobblers | {"discogs": self.discogs}).get(str(data.get("service"))), step, None)
         if not step:
             raise ValueError("unknown service")
         await step(data)
@@ -373,6 +390,83 @@ class SettingsApi:
                 raise ValueError("Set GROOVESIGNAL_HISTORY first. The password is kept there.")
         api.close_streams()
         return 200, {"ok": True}, self.api.login.cookie(request.secure)
+
+    def backups(self):
+        if not self.api.backups:
+            raise ValueError("Nothing is kept here, so there is nothing to back up.")
+        return self.api.backups
+
+    async def backup(self, data, request):
+        """Make a copy now, for the page to download."""
+        backups = self.backups()
+        try:
+            return 200, {"name": await asyncio.to_thread(backups.make, name=backups.passing("download"))}
+        except sqlite3.OperationalError:  # a full disk, or a busy file
+            raise
+        except sqlite3.DatabaseError:
+            raise ValueError("The receiver's file is damaged, so there's nothing good to download. " + (
+                "Restore one of the copies below." if await asyncio.to_thread(backups.copies) else "Restore a backup if you have one.")) from None
+
+    async def download(self, request):
+        """GET .../backup-file?name=: one of the copies."""
+        name = (request.params.get("name") or [""])[0]
+        try:
+            file = self.backups().file(name)
+            await self.api.file(request.writer, file)
+        except (ValueError, FileNotFoundError):
+            await self.api.send(request.writer, 404, {"error": "There is no such backup."})
+            return
+        self.api.report(event="api_command", command="settings backup-file", client=request.client, ok=True)
+        with contextlib.suppress(sqlite3.Error):
+            await asyncio.to_thread(self.api.backups.downloaded, time.time())
+
+    async def backup_file(self, data, request):
+        """POST with a backup: kept for an hour, for backup-restore, and what is in it."""
+        backups = self.backups()
+        if self.uploading:
+            raise ValueError("Another backup is on its way. Try again in a minute.")
+        self.uploading, name = True, backups.passing("upload")
+        try:
+            file = await asyncio.to_thread(backups.new, name)
+            backups.room(request.unread)
+            with open(file, "wb") as opened:
+                while request.unread > 0 and (piece := await asyncio.wait_for(request.reader.read(min(request.unread, 65536)), 30)):
+                    request.unread -= len(piece)
+                    await asyncio.to_thread(opened.write, piece)
+            if request.unread:
+                raise ValueError("The backup didn't arrive whole. Try again.")
+            return await self.backup_look({"name": name}, request)
+        except BaseException as error:  # also when the page was closed
+            backups.drop(name)
+            if isinstance(error, TimeoutError):
+                raise ValueError("The backup didn't arrive whole. Try again.") from None
+            raise
+        finally:
+            self.uploading = False
+
+    async def backup_look(self, data, request):
+        """{"name": one of the copies}: what is in it."""
+        backups, name = self.backups(), data.get("name")
+        found = await asyncio.to_thread(backups.look, name)
+        away = self.api.own_key is not None and not self.api.receiver.microphone_address
+        return 200, found | {"other_key": away and await asyncio.to_thread(backups.other_key, name), "connects": await asyncio.to_thread(backups.connects, name)}
+
+    async def backup_drop(self, data, request):
+        """{"name": what backup-file answered}: they don't want it after all."""
+        if PASSING.fullmatch(str(data.get("name"))):
+            self.backups().drop(data["name"])
+        return 200, {"ok": True}
+
+    async def backup_restore(self, data, request):
+        """{"name": one of the copies, or what backup-file answered}: put it back, for which the receiver starts anew. The microphone keeps
+        the key it has if it is connected, and the Tuneshine gets this receiver's address, or none: the backup's may be another computer's."""
+        backups, url = self.backups(), self.reachable(request.headers)
+        if not self.api.restart:
+            raise ValueError("Restart GrooveSignal yourself for this.")
+        stays = [*(["microphone_key"] if self.api.receiver.microphone_address else []), ("url", url or self.settings.get("url") or "")]
+        await asyncio.to_thread(backups.prepare, data.get("name"), stays)
+        asyncio.get_running_loop().call_later(.5, self.api.restart)  # after the answer
+        return 200, {"ok": True, "started": self.started}
 
     async def sign_out_others(self, data, request):
         await asyncio.to_thread(self.api.login.renew)

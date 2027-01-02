@@ -6,8 +6,8 @@ import re
 from collections import Counter
 from difflib import get_close_matches
 
-from . import saved
-from .albums import Album, called, credit, norm, spaced, titles
+from . import saved, sides
+from .albums import DISCOGS, Album, MusicBrainz, called, credit, length, norm, shares_artist, spaced, titles, track_lists
 from .recognition import Match
 from .timeline import number, same_song, song
 
@@ -48,7 +48,7 @@ def listing(library, group_id, plays, seen=None):
     score, tracks, found = best
     return dict(release_group=group_id, title=title, artist=artist, year=year, score=score,
                 tracks=[t[0] for t in tracks], songs={p["id"]: n for p, n in zip(plays, found) if n},
-                cover=f"{saved.ARCHIVE}/release-group/{group_id}/front-250")
+                cover=None if group_id.startswith(DISCOGS) else f"{saved.ARCHIVE}/release-group/{group_id}/front-250")
 
 
 def searched(library, text, limit, only=""):
@@ -138,6 +138,49 @@ def to_save(library, text, wanted=lambda: True, wide=False):
     return dict(albums=out, loose=loose, more=len(found) > OFFERED)
 
 
+def twin(library, album, counts):
+    """(the id MusicBrainz has for an album saved from Discogs, how long it says each of its songs is, or None), or (None, []) without
+    it there. counts: how many are on each side; an edition with the same ones is preferred. Slow; run in a worker thread."""
+    names, artist = [song[0] for song in album.listing[0]], " ".join(re.findall(r"\w+", album.artist.casefold())[:12])  # "NOT" is a command there
+    title = (MusicBrainz.words(album.title) or album.title).replace('"', "").replace("\\", "")
+    if not words_of(title) or not artist:
+        return None, []
+    groups = (library.get("release-group", query=f'releasegroup:"{title}" AND artist:({artist})', limit=25) or {}).get("release-groups", [])
+    groups = [g for g in groups if titles(g.get("title")) & titles(album.title) and shares_artist(credit(g), album.by or album.artist)]
+    # Peter Gabriel has four albums called that: the one of the same year first, then those with the most editions.
+    same_year = lambda g: bool(album.first_release) and (g.get("first-release-date") or "")[:4] == album.first_release[:4]
+    groups.sort(key=lambda g: (not same_year(g), -g.get("count", 0)))
+    best, failed = (-1, False, None, []), None
+    for group in groups[:5]:
+        try:
+            releases = track_lists(library, group["id"]).get("releases", [])
+        except (OSError, ValueError) as error:  # busy: another may do, but not for the one it most likely is, as what is found stays
+            if same_year(group):
+                raise
+            failed = error
+            continue
+        for release in releases:
+            tracks = [[t.get("title") or "", length(t)] for medium in release.get("media") or [] for t in medium.get("tracks") or []]
+            found = saved.placed(names, tracks)
+            if 10 * sum(map(bool, found)) >= 9 * len(names) and 2 * len(tracks) <= 3 * len(names):  # not a box with everything they did
+                long = [track and track[1] for track in found]
+                best = max(best, (sum(map(bool, long)), saved.counted(sides.split(release)) == counts, group["id"], long), key=lambda one: one[:2])
+        if best[0] == len(names) and (best[1] or same_year(group)):
+            break
+    if failed and not best[2]:
+        raise failed
+    return best[2:]
+
+
+def covers(library, group_id):
+    """The covers to choose from for a saved album (saved.choices), also for one from Discogs, whose id MusicBrainz does not know."""
+    known = library.saved and library.saved.from_discogs(group_id)
+    if not known:
+        return saved.choices(library, group_id)
+    other = twin(library, *known)[0]
+    return [cover for cover in saved.choices(library, other) if cover["id"] != "album"] if other else []  # that is one of the others
+
+
 def words_of(text):
     return frozenset(re.findall(r"\w+", text.casefold()))
 
@@ -204,18 +247,47 @@ def find(library, plays, near=(), text="", known=False, wanted=lambda: True):
     return out
 
 
+def pressing(store, plays, near, group_id, found):
+    """A record on Discogs (discogs.release) as find() gives albums."""
+    tracks = [[title, artist or found["artist"], seconds] for title, artist, seconds in saved.songs_of(found)]
+    look = lambda some: listing(None, group_id, some, (found["title"], found["artist"], None, None, [tracks]))
+    album, around = look(plays), {p["id"] for p in near}
+    del album["score"]
+    return album | dict(ordered=len(album["songs"]) > 1 and ordered(list(album["songs"].values())), saved=bool(store.get(group_id)), near={
+        i: n for i, n in look(sorted([*plays, *near], key=lambda p: p["id"]))["songs"].items() if i in around})
+
+
 def loosen(plays):
     """What to store so that these plays are on their own, with the covers Shazam gave them."""
     return {p["id"]: dict(release_group=None, album=p["album"], cover=p["artwork"] or p["cover"], chosen=1) for p in plays}
 
 
-def move(library, store, plays, group_id, save, everything):
-    """What to store for these plays so that they are on this album: ({play id: fields}, whether it was saved just now), or None
-    when it is unknown. Songs that are not on it stay on their own, unless everything goes. Slow; run in a worker thread."""
+def misnamed(plays, album, chosen, ids=None):
+    """[(ISRC, title)] of the plays put on this album whose name is not on it, where only one track can be meant: the one between the
+    songs before and after, or the first or last; or, as for a song moved alone, the only one with its whole name in Shazam's.
+    Shazam calls "Four" on Miles '54 "Four in One"."""
+    tracks, numbers = chosen["tracks"], [0, *(chosen["songs"].get(p["id"]) for p in plays), len(chosen["tracks"]) + 1]
+    out = []
+    for p, before, n, after in zip(plays, numbers, numbers[1:], numbers[2:]):
+        if n or ids is not None and p["id"] not in ids or not p["isrc"] or not shares_artist(p["artist"] or "", album.by or album.artist):
+            continue
+        within = [t for i, t in enumerate(tracks, 1) if i not in numbers[1:-1] and words_of(norm(t)) and words_of(norm(t)) < words_of(p["title"] or "")]
+        if before is not None and after == before + 2:
+            out.append((p["isrc"], tracks[before]))
+        elif len(within) == 1:
+            out.append((p["isrc"], within[0]))
+    return out
+
+
+def move(library, store, plays, group_id, save, everything, near=()):
+    """What to store for these plays so that they are on this album: ({play id: fields}, whether it was saved just now, the names
+    learned for recordings), or None when it is unknown. Songs that are not on it stay on their own, unless everything goes. near: plays
+    that are on it already, which tell the track of one Shazam names wrong. Slow; run in a worker thread."""
     library, known, seen = library.aside(), store.get(group_id), store.seen(group_id)
     heard = seen and seen[4] and not known  # its track list is there, so this works while MusicBrainz is busy
     album = known or (Album(group_id, seen[0], seen[1], art=store.shown(group_id, seen[0])) if heard else library.group(group_id))
-    chosen = listing(library, group_id, plays, seen) if album.title else None
+    ids, together = {p["id"] for p in plays}, sorted([*plays, *near], key=lambda p: p["id"])
+    chosen = listing(library, group_id, together, seen) if album.title else None
     if chosen is None:
         return None
     if save and not known:
@@ -232,8 +304,9 @@ def move(library, store, plays, group_id, save, everything):
         except OSError:
             pass  # the songs' own cover will do
     on = [p for p in plays if everything or p["id"] in chosen["songs"]]
-    cover = album.art or next((p["artwork"] or p["cover"] for p in on), None)
+    cover = saved.public(album.art) or next((p["artwork"] or p["cover"] for p in on), None)
     fields = {p["id"]: dict(release_group=group_id, album=album.title, cover=cover, chosen=1) for p in on}
     for play_id, left in loosen(p for p in plays if p["id"] not in fields and p["release_group"]).items():
         fields[play_id] = left | dict(chosen=None)  # nobody said it is on no album: the timeline may still place it
-    return fields, bool(save and not known and album.saved)
+    named = [pair for pair in misnamed(together, album, chosen, ids) if store.call(*pair)] if everything else []
+    return fields, bool(save and not known and album.saved), named

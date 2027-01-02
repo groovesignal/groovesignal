@@ -106,6 +106,7 @@ FIELDS = {
     # When to flip the record. Off: it is only right with a real record or CD, which cannot be heard.
     "flip": ("GROOVESIGNAL_FLIP", "off", switch),
     "seasonal": ("GROOVESIGNAL_SEASONAL", "on", switch),  # snow around New Year
+    "winter": ("GROOVESIGNAL_WINTER", "off", switch),  # and on until the end of February
     "lockscreen": ("GROOVESIGNAL_LOCKSCREEN", "on", switch),  # the song on the lock screen of a phone that shows /watch
     "tuneshine": ("GROOVESIGNAL_TUNESHINE", "", address()),
     "tuneshine_on": (None, "off", switch),
@@ -167,7 +168,7 @@ class Settings:
             return key
         except (sqlite3.Error, TypeError):  # no path, when it could not be opened before
             raise SystemExit("The file with your plays, settings and the microphone's key can't be used. Check for a full disk, a damaged file or "
-                             "missing permissions, then start GrooveSignal again. Nothing in it was changed.") from None
+                             "missing permissions, then start GrooveSignal again. Nothing in it was changed. To restore a backup: https://groovesignal.app/updates.html") from None
 
     def get(self, name):
         for values in (self.fixed, self.stored):

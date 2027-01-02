@@ -176,6 +176,47 @@ class Listening(unittest.TestCase):
         self.play(heard)
         self.assertEqual([e["outcome"] for e in self.said], ["heard"])
 
+    def test_a_groove_that_was_lost_goes_on(self):
+        """As with a real soft one: heard for 2 minutes, lost for 12, heard again. The time counts from the start, or nobody is told."""
+        self.play([4000] * 180 * FPS + clicks(150, 1.79) + room(720))
+        self.assertEqual([e["outcome"] for e in self.said][:2], ["heard", "over"])
+        start = self.runoff.before[0]
+        self.play(clicks(150, 1.79))
+        self.assertEqual((self.said[-1]["outcome"], self.runoff.since), ("heard", start))
+        self.assertGreater(self.runoff.last - self.runoff.since, 840)
+
+    def test_a_groove_after_music_or_much_later_is_a_new_one(self):
+        song = lambda: self.runoff.record(dict(event="recognition", outcome="new"))
+        for name, between, event in (("music", [4000] * 180 * FPS, None), ("a song", room(60), song), ("later", room(1260), None)):
+            with self.subTest(name):
+                self.setUp()
+                self.play(clicks(150, 1.79) + room(60))
+                if event:
+                    event()
+                self.play(between + clicks(150, 1.79))
+                self.assertEqual([e["outcome"] for e in self.said if e["outcome"] != "not_heard"], ["heard", "over", "heard"])
+                self.assertLess(self.runoff.last - self.runoff.since, 155)
+
+    def test_a_groove_after_long_without_the_microphone_is_a_new_one(self):
+        for away, same, jump in ((300, True, 10 ** 6), (1500, False, 10 ** 6), (1500, False, 0)):  # it counts on, or anew
+            with self.subTest(away=away, jump=jump):
+                self.setUp()
+                self.play(clicks(150, 1.79))
+                start = self.runoff.since
+                self.time += away
+                self.sequence += jump
+                self.play(clicks(150, 1.79))
+                self.assertEqual(self.runoff.since == start, same)
+                self.assertEqual(self.runoff.last - self.runoff.since > 155, same)
+
+    def test_a_song_recognized_before_the_groove_is_over_ends_it(self):
+        """The needle went up a few seconds ago, and the next side is too soft for Shazam but for its first song."""
+        self.play(clicks(300, 1.79) + [7000] * 5)
+        self.assertIsNotNone(self.runoff.since)
+        self.runoff.record(dict(event="recognition", outcome="new"))
+        self.play(room(600) + clicks(150, 1.79))
+        self.assertLess(self.runoff.last - self.runoff.since, 155)
+
     def test_another_record_ends_it(self):
         self.play(clicks(300, 1.8) + [4000] * 180 * FPS)
         self.assertEqual([e["outcome"] for e in self.said], ["heard", "over"])

@@ -8,6 +8,7 @@ import urllib.request
 
 from . import AGENT, fetch
 from .push import gone
+from .runoff import AGAIN as BACK
 
 FRESH = 150  # seconds after the groove was last heard that the record still counts as turning; a check comes every 30
 REFUSED = 6  # so often in a row, 5 seconds apart: a new address is called gone at first too (push.WAITS)
@@ -31,6 +32,7 @@ class Spinning:
         self.receiver, self.settings, self.report, self.clock, self.send, self.push = receiver, settings, report, clock, send, push
         self.minutes = None  # after how many it said so, while the record turns
         self.told = set()  # the phones that know: their addresses
+        self.groove = None  # when the one began that they know of
         self.not_before = 0
         self.refused = {}  # how often in a row a phone's address was called gone
 
@@ -42,8 +44,13 @@ class Spinning:
         return groove.last - groove.since
 
     def pending(self):
-        """Whether it may still have to say so: the automatic mute waits for that."""
-        return bool(self.settings.get("spinning_after")) and self.minutes is None and self.turning() is not None
+        """Whether it may still have to say so: the automatic mute waits for that, also while the groove is lost and may be heard again. Then only
+        until the time is up: the needle may be up too, and the mute is there for that."""
+        after = self.settings.get("spinning_after")
+        if not after or self.minutes is not None or self.receiver.active is None:
+            return False
+        before = self.receiver.runoff.before
+        return self.turning() is not None or bool(before) and before[0] != self.groove and self.clock() < min(before[1] + BACK, before[0] + after * 60 + FRESH)
 
     async def check(self):
         after, turning = self.settings.get("spinning_after"), self.turning()
@@ -55,7 +62,9 @@ class Spinning:
         if self.minutes is None:
             if turning < after * 60:
                 return
-            self.minutes, self.told, self.not_before = after, set(), 0
+            self.minutes = after
+            if self.groove != self.receiver.runoff.since:  # else it was only lost for a while (runoff.AGAIN)
+                self.groove, self.told, self.not_before = self.receiver.runoff.since, set(), 0
             self.report(event="spinning", outcome="alert", minutes=after)
         if self.clock() < self.not_before:
             return

@@ -193,7 +193,7 @@ class Covers:
         self.borrowed = on_show is not None and not on_show.art or outcome != "cover" and self.borrowed
         self.title, self.album = match.title, on_show
         self.report(event="display", outcome=outcome, item=item, album=label or None,
-                    track_id=match.track_id, isrc=match.isrc, cover=url,
+                    track_id=match.track_id, isrc=match.isrc, cover=saved.public(url) or match.artwork,  # the history keeps one that also others can load
                     release_group=on_show.group_id if on_show else None,
                     saved_cover=own)
         self.on_device(lambda: self.put(match, item, label, url, own))
@@ -356,7 +356,7 @@ class Tuneshine(Covers):
         ours = str(local.get("itemId", "")).startswith(PREFIX)
         # After an image it could not load, the device keeps the error and nothing else: no image is up.
         blank = not any(value for name, value in local.items() if name != "lastImageError")
-        if (ours or blank) and local.get("lastImageError") and self.sent[0] != self.sent[1]:
+        if (ours or blank) and local.get("lastImageError") and self.receiver and (self.sent[1] or "").startswith(self.receiver):
             # A firewall between the two, say. The internet's copy goes up now, and serves the next hour.
             self.sent, self.unreachable = (None, None), self.clock()
             self.report(event="display", outcome="receiver_unreachable", error="it could not load the image")  # its own words can have an address
@@ -368,11 +368,13 @@ class Tuneshine(Covers):
         cover, address = self.sent
         if cover != url:  # another address for the cover showing would load it again
             near = self.receiver and own and (self.unreachable is None or self.clock() - self.unreachable > 3600)
-            address = self.receiver + own if near else url
+            address = self.receiver + own if near else saved.public(url) or match.artwork  # Shazam's instead of someone's own picture
+            if not address:
+                return self.clear()
         self.call("POST", "/image", dict(imageUrl=address, trackName=match.title, artistName=match.artist,
                                          albumName=album_name, serviceName="GrooveSignal",
                                          contentType="track", itemId=item, expiresIn=self.hold,
-                                         timeoutMs=(self.timeout if address == url else NEAR) * 1000))
+                                         timeoutMs=(NEAR if self.receiver and address.startswith(self.receiver) else self.timeout) * 1000))
         self.sent = (url, address)
 
     def clear(self):

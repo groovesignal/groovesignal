@@ -107,13 +107,14 @@ def page(name):
     title, rest = re.match(r"# ([^\n]*)\n(.*)", text, re.S).groups()
     contents = "".join(f'<li><a href="#{anchor(t)}">{inline(t)}</a></li>' for t in re.findall(r"^## (.*)", rest, re.M))
     color, ink = PAGES[name]
-    return (FRAME.replace("{{title}}", html.escape(title)).replace("{{heading}}", inline(title)).replace("{{color}}", color).replace("{{ink}}", ink)
+    return (FRAME.replace("{{name}}", name).replace("{{title}}", html.escape(title)).replace("{{heading}}", inline(title)).replace("{{color}}", color).replace("{{ink}}", ink)
             .replace("{{contents}}", f"<nav class=\"steps\" aria-label=\"On this page\"><ul>{contents}</ul></nav>" if contents else "")
             .replace("{{project}}", PROJECT).replace("{{body}}", blocks(rest.split("\n"))))
 
 
 FRAME = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{title}} - GrooveSignal</title>
+<link rel="canonical" href="https://groovesignal.app/{{name}}.html">
 <link rel="icon" href="images/icon.svg" type="image/svg+xml">
 <style>
 :root{color-scheme:light dark;--color:{{color}};--on:{{ink}};--paper:#fffdf7;--ink:#141414;--line:#1414142e;--code:#f0ead8;--box:#141414;--foot:#141414;--dim:100%;--pad:clamp(20px,5vw,80px)}

@@ -6,14 +6,17 @@ regroup.py), stay as they were put. Its other tracks are listed as unheard: at o
 two songs that were heard, and before the first and after the last one when the record is over."""
 import re
 from collections import Counter
+from datetime import datetime
 from types import SimpleNamespace
 
-from .albums import REACH, RESUMES, alike, called, near, nearly_in_order, norm, same_artist, shares_artist, titles, turns
+from .albums import REACH, RESUMES, alike, called, near, nearly_in_order, norm, same_artist, shares_artist, title_words, titles, turns
 
 BREAK = 3600  # seconds of quiet after which the same album is another spin, unless it goes on where it stopped
 ONCE = 120  # seconds within which a song stored twice in a row was played once
 CHANGE = 60  # seconds from when a song was last heard to the next one's first match, too short to change records
+SLIP = 60  # seconds by which the position Shazam gives in a song may be off, and for which it may name another one meanwhile
 THROUGH = 30  # seconds by which the tracks between two songs may be longer or shorter, to say that they played
+LAST = 12  # seconds before its end in which a song first heard was probably the next one fading in
 FULL = 30  # tracks up to which an album is listed whole: a box set would bury the few that were heard
 
 
@@ -25,10 +28,17 @@ def same_song(a, b):
     return alike(called(song(a)), called(song(b)))
 
 
+def twice(order):
+    """Whether an edition has the whole album twice, such as in mono and in stereo."""
+    half = len(order) // 2
+    return len(order) > 3 and len(order) % 2 == 0 and 10 * sum(bool(a & b) for a, b in zip(order, order[half:])) >= 9 * half
+
+
 class Branch:
     def __init__(self, group_id, seen):
         self.group_id = group_id
         self.title, self.artist, self.orders, self.several, self.listing = seen or ("", "", (), False, [])
+        self.once = [order for order in self.orders if not twice(order)] or self.orders
         self.plays = []  # (play, how): "album", "own" (it kept another cover) or "other" (a song in between)
 
     def songs(self):
@@ -71,7 +81,7 @@ class Branch:
                 heard and not same and self.again(last, play))
         if same:
             return True
-        if heard and not self.follows(last, play) and heard >= max((sum(alike(names, track) for track in order) for order in self.orders), default=0):
+        if heard and not self.follows(last, play) and heard >= max((sum(alike(names, track) for track in order) for order in self.once), default=0):
             return not self.again(last, play) and (ours or self.near(last, play))
         if ours and not heard:
             return True
@@ -168,21 +178,17 @@ def group(plays, seen, gap, saved=()):
     return items
 
 
-def words(title):
-    return frozenset(norm(re.sub(r"[()\[\]]", " ", title or "")).split())
-
-
 def reworded(title, listing):
     """The tracks printed with the same words in another order, give or take a few that only one of the two has: Shazam's
     'Main Title "Somewhere in My Memory" (From "Home Alone") [Voice]' is also printed as "Home Alone Main Title (Somewhere
     in My Memory)". A shorter title says too little: "Somewhere in My Memory" is another track there.
     Numbers have to be the same ("Part 1", "Part 2")."""
-    heard, digits = words(title), lambda text: sorted(re.findall(r"\d+", text or ""))
+    heard, digits = title_words(title), lambda text: sorted(re.findall(r"\d+", text or ""))
     if len(heard) < 4:
         return []
     numbers = digits(title)
     return [n for n, (printed, *_) in enumerate(listing, 1)
-            if digits(printed) == numbers and len(both := heard & (track := words(printed))) >= 4
+            if digits(printed) == numbers and len(both := heard & (track := title_words(printed))) >= 4
             and both in (heard, track) and 4 * len(both) >= 3 * len(heard | track)]
 
 
@@ -203,10 +209,56 @@ def number(songs, order, listing=()):
     return out
 
 
-def fit(found):
-    """How well an edition fits, from the numbers its running order gives the songs heard: (how many of its tracks, how many right
-    behind the one before)."""
-    return len(set(found) - {None}), sum(a is not None and b == a + 1 for a, b in zip(found, found[1:]))
+def fit(found, order=None):
+    """How well an edition fits, from the numbers its running order gives the songs heard: (how many of its songs, how many right
+    behind the one before). A song it has twice counts once: one edition of Ella's Cole Porter Song Book has the whole album twice."""
+    return len({order[n - 1] if order else n for n in found if n}), sum(a is not None and b == a + 1 for a, b in zip(found, found[1:]))
+
+
+def glimpses(songs, found, listing, gap):
+    """Places in songs of what was heard only for a moment inside another song, which went on after it: Shazam has two songs of an album
+    as one recording, and named the wrong one of the two."""
+    out = set()
+    for i, (play, n) in enumerate(zip(songs, found)):
+        length = listing[n - 1][2] if n and listing else None
+        if i in out or not length or not play.get("began"):
+            continue
+        for j in range(i + 2, len(songs)):
+            if gap(play | {"heard": play["started"]}, songs[j]) > length - 5:
+                break
+            if found[j] == n and songs[j].get("began") and abs(songs[j]["began"] - play["began"]) <= SLIP:
+                out |= {k for k in range(i + 1, j) if found[k] != n and gap(songs[k] | {"heard": songs[k]["started"]}, songs[k] | {"started": songs[k]["heard"] or songs[k]["started"]}) <= SLIP}
+    return out
+
+
+def moment(stamp):
+    """A play's time as epoch seconds."""
+    return datetime.fromisoformat(stamp).timestamp() if isinstance(stamp, str) else stamp
+
+
+def echo(before, play):
+    """Whether this play is only the song before it again: it would have begun while that one was still being heard, and was first heard
+    further into the song than that one had got. Seen live: side three of Sinatra at the Sands fades in, and Shazam took that for the
+    very end of side two's last song. The next song then seemed to follow it without a pause, as on a stream. A song put on again, or
+    its other take (But Not for Me on Miles '54), is heard from an earlier place."""
+    if None in (before.get("began"), play.get("began")) or not before.get("heard") or not (
+            titles(before["title"]) & titles(play["title"]) or before.get("isrc") and before.get("isrc") == play.get("isrc")):
+        return False
+    heard, started = moment(before["heard"]), moment(play["started"])
+    return play["began"] < heard and started - play["began"] > heard - before["began"]
+
+
+def ending(began, stamp, length):
+    """Whether a song that began then was in its last seconds at this time. The shorter the song, the fewer: a skit is hardly heard before."""
+    return bool(length) and moment(stamp) - began > length - min(LAST, length / 4)
+
+
+def false_start(play, after):
+    """Whether this play was only the one after it fading in: first heard in the last seconds of its song, with the next one beginning
+    right then. Seen live: sides three and four of Sinatra at the Sands fade in, and Shazam took both for the end of the song before, which
+    may have played the day before (echo() knows it only right after that song)."""
+    return None not in (play.get("began"), after.get("began")) and ending(play["began"], play["started"], play.get("length")) \
+        and abs(after["began"] - moment(play["started"])) < LAST
 
 
 def side_two(found, total):
@@ -219,28 +271,40 @@ def side_two(found, total):
 def describe(branch, saved, gap, over):
     """The branch as JSON for the page, songs newest first. over: the record is no longer playing."""
     songs = branch.songs()
-    numbered = [number(songs, order, branch.listing[i] if branch.listing else ()) for i, order in enumerate(branch.orders)]
-    # The running order most of its songs are on, then the one with most of them in a row; then the one of the copy that plays, or
-    # the shorter one when a longer edition holds just as many.
+    late = [a for a, b in zip(songs, songs[1:]) if false_start(a, b)]  # did not play, and are not listed
+    songs = [p for p in songs if p not in late]
+    copy = saved and saved.get("copy") or ()
+    orders, listings, own = branch.orders, branch.listing, saved and saved.get("tracks_on") or []
+    if copy and orders and listings and copy not in orders and any(track[2] for track in own):  # a version nobody has listed, or one from Discogs
+        orders, listings = [*orders, copy], [*listings, own]
+    numbered = [number(songs, order, listings[i] if listings else ()) for i, order in enumerate(orders)]
+    # The running order most of its songs are on; then the one of the copy someone picked, the one with most of them in a row, or the
+    # shorter one when a longer edition holds just as many.
     def score(i):
-        size = len(branch.orders[i])
-        return *fit(numbered[i]), not over and saved is not None and size == saved.get("copy"), -size
+        order = orders[i]
+        songs, in_a_row = fit(numbered[i], order)
+        return songs, bool(copy) and (order == copy) + (len(order) == len(copy)), in_a_row, -len(order)
     best = max(range(len(numbered)), default=None, key=score)
-    order, found = (branch.orders[best], numbered[best]) if best is not None else ((), [None] * len(songs))
-    numbers = iter(found)
+    order, found = (orders[best], numbered[best]) if best is not None else ((), [None] * len(songs))
+    numbers = iter(enumerate(found))
     title = branch.title or Counter(p["album"] for p in songs if p["release_group"] == branch.group_id).most_common(1)[0][0]
-    listing = branch.listing[best] if branch.listing and best is not None else []
-    heard = set(found)
+    listing = listings[best] if listings and best is not None else []
+    slips = glimpses(songs, found, listing, gap)
+    heard = {n for i, n in enumerate(found) if i not in slips}
     skipped = lambda first, end: [dict(how="unheard", number=i, id=None, started=None, heard=None, title=listing[i - 1][0],
-                                       artist=listing[i - 1][1], album=title, cover=None) for i in range(first, end) if i not in heard]
+                                       artist=listing[i - 1][1], album=title, cover=None) for i in range(first, end) if i not in heard and listing[i - 1][0]]
     whole = over and listing and len(order) <= FULL and heard != {None}
-    began_at = side_two(found, len(order))  # then the record is over before that track
+    began_at = side_two([n for i, n in enumerate(found) if i not in slips], len(order))  # then the record is over before that track
     rows, last, before = skipped(1, min(heard - {None})) if whole and not began_at else [], None, None
     for p, how in branch.plays:
-        n = next(numbers) if how != "other" else None
+        if p in late:
+            continue
+        i, n = next(numbers) if how != "other" else (None, None)
+        if i in slips and p is not branch.plays[-1][0]:
+            continue
         length = listing[n - 1][2] if n and listing else None
         again = length and p.get("began") and before and before.get("began") and p["began"] - before["began"] > length - 5
-        if n and n == last and before and gap(before, p) <= ONCE and not again:  # again: played to its end, then once more
+        if n and n == last and before and (echo(before, p) or gap(before, p) <= ONCE and not again):  # again: played to its end, then once more
             # One song stored twice: paused, or Shazam named someone else's recording halfway. The album artist's stays.
             if branch.artist and not shares_artist(before["artist"], branch.artist) and shares_artist(p["artist"], branch.artist):
                 rows[-1] = brief(p) | dict(how=how, number=n, started=before["started"])
@@ -263,7 +327,7 @@ def describe(branch, saved, gap, over):
     if at and newest.get("began") and lengths and all(lengths):
         stop = began_at - 1 if began_at and at < began_at else len(lengths)
         ends = newest["began"] + sum(lengths[at - 1:stop])  # played to the end from here, without a break
-        if at < stop:
+        if at < stop and listing[at][0]:
             starts = newest["began"] + lengths[at - 1]
             upcoming = dict(number=at + 1, title=listing[at][0], artist=listing[at][1] or branch.artist, starts=starts, ends=starts + lengths[at])
     artists = Counter(p["artist"] for p in songs)
@@ -272,7 +336,7 @@ def describe(branch, saved, gap, over):
     # The cover it showed last, as now playing does. A song matched too late kept Shazam's, under another album's name.
     cover = next((p["cover"] for p in reversed(songs) if p["album"] == title and p["cover"] and p["release_group"] == branch.group_id), None)
     return dict(type="album", release_group=branch.group_id, title=title, artist=artist,
-                cover=saved["cover"] if saved else cover or
+                cover=saved["cover"] or cover if saved else cover or
                 f"https://coverartarchive.org/release-group/{branch.group_id}/front-250",
                 chosen=any(p.get("chosen") for p in songs), saved=saved is not None,
                 saved_cover=saved["saved_cover"] if saved else None, tracks=len(order) or None,

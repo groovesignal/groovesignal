@@ -26,7 +26,7 @@ MusicBrainz, a free music encyclopedia, says which songs are on each album.
 - If only the picture is wrong, open Timeline, press ⋯ on the album and choose **Change cover**.
 - If you mostly play playlists, choose **Show each song** under Album covers in Settings. [What changes then](using.md#covers-without-albums)
 
-Playlists, deluxe editions, classical music and records with many artists are the hardest. If an album isn't in MusicBrainz, its songs show other albums they're on, or Shazam's cover. You can [add the album](https://musicbrainz.org/doc/How_to_Add_a_Release).
+Playlists, deluxe editions, classical music and records with many artists are the hardest. If an album isn't in MusicBrainz, its songs show other albums they're on, or Shazam's cover. [Discogs](using.md#discogs) may have it, or you can [add it to MusicBrainz](https://musicbrainz.org/doc/How_to_Add_a_Release).
 
 ## The rules
 

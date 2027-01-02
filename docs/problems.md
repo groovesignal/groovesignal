@@ -25,7 +25,7 @@
 2. Try another USB-C cable. Many can only charge.
 3. Hold the **side button** until the green light comes on, and let go. Press Install again and choose **USB JTAG/serial debug unit**.
 4. Close other programs that use the USB port.
-5. On Linux, run `sudo usermod -aG dialout $USER`, then log out and in. On Arch, the group is `uucp`.
+5. On Linux, if the setup page says it can't connect, run `sudo usermod -aG dialout $USER`, then log out and in. On Arch, the group is `uucp`.
 
 ## The page opens, but there's no song
 

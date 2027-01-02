@@ -177,6 +177,31 @@ function tints(img) {
 // Gives an element these colors, for the disc in it.
 const paint = (e, c) => { for (const [name, color] of Object.entries({ "--album": c[0], "--bars": c[2], ...c[3] })) e.style.setProperty(name, color); };
 
+const OURS = /\b(release-group|release)\/[0-9a-f]{8}-/i, THEIRS = /discogs\.com\//i;  // a link to a record on MusicBrainz, and on Discogs
+const searchOf = text => THEIRS.test(text) ? "https://" + text.match(/([\w-]+\.)*discogs\.com\/\S*/i)[0] : "https://www.discogs.com/search/?" + new URLSearchParams({ q: text, type: "release" });
+// What Discogs' terms ask for next to its data: these words, and a link to where it is there.
+const provided = (...urls) => ["Data provided by ", ...urls.flatMap((url, i) => [i ? ", " : "", el("a", { href: url, target: "_blank", rel: "noopener" }, i ? String(i + 1) : "Discogs")]), "."];
+
+// The sleeve of an album without a cover: shapes as on our record labels, and a line that is ours, not the album's. Each album keeps
+// its own. An address like those of the covers, so it stands in for one everywhere, its colors too.
+const sleeve = (() => {
+  const teal = "#1d7770", blue = "#1c4fa3", cream = "#f3ead7", wine = "#7d1b34", pink = "#ef9fb4", ink = "#101013";
+  const PAPERS = [[teal, cream, pink, ink, cream], [blue, cream, pink, ink, cream], [cream, blue, pink, ink, ink], [wine, pink, cream, ink, cream], [pink, blue, cream, ink, ink]];  // paper, three colors, letters
+  const SHAPES = [
+    (a, b, c) => `<path d="M0 0H36A36 36 0 0 1 0 36Z" fill="${c}"/><circle cx="68" cy="30" r="21" fill="${a}"/><path d="M34 38H50V51H34Z" fill="${b}"/>`,
+    (a, b, c) => `<path d="M50 0A28 28 0 0 1 50 56Z" fill="${a}"/><path d="M50 0A28 28 0 0 0 50 56Z" fill="${b}"/><path d="M0 0H12V56H0Z" fill="${c}"/>`,
+    (a, b, c) => `<circle cx="27" cy="30" r="21" fill="${a}"/><circle cx="50" cy="30" r="21" fill="${b}"/><circle cx="73" cy="30" r="21" fill="${c}"/>`,
+    (a, b) => `<path d="M100 0V58A58 58 0 0 1 42 0Z" fill="${a}"/><circle cx="25" cy="34" r="14" fill="${b}"/>`];
+  const LINES = [["Judge it by", "the sound."], ["Lost its jacket."], ["Cover\u2019s blown."]];
+  return key => {
+    let sum = 0x811c9dc5;  // from the key alone, so the same on every screen
+    for (const c of String(key)) sum = Math.imul(sum ^ c.codePointAt(0), 0x01000193) >>> 0;
+    const of = list => { const one = list[(sum >>> 8) % list.length]; sum = Math.imul(sum ^ 7, 0x01000193) >>> 0; return one; };
+    const [paper, a, b, c, letters] = of(PAPERS), shapes = of(SHAPES), lines = of(LINES);
+    return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1000" height="1000"><path d="M0 0H100V100H0Z" fill="${paper}"/>${shapes(a, b, c)}<g fill="${letters}" font-family="Helvetica Neue,Helvetica,Arial,Roboto,sans-serif" font-weight="700" font-size="11.5" letter-spacing="-.35">${lines.map((line, i) => `<text x="7" y="${92 - 11.5 * (lines.length - 1 - i)}">${line}</text>`).join("")}</g></svg>`);
+  };
+})();
+
 // An image that also tells its colors; the plain way, without colors, when its host does not allow reading them.
 function cover(urls, size, then) {
   const img = el("img", { className: "art", width: size, height: size, alt: "", loading: "lazy" });

@@ -11,7 +11,7 @@ from .albums import PUBLIC
 SONG = ("title", "artist", "album", "track_id", "isrc", "release_group", "first_release")
 SAFE = ("provider", "offset", "seconds", "early", "likely", "art", "retry_in", "rms", "length", "mode", "command", "ok", "changed", "minutes", "speed", "turn", "by",
         "scores", "level", "after_side", "hits", "checks", "number", "condition", "percent", "gaps", "frames_expected", "buffered", "error")
-SETTINGS = ("mode", "open_albums", "discs", "disc", "watch", "flip", "seasonal", "lockscreen", "mute_after", "spinning_after", "phone_on", "tuneshine_on", "receiver_covers", "hold",
+SETTINGS = ("mode", "open_albums", "discs", "disc", "watch", "flip", "seasonal", "winter", "lockscreen", "mute_after", "spinning_after", "phone_on", "tuneshine_on", "receiver_covers", "hold",
             "covers_limit", "pages", "ask_password", "api", "api_control")
 SHOWN = 12  # events on the page
 # In the text of an error: addresses, names of this network, mail, folders of a person, and anything like a key.
@@ -72,7 +72,7 @@ WORDS = {
     ("recognition", "error"): "Shazam didn't answer", ("album", "error"): "MusicBrainz didn't answer", ("display", "error"): "The Tuneshine didn't take a cover",
     ("display", "receiver_unreachable"): "The Tuneshine couldn't load a cover from this receiver", ("display", "yielded"): "Another app is using the Tuneshine",
     ("refused", None): "A microphone couldn't connect", ("lastfm", "error"): "Couldn't send songs to Last.fm", ("listenbrainz", "error"): "Couldn't send songs to ListenBrainz",
-    ("firmware", "sending"): "Updating the microphone",
+    ("firmware", "sending"): "Updating the microphone", ("backup", "restored"): "Restored a backup", ("backup", "error"): "Couldn't make or restore a backup",
     ("runoff", "heard"): "The record is still turning in its last groove", ("runoff", "over"): "The record stopped turning in its last groove",
     ("phone", "sent"): "Sent an alert to your phone", ("phone", "gone"): "A phone no longer takes alerts", ("phone", "error"): "Couldn't send an alert to your phone"}
 UPDATES = {"returned": "The microphone went back to its old version", "failed": "The microphone's update didn't work"}

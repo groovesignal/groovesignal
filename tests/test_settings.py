@@ -233,11 +233,12 @@ class Page(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.request("GET", "/page/albums/find?q=x"))[0], 401)
         for action in settings_api.ACTIONS:
             self.assertEqual((await self.act(action))[0], 401, action)
+        self.assertEqual((await self.request("GET", "/page/settings/backup-file"))[0], 401)
         await self.sign_in()
         for action in settings_api.ACTIONS:  # signed in, but asked by another site, or by no page at all
             self.assertEqual((await self.act(action, origin="http://evil.invalid"))[0], 403, action)
             self.assertEqual((await self.act(action, origin=False))[0], 403, action)
-            self.assertEqual((await self.request("GET", "/page/settings/" + action))[0], 405, action)
+            self.assertEqual((await self.request("GET", "/page/settings/" + action))[0], 404 if action == "backup-file" else 405, action)  # a backup is downloaded there
         self.assertEqual((self.receiver.commands, self.settings.stored), ([], {}))
         self.assertEqual((await self.act("handle"))[0], 404)
         self.assertEqual((await self.act("change", b"[1]"))[0], 400)
@@ -418,6 +419,10 @@ class Page(unittest.IsolatedAsyncioTestCase):
         await self.sign_in()
         for path in ("/page/now", "/page/timeline"):
             self.assertIs((await self.request("GET", path))[1]["seasonal"], True)
+        for on, sent in ((True, "winter"), (False, True)):
+            self.assertEqual((await self.act("change", {"winter": on}))[0], 200)
+            self.assertEqual([(await self.request("GET", path))[1]["seasonal"] for path in ("/page/now", "/page/timeline")], [sent] * 2)
+        await self.act("change", {"winter": True})
         listener = self.hub.subscribe()
         self.assertEqual((await self.act("change", {"seasonal": False}))[0], 200)
         sent = []

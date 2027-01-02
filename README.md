@@ -69,7 +69,9 @@ For ports, Docker Compose and every setting, see [Docker Compose and settings](d
 - **[Timeline](docs/using.md#timeline)** shows the songs you played, grouped by album. The first few songs may show the wrong cover, because the same song is often on several albums. You can fix that there.
 - **[Scrobbling](docs/using.md#listenbrainz-and-lastfm)** is optional. It sends the songs you play to ListenBrainz or Last.fm, even from vinyl.
 - **[Saved albums](docs/using.md#save-an-album)** are recognized from the first song, and can [count down to the flip](docs/using.md#when-to-flip-it).
+- **[Discogs](docs/using.md#discogs)** is optional. It finds your exact record, what's on each side, and albums that MusicBrainz doesn't have.
 - **Your phone** can show the song on its [lock screen](docs/using.md#on-your-phones-lock-screen), and [alert you](docs/phone.md#alerts-when-a-record-is-left-spinning) when a record is left spinning.
+- **[Backups](docs/updates.md#back-up-and-restore)** are one click in Settings. GrooveSignal also makes a copy every day and keeps the last 7.
 
 Live recordings, classical, rare records and people talking over the music are harder to recognize. [What helps](docs/problems.md#when-it-works-less-well)
 

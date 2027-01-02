@@ -260,6 +260,18 @@ While GrooveSignal is in beta:
 
 The microphone's firmware has its own number, which goes up by one each time the firmware changes.
 
+### Nightlies
+
+New work goes to the branch `next`, and so do pull requests. `main` is the last release, plus corrections to the guides and the website.
+
+Each push to `next` runs the tests, then publishes the images as `nightly-unchecked` and starts them. If all of that works, the tag `nightly` moves to them. Otherwise it stays where it was. A nightly has the microphone firmware that was signed last.
+
+When a fix is in, say so in its issue, add the label `fixed in nightly` and link to [how to get it](updates.md#try-the-newest-changes). Close the issue with the release.
+
+### Make a release
+
+Merge `next` into `main`. Don't squash it, or the next merge brings up the same changes again.
+
 A tag such as `v0.1.0` makes a release. First:
 
 - Test [old and new versions together](protocol.md#old-and-new-versions), both ways.
@@ -268,19 +280,19 @@ A tag such as `v0.1.0` makes a release. First:
 If the firmware changed since the last release, sign the workflow's build, not your own:
 
 1. Raise `GROOVE_FIRMWARE` and push. The workflow builds the firmware.
-2. On the page of the run for `main`, download the file `setup`, unpack it, and run `python3 -m scripts.sign_firmware <folder>/firmware.bin`.
+2. On the page of the run for `next`, download the file `setup`, unpack it, and run `python3 -m scripts.sign_firmware <folder>/firmware.bin`.
 3. Commit `firmware/release` and push it.
 
 Then write the release notes, as a draft release on GitHub with the new tag. Say what changed, and if the firmware has a new number, add a section such as "Microphone, version 8". Settings links to the list of all releases, so someone who skipped a few can read those too. Without a draft, the notes are `.github/release-notes.md` and a list of changes.
 
-Make the tag last and push it. The workflow goes on only while everything works:
+Push to `main` and wait until its run is green and has no warning to sign the firmware. Make the tag last and push it. The workflow goes on only while everything works:
 
 1. It runs the tests, builds the firmware again and stops if it isn't exactly the signed one.
 2. It publishes the images under their version, then downloads and starts them.
 3. It publishes the release on GitHub with the firmware.
-4. It moves `latest` to the new version and makes the website.
+4. It moves `latest` to the new version, first for the images and then on GitHub, where the app looks for updates. Then it makes the website.
 
-If it stops before step 4, `latest` and the website are still the version before. If the cause was outside the code, choose **Re-run failed jobs** on the page of the run. Otherwise correct the code and make a new version.
+If it stops before step 4, `latest` and the website are still the version before. If it stops in step 4, run it again at once: one image can already be the new version. If the cause was outside the code, choose **Re-run failed jobs** on the page of the run. Otherwise correct the code and make a new version.
 
 For a trial, use a tag such as `v0.1.0-rc1`. It does everything but step 4.
 

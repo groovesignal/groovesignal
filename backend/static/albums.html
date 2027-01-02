@@ -45,28 +45,36 @@
   .hero { position: relative; display: flex; gap: 18px; align-items: center; padding: 22px; } .hero .front { width: 132px; height: 132px; box-shadow: 0 10px 28px #000a; } .hero > div { flex: 1; min-width: 0; padding-right: 16px; }
   .hero h2 { margin: 3px 0 5px; font-size: 22px; line-height: 1.15; text-wrap: balance; overflow-wrap: anywhere; } .hero p { margin: 0; text-wrap: balance; font-size: 14px; color: #e4e4e7; } .hero .off { position: absolute; top: 10px; right: 10px; color: #d4d4d8; }
   .part { padding: 16px 22px 0; } .part:last-child { padding-bottom: 22px; } h3 { margin: 0 0 8px; font-size: 15px; } .part .acts { margin: 0; } .part p { margin: 10px 0 0; font-size: 13.5px; color: #b4b4bb; } .part .note { color: #fbbf24; } .part p a { color: #f4f4f5; }
-  #songs { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 22px; font-size: 14px; color: #d4d4d8; } #songs li { display: flex; padding: 3px 0; break-inside: avoid; overflow-wrap: anywhere; } #songs span { flex: none; width: 1.8em; color: #a1a1aa; font-variant-numeric: tabular-nums; }
+  #songs { columns: 2; column-gap: 22px; font-size: 14px; color: #d4d4d8; } #songs ol, #songs ul { margin: 0; padding: 0; list-style: none; } #songs section { break-inside: avoid; padding-bottom: 14px; } #songs section:last-child { padding-bottom: 0; } #songs h4 { margin: 0 0 2px; font-size: 14px; font-weight: 600; color: #f4f4f5; } #songs li { display: flex; padding: 3px 0; break-inside: avoid; overflow-wrap: anywhere; } #songs span { flex: none; width: 1.8em; color: #a1a1aa; font-variant-numeric: tabular-nums; }
   /* The copy someone has and how that is known; Change opens the list (only a list to tick was confusing). */
   .own { display: grid; gap: 4px; margin: 0; }
-  .mine { display: flex; align-items: center; gap: 13px; min-height: 40px; padding: 12px 12px 12px 13px; border-radius: 14px; background: #ffffff1a; } .mine + .mine { margin-top: 6px; }
+  .mine { display: flex; flex-wrap: wrap; align-items: center; gap: 13px; min-height: 40px; padding: 12px 12px 12px 13px; border-radius: 14px; background: #ffffff1a; } .mine + .mine { margin-top: 6px; }
   .mine .disc.small { width: 34px; height: 34px; } .mine .words { white-space: normal; } .mine b { display: block; font-size: 16px; font-weight: 600; line-height: 1.3; } .mine button { flex: none; padding: 8px 14px; font-size: 14px; }
+  .sides { flex: 0 0 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; } .sides li { padding: 7px 2px 8px; border-radius: 9px; background: #ffffff14; text-align: center; font-size: 12.5px; line-height: 1.3; color: #c9c9d0; } .sides b { font-size: 15px; color: #f4f4f5; } @media (max-width: 374px) { .sides b { font-size: 13px; } }
+  .changer { display: flex; align-items: center; gap: 12px; margin: 6px 0; padding: 11px 13px; border-radius: 12px; background: #ffffff12; font-size: 15px; cursor: pointer; } .changer input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: #f4f4f5; }
   .how { display: block; margin-top: 2px; font-size: 13.5px; line-height: 1.35; color: #c9c9d0; } .how i { font-style: normal; font-weight: 600; color: #f4f4f5; } .how .detected, .tag { color: #86efac; } .how .guess, .tag.guess { color: #fde68a; }
   .part .more { display: flex; align-items: center; gap: 7px; margin-top: 6px; padding: 8px 12px 8px 0; background: none; color: #d4d4d8; font-size: 14px; font-weight: 500; } .part .more:hover { background: none; color: #fff; }
   .copy, .type { box-sizing: border-box; width: 100%; padding: 9px 12px; border-radius: 12px; background: #ffffff12; font-size: 15px; font-weight: 500; }
   .copy { display: flex; align-items: center; gap: 12px; min-height: 42px; text-align: left; } .copy:hover { background: #ffffff22; } .copy[aria-pressed=true] { background: #ffffff26; }
-  .copy .words { white-space: normal; } .copy .dim { color: #c9c9d0; font-weight: 400; } .plus { flex: none; width: 20px; text-align: center; font-size: 19px; line-height: 1; }
+  .held { position: relative; } .held > button + button { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); padding: 7px 15px; border-radius: 99px; background: #ffffff26; font-size: 14px; font-weight: 600; } .held > button + button:hover { background: #ffffff40; } .held > .copy:not(:last-child) { padding-right: 78px; }
+  .held > .copy { flex-wrap: wrap; row-gap: 4px; } .held > .copy .words { flex: 1 1 calc(100% - 80px); min-width: 0; } .held .tag { margin-left: 68px; }
+  .copy .words { white-space: normal; } .copy .dim { color: #c9c9d0; font-weight: 400; } .copy .line { display: block; font-size: 14px; } .plus { flex: none; width: 20px; text-align: center; font-size: 19px; line-height: 1; }
   .round { flex: none; width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #a1a1aa; } [aria-pressed=true] .round { box-shadow: inset 0 0 0 6px #f4f4f5; }
   .tag { flex: none; padding: 3px 9px; border-radius: 99px; background: #86efac24; font-size: 12.5px; font-weight: 600; } .tag.guess { background: #fde68a22; }
   .type { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; } .type label { flex: 1; font-weight: 400; } .type::after { content: ""; order: 1; flex-basis: 100%; } .type > :nth-child(n + 3) { order: 2; }
   .type input { width: 9.5em; padding: 7px 10px; } .type output { flex: 1 1 9em; color: #c9c9d0; font-size: 14px; font-weight: 400; } .type .good { color: #86efac; }
+  .seek { display: flex; flex-wrap: wrap; gap: 8px 10px; margin-top: 8px; } .seek label { flex-basis: 100%; font-size: 14px; color: #d4d4d8; } .seek input { flex: 1; min-width: 0; padding: 8px 11px; }
+  .part .seek ~ .own { margin-top: 8px; } .found { display: flex; align-items: center; gap: 4px; } .found :is(.copy, .choice) { flex: 1; min-width: 0; } .found .words { min-width: 0; overflow-wrap: anywhere; } .found .line { display: block; font-size: 13.5px; } .found a { flex: none; padding: 10px; color: #d4d4d8; font-size: 13.5px; }
   .part .look { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0; } .look button { flex: none; }
   .disc.small, .pic:not(.out) > .disc { --play: paused; }
   .top { display: flex; align-items: center; justify-content: space-between; } .top h3 { margin: 0; } .own + p, .top + .own { margin-top: 8px; }
-  .covers .acts { gap: 14px; margin-top: 8px; } .covers .acts button { width: 92px; padding: 0; border-radius: 8px; background: none; text-align: left; font-size: 12px; font-weight: 400; color: #d4d4d8; } .covers .front { width: 92px; height: 92px; margin-bottom: 5px; }
+  .covers .own { margin: 14px 0 8px; } .covers .acts { gap: 14px; margin-top: 8px; } .covers .acts button { width: 92px; padding: 0; border-radius: 8px; background: none; text-align: left; font-size: 12px; font-weight: 400; color: #d4d4d8; } .covers .front { width: 92px; height: 92px; margin-bottom: 5px; }
   #add[open] { display: flex; flex-direction: column; overflow: hidden; } #add .head { padding: 20px 22px 0; } #state { margin: 10px 0; font-size: 13.5px; color: #b4b4bb; } #state.note { color: #fbbf24; }
   #found { flex: 1; min-height: min(330px, 40dvh); overflow: auto; overscroll-behavior: contain; padding: 0 22px 14px; } #found.old { opacity: .5; } #add .foot { display: flex; justify-content: flex-end; padding: 13px 22px 17px; border-top: 1px solid #ffffff14; }
   .choice { display: flex; align-items: center; gap: 12px; width: 100%; margin-bottom: 8px; padding: 8px 14px 8px 8px; border-radius: 10px; background: none; box-shadow: inset 0 0 0 1px #ffffff1f; text-align: left; font-size: 14px; font-weight: 400; } .choice:hover { background: #ffffff0f; }
   .choice .front { width: 56px; height: 56px; border-radius: 6px; } .choice b, .choice .dim { display: block; overflow: hidden; text-overflow: ellipsis; } .choice b { font-size: 15px; font-weight: 600; } .choice .have { color: #86efac; }
+  .choice .pressing { white-space: normal; }
+  #further, #elsewhere { margin: 0 8px 8px 0; } .from { margin: 6px 0; font-size: 13.5px; color: #b4b4bb; } .from a { color: #f4f4f5; }
   #gone button:not(.off) { flex: none; margin-left: 6px; }
   @media (max-width: 480px) {
     main { padding: 20px 12px 70px; }
@@ -95,7 +103,7 @@
 </main>
 <dialog id="album" aria-labelledby="album-title" tabindex="-1"></dialog>
 <dialog id="add" aria-labelledby="add-title"><div class="head"><h2 id="add-title">Add an album</h2>
-    <input id="aq" type="search" placeholder="Album and artist, or MusicBrainz link" aria-label="Album and artist, or MusicBrainz link" autocomplete="off"><p id="state" role="status"></p></div>
+    <input id="aq" type="search" placeholder="Album name, artist or both" aria-label="Album name, artist or both" autocomplete="off"><p id="state" role="status"></p></div>
   <div id="found"></div><div class="foot"><button id="shut">Close</button></div></dialog>
 <script src="/pages.js"></script><script src="/signin.js"></script><script src="/discs.js"></script><script src="/season.js"></script><script src="/lockscreen.js"></script><script src="/fresh.js"></script>
 <script>
@@ -119,7 +127,7 @@ function picture(urls, size, then) {
 // What an album is saved as: the copies someone picked, or else the one it is taken for.
 const has = a => a.copies.length ? a.copies : [{ kind: a.disc, ...a.sides ? { sides: a.sides } : {} }];
 function tile(a) {
-  const own = has(a), front = picture([a.saved_cover, a.cover], 200, c => paint(whole, c)), pic = el("span", { className: "pic" }, front);
+  const own = has(a), front = picture([a.saved_cover, a.cover, sleeve(a.release_group)], 200, c => paint(whole, c)), pic = el("span", { className: "pic" }, front);
   // The disc and its colors only once they are looked at: hundreds of them are slow to draw.
   const peek = () => {
     if (!pic.querySelector(".disc")) {
@@ -141,7 +149,7 @@ function wall() {
     const song = fits(a.names, words) ? -1 : [a.sung, a.sung.map(s => `${s} ${a.names}`)].map(all => all.findIndex(s => fits(s, words))).find(i => i >= 0);
     if (song === undefined) continue;
     const hit = a.tile.querySelector(".hit");
-    hit.hidden = song < 0; hit.textContent = song < 0 ? "" : `\u266a ${a.songs[song]}`;
+    hit.hidden = song < 0; hit.textContent = song < 0 ? "" : `\u266a ${[...a.songs, ...a.others || []][song]}`;
     out.push(a);
   }
   out.sort(ORDER[sort]);
@@ -171,7 +179,7 @@ async function load() {
     albums = data.albums.map(a => {
       const key = JSON.stringify(a), was = old.get(a.release_group);
       if (was && was.key === key) return was;  // its cover stays on the page
-      a = { ...a, key, names: sought(`${a.title} ${a.artist}`), sung: a.songs.map(sought), byTitle: plain(a.title), byArtist: plain(a.artist) };
+      a = { ...a, key, names: sought(`${a.title} ${a.artist}`), sung: [...a.songs, ...a.others || []].map(sought), byTitle: plain(a.title), byArtist: plain(a.artist) };
       return Object.assign(a, { tile: tile(a) });
     });
     draw();
@@ -182,12 +190,12 @@ async function load() {
     again = setTimeout(load, 10000);
   }
 }
-// A link to one album, as the timeline has: /albums#its number. It goes from the address, or a reload would open it again.
+// A link to one album, as the timeline has: /albums#its number, or its number/sides to type those in. It goes from the address, or a reload would open it again.
 function linked() {
-  const id = location.hash.slice(1);
+  const [id, field] = location.hash.slice(1).split("/");
   if (!id) return;
   history.replaceState(history.state, "", location.pathname);
-  if (album(id)) show(album(id)); else problem("That album isn't saved.");
+  if (album(id)) show(album(id), field === "sides" && may()); else problem("That album isn't saved.");
 }
 addEventListener("hashchange", linked);
 // Whether music plays, for the bars in the top, and the season's effects.
@@ -228,20 +236,37 @@ function when(t) {
   const d = new Date(t), days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5);
   return "Played " + (days < 1 ? "today" : days < 2 ? "yesterday" : d.toLocaleDateString([], { month: "long", day: "numeric", ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) }));
 }
-function show(a) {
-  shown = { id: a.release_group, list: a.copies, typed: null, open: null };
+function show(a, type) {
+  shown = { id: a.release_group, list: a.copies, typed: type ? "" : null, open: type ? 0 : null, type };
   panel();
   box($("album"));
   $("album").scrollTop = 0; $("album").focus();
 }
 const part = (title, ...inside) => el("div", { className: "part" }, title && el("h3", {}, title), ...inside);
+// Whose songs they are, when there are several copies and it is known. Two can go by the same name.
+function whose(a) {
+  const c = a.copies.length > 1 && a.copies[a.songs_on];
+  return c ? `Songs on your ${called(c)}${known(c) && a.copies.filter(o => called(o) === called(c)).length > 1 ? ` (${perSide(c)})` : ""}` : "Songs";
+}
+// By side for a record. The numbers start over on each, as on its label.
+function songList(a) {
+  const list = songs => {
+    const n = songs.map(Boolean).lastIndexOf(true) + 1, left = songs.length - n;  // the rest of a side that is still being learned
+    return el("ol", {}, ...songs.slice(0, n).map((t, i) => el("li", t ? {} : { className: "dim" }, el("span", {}, String(i + 1)), t || "Not recognized")),
+      left ? el("li", { className: "dim" }, el("span", {}, n ? "+" : ""), n ? `${left} more, not heard yet` : `${plural(left, "song")}, not heard yet`) : "");
+  };
+  if (!a.on_sides) return el("div", { id: "songs" }, list(a.songs));
+  let n = 0;
+  return el("div", { id: "songs", className: "sided" }, ...a.on_sides.map((count, i) => el("section", {}, el("h4", {}, `Side ${sideName(i)}`), list(a.songs.slice(n, n += count)))),
+    a.others.length ? el("section", {}, el("h4", {}, a.songs.includes("") ? "Not heard on this record yet" : "Not on this record"), el("ul", {}, ...a.others.map(t => el("li", {}, t)))) : "");
+}
 const reach = name => [...$("album").querySelectorAll("[data-act]")].find(e => e.dataset.act === name);
 function panel() {
   const s = shown, a = s && album(s.id);
   if (!a) return $("album").close();
   if (may() && !s.asked) editions(s);
   const act = (name, run, ...inside) => el("button", { "data-act": name, "aria-disabled": Boolean(s.busy), onclick: () => s.busy || run() }, ...inside);
-  const hero = el("div", { className: "hero" }), art = [a.saved_cover, a.cover], known = art.map(u => colors.get(u)).find(Boolean), tint = c => {
+  const hero = el("div", { className: "hero" }), art = [a.saved_cover, a.cover, sleeve(a.release_group)], known = art.map(u => colors.get(u)).find(Boolean), tint = c => {
     paint($("album"), c);
     hero.style.background = `radial-gradient(ellipse 80% 120% at 8% 15%, color-mix(in srgb, ${c[0]} 45%, transparent), transparent 75%), radial-gradient(ellipse 70% 120% at 95% 60%, color-mix(in srgb, ${c[1]} 30%, transparent), transparent 75%)`;
   };
@@ -251,13 +276,14 @@ function panel() {
     el("p", {}, [(a.first_release || "").slice(0, 4), plural(a.tracks, "song"), when(a.last)].filter(Boolean).join(" \u00b7 "))),
     el("button", { className: "off", title: "Close", ariaLabel: "Close", "data-act": "close", onclick: () => $("album").close() }, "\u00d7"));
   const focus = $("album").contains(document.activeElement) && document.activeElement.dataset.act;
-  $("album").replaceChildren(...[hero, copies(a, s), a.songs.length ? part("Songs", el("ol", { id: "songs" }, ...a.songs.map((t, i) => el("li", {}, el("span", {}, String(i + 1)), t)))) : null,
-    may() && s.covers ? el("div", { className: "part covers" }, el("div", { className: "top" }, el("h3", { role: "status" }, s.busy === "cover" ? "Saving\u2026" : "Pick a cover"),
+  $("album").replaceChildren(...[hero, copies(a, s), a.songs.length ? part(whose(a), a.inferred ? el("p", { className: "look" }, "Song order from another version.") : null, songList(a), a.discogs ? el("p", {}, ...provided(...a.discogs)) : null) : null,
+    may() && s.covers ? el("div", { className: "part covers" }, el("div", { className: "top" }, el("h3", { role: "status" }, s.busy === "cover" ? "Saving\u2026" : s.covers.length ? "Pick a cover" : "No other covers found"),
       el("button", { className: "off", title: "Close", ariaLabel: "Close the covers", "data-act": "covers", onclick: () => { s.covers = null; panel(); } }, "\u00d7")),
-      el("div", { className: "acts" }, ...s.covers.map((c, i) => act("cover" + i, () => change("cover", async () => { await call("POST", at(a), { cover: c.id }); s.covers = null; }), picture([c.cover], 92), editionName(c))))) : null,
+      el("div", { className: "acts" }, ...s.covers.map((c, i) => act("cover" + i, () => change("cover", async () => { await call("POST", at(a), { cover: c.id }); s.covers = null; }), picture([c.cover], 92), editionName(c)))),
+      el("div", { className: "own" }, act("cover own", () => ownPicture(blob => change("cover", async () => { await call("POST", at(a, "/picture"), blob); s.covers = null; }), () => { s.note = UNREADABLE; s.last = "cover"; panel(); }), "Use your own picture")), el("p", {}, MIDDLE)) : null,
     may() ? part("", el("div", { className: "acts" }, s.covers ? null : act("covers", () => change("covers", async () => {
-        const { covers } = await call("GET", at(a, "/covers"));
-        if (covers.length) s.covers = covers; else s.note = "No other covers found.";
+        s.covers = [];  // your own picture works without them
+        try { s.covers = (await call("GET", at(a, "/covers"))).covers; } catch (e) { if (e.status !== 502) { s.covers = null; throw e; } s.note = SILENT; }
       }), s.busy === "covers" ? "Loading covers\u2026" : "Change cover"),
       act("forget", () => change("forget", () => forget(a)), s.busy === "forget" ? "Unsaving\u2026" : "Unsave album")),
       s.note && s.last !== "copy" ? el("p", { className: "note", role: "alert" }, s.note) : null, el("p", {}, "Unsaving keeps your plays on the timeline.")) : null].filter(Boolean));
@@ -267,14 +293,15 @@ function panel() {
 // The copy someone has: what they picked, or else what the receiver heard. s.list: the ones there are, s.heard: what the plays tell,
 // s.open: the number of the copy that is changed, or -1 for another one.
 const same = c => c.kind + (c.sides || []).join("+"), numbers = text => (text.match(/\d+/g) || []).map(Number);
-const known = c => c.kind === "record" && c.sides, called = c => known(c) ? copyName(c) : DISCS[c.kind][1];
-const detail = c => known(c) ? `, ${c.sides.join(" + ")} songs a\u00a0side` : c.kind === "cd" && c.sides?.length ? `, ${plural(songsOn(c), "song")}` : "";
+const known = c => c.kind === "record" && c.sides, flat = c => c.kind === "cd" || c.kind === "stream", real = c => flat(c) || known(c), called = c => known(c) ? copyName(c) : DISCS[c.kind][1];
+const count = c => c.kind === "cd" && c.sides?.length ? `, ${plural(songsOn(c), "song")}` : "";
+const sideBoxes = c => known(c) ? el("ul", { className: "sides" }, ...c.sides.map((n, i) => el("li", {}, `Side ${sideName(i)} `, el("b", {}, plural(n, "song"))))) : null;
 // [what it is taken for, how that is known: "picked", "detected", "guess" or "usual", and why]
 function mine(a, s) {
   if (a.copies.length) return a.copies.map((c, i) => [c, "picked", ""]);
   const h = s.heard;
   if (!s.songs) return [[{ kind: a.disc }, "", ""]];  // the receiver did not say
-  const one = (how, why) => [[{ kind: a.disc, ...a.disc === "record" ? { sides: h?.sides } : a.disc === "cd" ? { sides: [] } : {} }, how, why]];
+  const one = (how, why) => [[{ kind: a.disc, ...a.disc === "record" ? { sides: h?.sides } : flat({ kind: a.disc }) ? { sides: [] } : {} }, how, why]];
   if (a.disc !== "record") return one(s.chosen ? "picked" : "usual", "");
   if (!h) return one("guess", "The sides show up once you've flipped it.");
   if (h.sure) return one("detected", h.learned ? "Learned from your flips." : h.after.length > 1 ? "Matches where you flipped it." : `You flipped it after song\u00a0${h.after[0]}.`);
@@ -286,74 +313,144 @@ const HOW = { "": "", picked: "Picked by you. ", detected: "Detected. ", guess: 
 function sums(text, totals) {
   const sides = numbers(text), sum = songsOn({ sides }), few = totals.length === 1 && sum < totals[0];
   if (!sides.length) return ["", false];
-  if (totals.length && !totals.includes(sum)) return [few ? `${sum} of ${plural(totals[0], "song")}` : `${plural(sum, "song")}, should be ${totals.join(", ").replace(/, (?=\d+$)/, " or ")}`, false];
   if (sides.includes(0)) return ["Each side needs a song", false];
-  return sides.length < 2 ? ["Enter at least two sides", false] : [`${copyName({ sides })}, ${sides.length} sides`, true];
+  if (sides.length > 26 || sides.some(n => n > 99)) return ["That's too many", false];
+  if (sides.length < 2) return [few ? `${sum} of ${plural(totals[0], "song")}` : "Enter at least two sides", false];
+  // Any numbers can be right, as many versions are in no database. A slip of the finger shows here.
+  return [totals.length && !totals.includes(sum) ? `${plural(sum, "song")}. MusicBrainz only has versions with ${totals.join(", ").replace(/, (?=\d+$)/, " or ")}. You can still use yours, or find it on Discogs.` : `${copyName({ kind: "record", sides })}, ${sides.length} sides`, true];
+}
+// A set for a record changer has the first and the last side on one record, and only you can tell.
+function changer(a, s, c, how, i) {
+  const known = s.list?.find(x => same(x) === same(c));
+  if (known?.changer === undefined || how !== "picked" && how !== "detected") return null;
+  const pairs = c.sides.slice(c.sides.length / 2).map((_, n) => `${sideName(n)}/${sideName(c.sides.length - 1 - n)}`);
+  const box = el("input", { type: "checkbox", checked: known.changer, disabled: Boolean(s.busy), "data-act": "changer " + i, onchange: () => change("copy", async () => {
+    const on = box.checked;
+    if (!a.copies.length) await call("POST", `/page/albums/${s.id}/copies`, { copies: [{ kind: c.kind, sides: c.sides }] });
+    await call("POST", `/page/albums/${s.id}/copies`, { changer: on, copy: i });
+    await editions(s, true);
+  }) });
+  return el("label", { className: "changer" }, box, pairs.length > 2 ? `Sides are paired ${pairs.slice(0, -1).join(", ")} and ${pairs.at(-1)}` : "Sides A and D are on the same record");
 }
 function copies(a, s) {
-  if (!may()) return part(a.copies.length > 1 ? "Your copies" : "Your copy", ...has(a).map(c => el("div", { className: "mine" }, disc(c.kind, true), el("span", { className: "words" }, el("b", {}, called(c), detail(c))))));
+  if (!may()) return part(a.copies.length > 1 ? "Your copies" : "Your copy", ...has(a).map(c => el("div", { className: "mine" }, disc(c.kind, true), el("span", { className: "words" }, el("b", {}, called(c), count(c))), ...[sideBoxes(c)].filter(Boolean))));
   if (!s.asked || s.looking && !s.ready) return part("Your copy", el("div", { className: "mine" }, disc(a.disc, true), el("span", { className: "words look", role: "status" }, "Loading\u2026")));
   const have = mine(a, s), two = a.copies.length > 1, wrong = s.note && s.last === "copy" ? el("p", { className: "note", role: "alert" }, s.note) : null;
   const off = flip ? null : el("p", {}, "Flip countdown is off. Turn it on in ", el("a", { href: "/settings#flips" }, "Settings"), ".");
   const miss = s.miss ? el("p", { className: "look" }, s.miss, el("button", { "data-act": "again", onclick: () => editions(s) }, "Try again")) : null;
-  const turn = (to, name) => { Object.assign(s, { open: to, typed: null, note: "" }); panel(); reach(name)?.focus(); };
+  const turn = (to, name) => { Object.assign(s, { open: to, typed: null, find: null, note: "" }); panel(); reach(name)?.focus(); };
   if (s.open >= have.length) s.open = s.typed = null;  // removed on another screen meanwhile
   if (s.open !== null) return choices(a, s, have, two, turn, wrong, miss);
   const other = a.copies.some(c => kinds.includes(c.kind)) && !a.copies.some(c => c.kind === a.disc) ? el("p", {}, `The timeline shows this as ${DISCS[a.disc][1]}, so there's no countdown for ${two ? "these copies" : "this copy"}. Pick ${two ? "one" : "it"} again to switch back.`) : null;
-  const can = have.every(([c]) => c.kind === "cd" || known(c));  // two streams are one
-  return part(two ? "Your copies" : "Your copy", ...have.map(([c, how, why], i) => el("div", { className: "mine" }, disc(c.kind, true),
-      el("span", { className: "words" }, el("b", {}, called(c), detail(c)), el("span", { className: "how" }, el("i", { className: how }, HOW[how]), why)),
-      el("button", { "data-act": "change " + i, "aria-label": `Change ${called(c)}${detail(c)}`, onclick: () => turn(i, "shut") }, "Change"))),
+  const can = have.every(([c]) => real(c));
+  return part(two ? "Your copies" : "Your copy", ...have.flatMap(([c, how, why], i) => [el("div", { className: "mine" }, disc(c.kind, true),
+      el("span", { className: "words" }, el("b", {}, called(c), count(c)), el("span", { className: "how" }, el("i", { className: how }, why ? HOW[how] : HOW[how].replace(/\. $/, "")), why)),
+      el("button", { "data-act": "change " + i, "aria-label": `Change ${called(c)}${known(c) ? `. ${aloud(c)}` : count(c)}`, onclick: () => turn(i, "shut") }, "Change"), ...[sideBoxes(c)].filter(Boolean)), changer(a, s, c, how, i)].filter(Boolean)),
     can ? el("button", { className: "more", "data-act": "another", onclick: () => turn(-1, "shut") }, el("span", { className: "plus", ariaHidden: "true" }, "+"), "Add another copy") : null,
+    s.another ? el("p", {}, "Last time, the songs came in a different order than on this record. If yours is another version, press Change. You can find it on Discogs or enter its sides.") : null,
+    s.misfit ? el("p", {}, "The numbers don't fit where you turned it last time. Press Change to check them.") : null,
+    s.halved ? el("p", {}, "Did you enter the songs for each record? Press Change and enter them for each side.") : null,
+    s.learning ? el("p", {}, "MusicBrainz doesn't have this version, so GrooveSignal learns its songs as you play it. The first time, the countdown is a guess until the last song of each side. To skip that, press Change and find your record on Discogs.") : null,
     two && !other ? el("p", {}, "GrooveSignal can tell which one is playing after the first side. Until then, choose on the now-playing page.") : null, other, off, miss, wrong);
 }
 function choices(a, s, have, two, turn, wrong, miss) {
   const at = s.open, now = at < 0 ? null : have[at], shut = () => turn(null, at < 0 ? "another" : "change " + at);
   const owned = c => have.some(([o], i) => i !== at && same(o) === same(c)), totals = s.songs?.length ? s.songs : [a.tracks].filter(Boolean);
-  const list = [...s.heard ? [{ kind: "record", sides: s.heard.sides }] : [], ...s.list, ...now && (now[0].kind === "cd" || known(now[0])) ? [now[0]] : []];
-  // One copy can be anything; two are told apart by ear, which goes for records and CDs only.
-  const rows = [...sorted(list.filter((c, i) => (kinds.includes(c.kind) || a.copies.some(o => same(o) === same(c))) && !owned(c) && list.findIndex(o => same(o) === same(c)) === i)),
-    ...at < 0 || two ? [] : kinds.filter(kind => kind !== "cd" && (kind !== "record" || !list.some(known))).map(kind => ({ kind }))];
-  const pick = c => s.busy || change("copy", async () => {
-    const real = c.kind === "cd" || known(c), all = have.map(([o]) => ({ kind: o.kind, sides: o.sides })), it = { kind: c.kind, sides: c.sides };
-    if (real) await call("POST", `/page/albums/${s.id}/copies`, { copies: at < 0 ? [...all, it] : two ? all.map((o, i) => i === at ? it : o) : [it] });
+  const list = [...s.heard ? [{ kind: "record", sides: s.heard.sides }] : [], ...s.list, ...now && real(now[0]) ? [now[0]] : []];
+  // One copy can be anything; two are told apart by where they are turned, so a CD and a stream sound the same.
+  const twin = kind => flat({ kind }) && have.some(([o], i) => i !== at && flat(o) && o.kind !== kind);
+  // Numbers they typed take the place of the other records: those would look like the old ones, still there. Only the sides heard for sure stay: theirs may be wrong.
+  const typed = now && s.list.some(c => c.typed && same(c) === same(now[0])), sure = s.heard?.sure && same({ kind: "record", sides: s.heard.sides });
+  const old = c => typed && c.kind === "record" && ![same(now[0]), sure].includes(same(c));
+  const rows = [...sorted(list.filter((c, i) => !old(c) && !twin(c.kind) && (kinds.includes(c.kind) || a.copies.some(o => same(o) === same(c))) && !owned(c) && list.findIndex(o => same(o) === same(c)) === i)),
+    ...kinds.filter(kind => !list.some(c => c.kind === kind) && (kind === "stream" ? !twin(kind) && !owned({ kind }) : at >= 0 && !two && kind !== "cd")).map(kind => flat({ kind }) ? { kind, sides: [] } : { kind })];
+  const place = async c => {
+    const all = have.map(([o]) => ({ kind: o.kind, sides: o.sides })), it = { kind: c.kind, sides: c.sides };
+    if (real(c)) await call("POST", `/page/albums/${s.id}/copies`, { copies: at < 0 ? [...all, it] : two ? all.map((o, i) => i === at ? it : o) : [it] });
     else {
       if (a.copies.length) await call("POST", `/page/albums/${s.id}/copies`, { copies: [] });
       await call("POST", `/page/albums/${s.id}/disc`, { disc: c.kind });
     }
     await done();
-  }), done = async () => { Object.assign(s, { open: null, typed: null }); await editions(s, true); };
+  }, pick = c => s.busy || change("copy", () => place(c)), done = async () => { Object.assign(s, { open: null, typed: null, find: null }); await editions(s, true); };
+  if (s.find) return finder(a, s, place, at < 0 ? "Which other record do you have?" : "Which record do you have?");
   const extra = (name, sign, text, run) => el("button", { className: "copy", "data-act": name, "aria-disabled": Boolean(s.busy), onclick: () => s.busy || run() }, el("span", { className: "plus", ariaHidden: "true" }, sign), el("span", { className: "words" }, text));
-  let last = extra("type", "+", "Another record: enter its sides", () => { s.typed = ""; panel(); reach("sides").focus(); });
+  const mine = now?.[0].kind === "record" && now[0].sides?.length ? now[0].sides.join("+") : "";  // the numbers they have now, to change
+  const type = () => { s.typed = mine; panel(); reach("sides").focus(); reach("sides").select(); };
+  let last = mine ? null : extra("type", "+", "Enter its sides", type);
+  if (s.type && s.ready && s.typed === "") s.typed = mine;  // opened by a link, before the numbers were known
   if (s.typed !== null) {
-    const out = el("output"), check = () => { const [text, ok] = sums(s.typed, totals); return ok && owned({ kind: "record", sides: numbers(s.typed) }) ? ["You already have that one", false] : [text, ok]; }, put = () => check()[1] && pick({ kind: "record", sides: numbers(s.typed) }), add = el("button", { className: "go", "data-act": "put", onclick: put }, at < 0 ? "Add" : "Use");
-    const look = () => { const [text, ok] = check(); out.textContent = text; out.className = ok ? "good" : ""; add.disabled = !ok; };
+    // Typed by hand it can be one too many. Only said, as nobody knows every pressing.
+    const odd = () => at >= 0 && !two && s.heard?.after.length && songsOn(s.heard) !== songsOn({ sides: numbers(s.typed) });
+    const out = el("output"), check = () => { const [text, ok] = sums(s.typed, totals); return now?.[1] === "picked" && numbers(s.typed).join("+") === mine ? ["", false] : ok && owned({ kind: "record", sides: numbers(s.typed) }) ? ["You already have that one", false] : ok && odd() ? [`${plural(songsOn({ sides: numbers(s.typed) }), "song")}, but your record seems to have ${songsOn(s.heard)}`, ok] : [text, ok]; }, put = () => check()[1] && pick({ kind: "record", sides: numbers(s.typed) }), add = el("button", { className: "go", "data-act": "put", onclick: put }, at < 0 ? "Add" : "Use");
+    const look = () => { const [text, ok] = check(); out.textContent = text; out.className = ok && !odd() ? "good" : ""; add.disabled = !ok; };
     last = el("div", { className: "type" }, el("label", { htmlFor: "sides" }, "How many songs are on each side?"), el("button", { className: "off", title: "Close", ariaLabel: "Close", "data-act": "untype", onclick: () => { s.typed = null; panel(); reach("type").focus(); } }, "\u00d7"),
       el("input", { id: "sides", value: s.typed, placeholder: "like 3+3+3+4", inputMode: "tel", autocomplete: "off", "data-act": "sides", oninput: e => { s.typed = e.target.value; look(); }, onkeydown: e => { if (e.key === "Enter") { e.preventDefault(); put(); } } }), add, out);
     look();
   }
+  // The record they have gets its button in its own row, and the numbers open right below it.
+  const held = row => [el("div", { className: "held" }, row, last ? null : el("button", { "data-act": "type", ariaLabel: "Edit the songs on each side", onclick: () => s.busy || type() }, "Edit")), last].filter(Boolean);
   const heard = c => s.heard?.after.length && same(c) === same({ kind: "record", sides: s.heard.sides }) ? s.heard.sure ? "Detected" : "Best guess" : now?.[1] === "guess" && same(c) === same(now[0]) ? "Best guess" : "";
   return part("", el("div", { className: "top" }, el("h3", {}, at < 0 ? "Which other copy do you have?" : two ? "Change this copy" : "Which one do you have?"),
       el("button", { className: "off", title: "Close", ariaLabel: "Close the list", "data-act": "shut", onclick: shut }, "\u00d7")),
-    el("div", { className: "own", role: "group", ariaLabel: "Copies" }, ...rows.map(c => el("button", { className: "copy", ...at < 0 ? {} : { "aria-pressed": same(c) === same(now[0]) }, "data-act": "copy " + same(c), "aria-disabled": Boolean(s.busy), onclick: () => now?.[1] === "detected" && same(c) === same(now[0]) ? shut() : pick(c) },
-        el("span", { className: "round" }), disc(c.kind, true), el("span", { className: "words" }, called(c), el("span", { className: "dim" }, detail(c))), heard(c) ? el("span", { className: "tag" + (heard(c) === "Detected" ? "" : " guess") }, heard(c)) : null)),
-      kinds.includes("record") ? last : null, miss,
+    rows.some(known) ? el("p", { className: "look" }, "The numbers are the songs on each side.") : null,
+    el("div", { className: "own", role: "group", ariaLabel: "Copies" }, ...rows.flatMap(c => (mine && same(c) === same(now[0]) ? held : row => [row])(el("button", { className: "copy", ...at < 0 ? {} : { "aria-pressed": same(c) === same(now[0]) }, "data-act": "copy " + same(c), "aria-disabled": Boolean(s.busy), onclick: () => now?.[1] === "detected" && same(c) === same(now[0]) ? shut() : pick(c) },
+        el("span", { className: "round" }), disc(c.kind, true), el("span", { className: "words" }, called(c), known(c) ? el("span", { className: "dim line" }, perSide(c)) : el("span", { className: "dim" }, count(c))), heard(c) ? el("span", { className: "tag" + (heard(c) === "Detected" ? "" : " guess") }, heard(c)) : null))),
+      !kinds.includes("record") ? null : s.discogs ? extra("discogs", "+", "Find it on Discogs", () => { s.find = { text: a.title, name: a.title }; look_for(s); reach("number")?.focus(); })
+        : el("p", {}, "Not listed? ", el("a", { href: "/settings#discogs" }, "Connect Discogs"), " to find your record by the number on its sleeve."),
+      kinds.includes("record") && !mine ? last : null, miss,
       two && at >= 0 ? extra("remove", "\u00d7", "Remove this copy", () => change("copy", async () => {
         await call("POST", `/page/albums/${s.id}/copies`, { copies: a.copies.filter((c, i) => i !== at) }); await done();
       })) : null,
       !two && at >= 0 && (now[1] === "picked" || s.chosen) ? extra("auto", "\u21ba", "Detect automatically", () => change("copy", async () => { await call("POST", `/page/albums/${s.id}/disc`, { disc: null }); await done(); })) : null),
-    at < 0 && have[0][1] === "guess" ? el("p", {}, `This also confirms your ${called(have[0][0])}${detail(have[0][0])}.`) : null,
+    at < 0 && have[0][1] === "guess" ? el("p", {}, `This also confirms your ${called(have[0][0])}${known(have[0][0]) ? `: ${perSide(have[0][0])}` : ""}.`) : null,
     s.busy === "copy" ? el("p", { role: "status" }, "Saving\u2026") : wrong,
-    at >= 0 && !two && kinds.includes("cd") && kinds.includes("stream") ? el("p", {}, "GrooveSignal can't tell a CD from a stream, so pick one.") : null);
+    kinds.includes("cd") && kinds.includes("stream") && (at >= 0 && !two || kinds.some(twin)) ? el("p", {}, "GrooveSignal can't tell a CD from a stream, so pick one.") : null);
+}
+// Where a search on Discogs is, for the notice below its results.
+// Someone's own pressing on Discogs. s.find: what was typed (the album's name at first, which the receiver looks up with its artist), the pressings found (none before the first answer), and what went wrong.
+async function look_for(s) {
+  const f = s.find;
+  Object.assign(f, { looking: true, note: "" });
+  if (shown === s) panel();
+  try { f.found = (await call("GET", `/page/albums/${s.id}/pressings?q=${encodeURIComponent(f.text === f.name ? "" : f.text.trim())}`)).pressings; }
+  catch (e) {
+    if (e.status === 401) { s.find = null; return signedOut("Enter the receiver's password to look on Discogs.", () => { s.find = { text: f.text, name: f.name }; look_for(s); }); }
+    f.found = null; f.note = e.status === 400 ? e.message : failed(e);
+  }
+  f.looking = false;
+  if (shown === s && s.find === f) panel();
+}
+function finder(a, s, place, title) {
+  const f = s.find, busy = s.busy || f.looking, go = () => busy || look_for(s);
+  const take = p => busy || change("copy", async () => {
+    f.note = "";
+    try { await place({ kind: "record", sides: (await call("POST", `/page/albums/${s.id}/pressings`, { id: p.id })).sides }); }
+    catch (e) { if (e.status !== 400) throw e; f.note = e.message; }
+  });
+  return part("", el("div", { className: "top" }, el("h3", {}, title),
+      el("button", { className: "off", title: "Close", ariaLabel: "Back to the list", "data-act": "found", onclick: () => { s.find = null; s.note = ""; panel(); reach("discogs")?.focus(); } }, "\u00d7")),
+    el("div", { className: "seek" }, el("label", { htmlFor: "number" }, "Album name, number on the sleeve, barcode or Discogs link"),
+      el("input", { id: "number", value: f.text, autocomplete: "off", autocapitalize: "off", spellcheck: false, "data-act": "number", oninput: e => { f.text = e.target.value; }, onkeydown: e => { if (e.key === "Enter") { e.preventDefault(); go(); } } }),
+      el("button", { className: "go", "data-act": "look", "aria-disabled": Boolean(busy), onclick: go }, "Search")),
+    el("p", { role: "status", className: f.note || s.note ? "note" : "" }, s.busy === "copy" ? "Saving\u2026" : f.looking ? "Searching\u2026" : f.note || s.note || (!f.found ? "" : f.found.length ? "Pick the one with the number on your sleeve. Not here? Search for that number." : "Nothing found. Try the number on the sleeve, or paste the link from Discogs.")),
+    f.found?.length ? el("div", { className: "own", role: "group", ariaLabel: "Records on Discogs" }, ...f.found.map(p => el("div", { className: "found" },
+      el("button", { className: "copy", "data-act": "found " + p.id, "aria-disabled": Boolean(busy), onclick: () => take(p) },
+        el("span", { className: "words" }, [p.catno, p.label].filter(Boolean).join(" \u00b7 ") || p.title, el("span", { className: "dim line" }, [[p.country, p.year].filter(Boolean).join(" "), p.format].filter(Boolean).join(" \u00b7 ")), el("span", { className: "dim line" }, p.title))),
+      el("a", { href: p.url, target: "_blank", rel: "noreferrer", ariaLabel: `${p.catno || p.title} on Discogs` }, "View")))) : null,
+    el("p", {}, ...provided(searchOf(f.text))));
 }
 const sorted = list => list.sort((a, b) => (a.kind === "cd") - (b.kind === "cd"));  // records first
 const SILENT = "MusicBrainz didn't answer. Some editions may be missing.";
+const fill = (s, it) => Object.assign(s, { list: it.copies, songs: it.songs, heard: it.detected, another: it.another, learning: it.learning, misfit: it.misfit, halved: it.halved });
 async function editions(s, again) {
   Object.assign(s, { asked: true, looking: true, miss: "" });
   if (shown === s && !again) panel();
   try {
     const known = await call("GET", `/page/albums/${s.id}/copies`);
-    Object.assign(s, { list: known.copies, songs: known.songs, heard: known.detected, chosen: known.chosen, ready: true });
+    fill(s, known);
+    Object.assign(s, { chosen: known.chosen, discogs: known.discogs, ready: true, looked: known.looked });
+    if (known.looked === null) compared(s);
     if (!known.asked) s.miss = SILENT;
   } catch (e) {
     if (e.status === 401) { s.asked = s.looking = false; access.signed_in = false; return draw(); }  // asked again after signing in
@@ -361,8 +458,20 @@ async function editions(s, again) {
   }
   s.looking = false;
   if (shown === s && !again) panel();
+  if (shown === s && s.type) { s.type = false; reach("sides")?.focus(); reach("sides")?.select(); }
   const a = album(s.id);  // its sides may just have been looked up: the wall says them too
-  if (!again && a && a.disc === "record" && !a.copies.length && String(s.heard?.sides || "") !== String(a.sides || "")) load();
+  if (!again && a && (s.looked || a.disc === "record" && !a.copies.length && String(s.heard?.sides || "") !== String(a.sides || ""))) load();
+}
+
+// MusicBrainz is asked again for sides someone typed: what is known is shown meanwhile.
+async function compared(s) {
+  try {
+    const now = await call("GET", `/page/albums/${s.id}/copies?wait=1`);
+    if (!now.looked) return;
+    fill(s, now);
+    await load();
+    if (shown === s) panel();
+  } catch (e) { /* asked again another time */ }
 }
 
 const signedOut = (why, then) => { access.signed_in = false; draw(); signIn(why, then); };
@@ -416,33 +525,50 @@ function adding(text = "") {
   seek();
 }
 // wide: also what is only like it, singles and bootlegs. The receiver does that by itself when it finds nothing.
-const OURS = /\b(release-group|release)\/[0-9a-f]{8}-/i, LINK = /https?:|www\.|spotify:|\.(com|org|net|be)\//i, BARCODE = /^(\d[\s-]*){12,13}$/;
-async function seek(wide = false) {
+const LINK = /https?:|www\.|spotify:|\.(com|org|net|be)\//i, BARCODE = /^(\d[\s-]*){12,13}$/;
+// discogs: on Discogs instead, which also happens by itself when MusicBrainz has nothing, or nothing exact for the number on a sleeve.
+const NUMBER = /^(?=(?:.*\d){3})(?!.*[a-z]{5})[\w\s.\/-]{3,20}$/i;
+async function seek(wide = false, discogs = THEIRS.test($("aq").value)) {
   const mine = ++round, q = $("aq").value.trim();
   clearTimeout(typing);
-  if (q.length < 2) { $("found").replaceChildren(); return say("You can also type a barcode."); }
-  if (LINK.test(q) && !OURS.test(q)) { $("found").replaceChildren(); return say("Only musicbrainz.org album links work here.", true); }
-  say("Searching\u2026"); $("found").classList.add("old");
-  let found = [], loose;
+  if (q.length < 2) { $("found").replaceChildren(); return say("You can also type the barcode, or paste a link from MusicBrainz or Discogs."); }
+  if (LINK.test(q) && !OURS.test(q) && !THEIRS.test(q)) { $("found").replaceChildren(); return say("Only links from musicbrainz.org and discogs.com work here.", true); }
+  say(discogs ? "Searching Discogs\u2026" : "Searching\u2026"); $("found").classList.add("old");
+  let found = [], loose, connected = false, trouble = "";
   try {
-    const answer = await call("GET", `/page/albums/find?${new URLSearchParams(wide ? { q, wide: 1 } : { q })}`);
+    let answer = await call("GET", `/page/albums/find?${new URLSearchParams({ q, ...wide ? { wide: 1 } : {}, ...discogs ? { discogs: 1 } : {} })}`);
     found = answer.albums; loose = answer.loose || OURS.test(q) || BARCODE.test(q);
     if (found.some(r => r.saved && !album(r.release_group))) await load();  // saved elsewhere meanwhile
     if (mine !== round) return;
-    say(!found.length ? BARCODE.test(q) ? "Barcode not found. Try the artist and album." : "Nothing found. Check the spelling or paste a musicbrainz.org link."
+    connected = answer.discogs;
+    if ((!found.length || answer.loose && !wide && NUMBER.test(q)) && connected && !discogs && !OURS.test(q)) {
+      say("Searching Discogs\u2026");
+      const theirs = await call("GET", `/page/albums/find?${new URLSearchParams({ q, discogs: 1 })}`).catch(e => { trouble = e.status === 400 ? e.message : "Discogs didn't answer. Try again in a minute."; });
+      if (mine !== round) return;
+      if (theirs?.albums.length || !found.length) { discogs = true; answer = theirs || { albums: [] }; found = answer.albums; loose = true; }
+    }
+    if (trouble) say(`${found.length ? "Closest matches on MusicBrainz" : "Nothing found on MusicBrainz"}. ${trouble}`, true);
+    else say(discogs ? found.length ? "On Discogs. Pick the one with the number on your sleeve." : "Nothing found on MusicBrainz or Discogs. Check the spelling, or try the number on the sleeve."
+      : !found.length ? BARCODE.test(q) ? "Barcode not found. Try the artist and album." : "Nothing found. Check the spelling or paste a musicbrainz.org link."
       : answer.more ? `The first ${found.length}${answer.loose ? " of the closest matches" : ""}. Add more words to narrow it down.` : answer.loose ? "Closest matches" : `${plural(found.length, "album")} found`);
   } catch (e) {
     if (mine !== round) return;
     if (e.status === 401) { $("add").close(); return signedOut("Enter the receiver's password to add albums.", () => adding(q)); }
-    say(e.status === 502 ? "MusicBrainz is busy. Try again in a minute." : failed(e), true);
+    connected = !discogs && e.status === 502 && Boolean(await call("GET", "/page/settings").then(a => a.discogs.user, () => false));
+    if (mine !== round) return;
+    say(e.status === 502 ? discogs ? "Discogs didn't answer. Try again in a minute." : "MusicBrainz is busy. Try again in a minute." : e.status === 400 ? e.message : failed(e), true);
   }
   const further = document.activeElement?.id === "further";
   $("found").classList.remove("old");
   $("found").replaceChildren(...found.map(r => {
     const mine = album(r.release_group), says = el("span", { className: mine ? "have" : "dim" }, mine ? "Saved" : "Add");
-    return el("button", { className: "choice", onclick: e => bring(r, e.currentTarget, says) }, picture(mine ? [mine.saved_cover, mine.cover] : [r.cover], 56),
-      el("span", { className: "words" }, el("b", {}, r.title), el("span", { className: "dim" }, [r.artist, r.year, r.type].filter(Boolean).join(" \u00b7 "))), says);
-  }), ...found.length && !loose ? [el("button", { id: "further", onclick: () => seek(true) }, "Include singles and bootlegs")] : []);
+    const row = el("button", { className: "choice", onclick: e => bring(r, e.currentTarget, says) }, picture(mine ? [mine.saved_cover, mine.cover] : [r.cover], 56),
+      el("span", { className: "words" }, el("b", {}, r.title), el("span", { className: "dim" }, [r.artist, r.year, r.type].filter(Boolean).join(" \u00b7 ")), r.pressing ? el("span", { className: "dim pressing" }, r.pressing) : null), says);
+    return r.url ? el("div", { className: "found" }, row, el("a", { href: r.url, target: "_blank", rel: "noopener", ariaLabel: `${r.title} on Discogs` }, "View")) : row;
+  }), ...found.length && !loose ? [el("button", { id: "further", onclick: () => seek(true) }, "Include singles and bootlegs")] : [],
+    ...discogs ? [el("p", { className: "from" }, ...provided(searchOf(q)))]
+      : connected ? [el("button", { id: "elsewhere", onclick: () => seek(false, true) }, "Search Discogs")]
+      : [el("p", { className: "from" }, "Not here? ", el("a", { href: "/settings#discogs" }, "Connect Discogs"), " to search there too.")]);
   $("found").scrollTop = 0;
   if (further) ($("found").querySelector("button") || $("aq")).focus();
 }
@@ -451,12 +577,13 @@ async function bring(r, button, says) {
   const here = () => button.isConnected && $("add").open;
   if (!album(r.release_group)) try {
     button.ariaDisabled = "true"; says.textContent = "Adding\u2026";
-    await call("POST", at(r));
+    const added = await call("POST", at(r));
+    if (added.release_group) r = { ...r, release_group: added.release_group };  // it was saved already, from MusicBrainz
     await load();
   } catch (e) {
     button.ariaDisabled = null; says.textContent = "Add";
     if (e.status === 401) { const q = $("aq").value; $("add").close(); return signedOut("Enter the receiver's password to add albums.", () => adding(q)); }
-    const text = e.status === 404 ? "Can't add this one. MusicBrainz has no track list for it." : failed(e);
+    const text = e.status === 400 ? e.message : e.status === 404 ? "Can't add this one. MusicBrainz has no track list for it." : failed(e);
     return here() ? say(text, true) : problem(`Couldn't add \u201c${r.title}\u201d. ${text}`);
   }
   if (!here()) return;

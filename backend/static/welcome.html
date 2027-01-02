@@ -32,6 +32,7 @@
   .dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #fbbf24; animation: wait 1.6s ease-in-out infinite; }
   @keyframes wait { 50% { opacity: .3; } }
   code { display: block; margin-top: 8px; background: #0b0b0c; border-radius: 8px; padding: 10px; font-size: 13px; overflow-wrap: anywhere; }
+  .sudo code { display: inline; padding: 2px 5px; } .line .help { align-self: center; }
   details { margin-top: 12px; color: #a1a1aa; font-size: 13.5px; } summary { cursor: pointer; }
   #address { font-weight: 600; overflow-wrap: anywhere; }
   @media (max-width: 480px) { section { padding: 15px; } }
@@ -49,15 +50,15 @@
       <div class="line"><input id="password" type="password" aria-label="Password" required><button class="go" id="enter"></button></div>
       <p class="help" id="why"></p>
       <p class="bad" id="wrong" role="alert" hidden></p>
-      <details id="other"><summary>Don't know it?</summary><p>Paste this into Terminal or PowerShell on the computer that runs GrooveSignal:</p><code class="command"></code></details>
+      <details id="other"><summary>Don't know it?</summary><p>Paste this into Terminal or PowerShell on the computer that runs GrooveSignal:</p><code class="command"></code><p class="help sudo">On Linux, put <code>sudo</code> in front if it says "permission denied".</p></details>
     </form>
-    <div id="by-hand" hidden><p>On the computer that runs GrooveSignal, run this and then load this page again:</p><code class="command"></code></div></div></section>
+    <div id="by-hand" hidden><p>On the computer that runs GrooveSignal, run this and then load this page again:</p><code class="command"></code><p class="help sudo">On Linux, put <code>sudo</code> in front if it says "permission denied".</p></div></div></section>
 
   <section id="two"><span class="n">2</span><div><h2>Set up the microphone</h2>
     <div id="two-body" hidden>
       <ol><li>Connect the microphone to a computer. Use a USB cable that carries data; many only charge.</li>
         <li>Open the setup page and follow it. It needs Chrome or Edge on a computer.
-          <div class="line"><a class="button go" href="https://groovesignal.app/setup/" target="_blank" rel="noreferrer">Open the setup page</a></div></li>
+          <div class="line"><a class="button go" href="https://groovesignal.app/setup/" target="_blank" rel="noreferrer">Open the setup page</a><span class="help">Opens groovesignal.app</span></div></li>
         <li><span id="key-is">Copy this key. The setup page asks for it:</span>
           <div class="line" id="key-box"><input id="key" type="password" readonly aria-label="Key" autocomplete="off"><button id="copy">Copy</button><button id="see">Show</button></div></li>
         <li>When the setup page says Done, plug the microphone into a charger near your speakers.</li></ol>
@@ -94,6 +95,7 @@ function show() {
   $("password").autocomplete = first ? "new-password" : "current-password";
   $("why").textContent = first ? "At least 8 characters. You need it to change settings and save albums." : "";
   for (const each of document.querySelectorAll(".command")) each.textContent = docker ? "docker exec -it groovesignal python -m backend.control password" : "sudo python3 -m backend.control password";
+  for (const each of document.querySelectorAll(".sudo")) each.hidden = !docker;
   $("two-body").hidden = !signed_in || connected;
   $("key-is").textContent = own_key ? "Copy this key. The setup page asks for it:" : "It asks for the key. That's in the receiver's .env file, after GROOVESIGNAL_PSK=."; $("key-box").hidden = !own_key;
   if (!$("key").value) $("key").value = key;

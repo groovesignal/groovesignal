@@ -92,6 +92,42 @@ class Grouping(unittest.TestCase):
             # Hours later: two spins.
             self.assertEqual(len(shape((NOW[0], "now"), (NOW[1], "now"), ("Misheard", "z"), (NOW[3], "own", 120), (NOW[4], "now"))), 3)
 
+    def test_two_songs_in_one_recording(self):
+        # Seen live on Ella's Cole Porter Song Book: Shazam has "I Get a Kick Out of You" and "Do I Love You?" as one, and named the second
+        # for six seconds during the first. An edition with the whole album twice then had the second round of both.
+        once = [[t, "Ella", 240] for t in ("Still", "Kick", "Do I", "Always", "Let's Do It", "Those Things", "Goodbye", "All of You", "Beguine", "Out of Town", "In Love", "This Moment")]
+        seen = {"ella": ("Ella", "Ella", tuple(tuple(titles(t[0]) for t in e) for e in (once * 2, once)), False, [once * 2, once])}
+        def row(i, title, began, start, end):
+            return dict(id=i, started=start, heard=end, began=began, title=title, artist="Ella", release_group="ella", album="Ella", cover="c")
+        rows = [row(1, "Still", 1, 0, 200), row(2, "Kick", 245, 245, 400), row(3, "Do I", 243, 429, 435), row(4, "Kick", 289, 465, 470),
+                row(5, "Do I", 490, 500, 690), row(6, "Always", 735, 735, 900)]
+        for over in (True, False):
+            item = timeline.page(rows[::-1], False, seen.get, {}, gap, over=over)[0][0]
+            self.assertEqual((item["tracks"], [(s["number"], s["title"]) for s in item["songs"] if s["id"]][::-1]), (12, [(1, "Still"), (2, "Kick"), (3, "Do I"), (4, "Always")]))
+        # While that lasts, it is what plays.
+        self.assertEqual([s["title"] for s in timeline.page(rows[2::-1], False, seen.get, {}, gap)[0][0]["songs"]][:2], ["Do I", "Kick"])
+        # Someone who starts the song again does hear both.
+        rows[3:] = [row(4, "Kick", 450, 450, 600)]
+        self.assertEqual([s["title"] for s in timeline.page(rows[::-1], False, seen.get, {}, gap)[0][0]["songs"]][:3], ["Kick", "Do I", "Kick"])
+
+    def test_a_moment_of_side_one_is_not_a_turned_record(self):
+        # Started on side two; near its end Shazam names the first song for a moment.
+        ten = [[str(i), "A", 200] for i in range(1, 11)]
+        seen = {"x": ("X", "A", (tuple(titles(t[0]) for t in ten),), False, [ten])}
+        rows = [dict(id=i, started=at, heard=end, began=at if began is None else began, title=title, artist="A", release_group="x", album="X", cover="c") for i, (title, at, end, began) in enumerate((
+            ("6", 0, 190, None), ("7", 200, 390, None), ("8", 400, 590, None), ("9", 600, 790, None), ("10", 800, 880, None), ("1", 890, 895, None), ("10", 900, 990, 802)), 1)]
+        songs = timeline.page(rows[::-1], False, seen.get, {}, gap, over=True)[0][0]["songs"]
+        self.assertEqual([(s["number"], s["how"] == "unheard") for s in songs][::-1], [(n, n < 6) for n in range(1, 11)])
+
+    def test_the_copy_someone_picked_decides(self):
+        long, short = [[t, "A", 100] for t in ("One", "Two", "Three", "Four")], [[t, "A", 100] for t in ("One", "Three", "Two", "Four")]
+        seen = {"x": ("X", "A", tuple(tuple(titles(t[0]) for t in e) for e in (long, short, long + [["Five", "A", 100]])), False, [long, short, long + [["Five", "A", 100]]])}
+        for copy, tracks in ((None, 4), (tuple(titles(t[0]) for t in short), 4), (tuple(titles(t) for t in ("One", "Two", "Three", "Four", "Five")), 5)):
+            saved = {"x": dict(title="X", cover="c", saved_cover=None, copy=copy)}
+            for over in (True, False):
+                item = timeline.page(plays(("One", "x"), ("Two", "x"))[::-1], False, seen.get, saved, gap, over=over)[0][0]
+                self.assertEqual((item["tracks"], next(s["number"] for s in item["songs"] if s["title"] == "Two")), (tracks, 3 if copy and copy[1] == titles("Three") else 2))
+
     def test_a_song_stored_twice_shows_the_album_artist(self):
         seen = SEEN | {"now": ("NOW", "Frank", (tuple(titles(t) for t in NOW),), False, [])}
         rows = plays((NOW[0], "now"), (NOW[1], "now"), (NOW[1], None), (NOW[2], "now"))
@@ -244,6 +280,36 @@ class Grouping(unittest.TestCase):
         numbers = lambda *songs: [(s["number"], s["how"] == "unheard") for s in reversed(last(plays(*songs), True)["songs"])]
         self.assertEqual(numbers(*two, one[1]), [(4, False), (5, False), (6, False), (1, True), (2, False), (3, True)])
         self.assertEqual(numbers(two[0], two[2], one[0]), [(4, False), (5, True), (6, False), (1, False), (2, True), (3, True)])
+
+    def test_a_side_whose_start_is_taken_for_the_song_before(self):
+        """Seen live: the fade-in of side three was named as the end of side two's last song, two minutes after it. It was listed twice."""
+        listed = {"now": (*SEEN["now"][:4], [[[t, "By " + t, 230] for t in NOW]])}
+        for began, expected in ((100, [1, 2, 3]), (330, [1, 2, 2, 3])):  # the second: put on again
+            rows = [row | dict(began=row["started"] - 5) for row in plays((NOW[0], "now"), (NOW[1], "now"), (NOW[1], "now", 5), (NOW[2], "now"))]
+            rows[2]["began"] = rows[1]["began"] + began
+            items, _ = timeline.page(rows[::-1], False, listed.get, {}, gap)
+            self.assertEqual([s["number"] for s in reversed(items[0]["songs"]) if s["how"] != "unheard"], expected)
+        rows[2]["began"], rows[1]["artist"] = rows[1]["began"] + 100, "Choir"  # someone else's recording first: the album artist's stays
+        with mock.patch.dict(listed, now=("NOW", rows[2]["artist"], *listed["now"][2:])):
+            items, _ = timeline.page(rows[::-1], False, listed.get, {}, gap)
+        self.assertEqual([(s["number"], s["artist"]) for s in items[0]["songs"] if s["number"] == 2], [(2, rows[2]["artist"])])
+
+    def test_a_side_that_begins_with_the_end_of_yesterdays_song(self):
+        """Seen live: side four of Sinatra at the Sands, ten hours after side three. The last song of side three was listed again."""
+        listed = {"now": (*SEEN["now"][:4], [[[t, "By " + t, 230] for t in NOW]])}
+        rows = plays((NOW[0], "now"), (NOW[1], "now"), (NOW[1], "now", 600), (NOW[2], "now"))
+        for first, after, expected in ((226, 224, [1, 2, 3]), (226, 280, [1, 2, 2, 3]), (200, 224, [1, 2, 2, 3])):
+            heard = [row | dict(began=row["started"] - 5, length=230) for row in rows]
+            heard[2]["began"], heard[3]["began"] = heard[2]["started"] - first, heard[2]["started"] - first + after
+            items, _ = timeline.page(heard[::-1], False, listed.get, {}, gap)
+            self.assertEqual([s["number"] for s in reversed(items[0]["songs"]) if s["how"] != "unheard"], expected)
+            self.assertEqual(items[0]["plays"], [row["id"] for row in rows])  # it goes where the album goes, when someone moves that
+        # Its number does not count for the next song either: the album has that twice.
+        lists = ["Intro", "Home", "Interlude", "Home (Reprise)"]
+        seen = {"g": ("Album", "A", (tuple(titles(t) for t in lists),), False, [[[t, "A", 120] for t in lists]])}
+        rows = plays(("Interlude", "g"), ("Home", "g"))
+        rows = [rows[0] | dict(began=rows[0]["started"] - 118, length=120), rows[1] | dict(began=rows[0]["started"] + 2, length=120)]
+        self.assertEqual([s["number"] for s in timeline.page(rows[::-1], False, seen.get, {}, gap)[0][0]["songs"]], [2])
 
     def test_bonus_tracks_and_a_song_that_is_on_the_album_twice(self):
         # Seen live: A Jolly Christmas on CD ends with two songs that open Ultimate Christmas, the second its track 5 again.

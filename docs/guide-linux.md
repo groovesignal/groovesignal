@@ -29,9 +29,9 @@ If you'd rather add Docker's package source yourself, follow [Docker's page for 
 1. Make a folder and get the Compose file:
 
    ```sh
-   mkdir groovesignal && cd groovesignal
+   mkdir -p ~/groovesignal && cd ~/groovesignal
    curl -fsSLO https://raw.githubusercontent.com/groovesignal/groovesignal/main/compose.yaml
-   echo "GROOVESIGNAL_WEB=0.0.0.0:8080" > .env
+   grep -qsE "^ *(export +)?GROOVESIGNAL_WEB *=" .env || printf "\nGROOVESIGNAL_WEB=0.0.0.0:8080\n" >> .env
    ```
 
 2. Start it:

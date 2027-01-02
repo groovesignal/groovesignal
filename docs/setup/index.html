@@ -6,6 +6,7 @@
 <!-- Only this file and the ones next to it: the browser refuses to load from, or send to, any other place. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; connect-src 'self'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
 <title>GrooveSignal: set up the microphone</title>
+<link rel="canonical" href="https://groovesignal.app/setup/">
 <meta name="color-scheme" content="dark">
 <style>
   body { margin: 0; background: #0b0b0c; color: #f4f4f5; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -35,7 +36,7 @@
 <h2>1. Install GrooveSignal on the microphone</h2>
 <div id="installer" hidden>
   <p>Hold the small button on its side, not the big one on top, until a green light turns on. Then let go.</p>
-  <p>Press Install, choose "USB JTAG/serial debug unit" (that's the microphone) and press Connect. If it's not in the list, see <a href="https://groovesignal.app/problems.html#the-setup-page-cant-find-the-microphone" target="_blank" rel="noreferrer">Problems</a>.</p>
+  <p>Press Install, choose "USB JTAG/serial debug unit" (that's the microphone) and press Connect. If it's not in the list, see <a id="problems" href="https://groovesignal.app/problems.html#the-setup-page-cant-find-the-microphone" target="_blank" rel="noreferrer">Problems</a>.</p>
   <p class="help">This replaces the software it came with. For an update, try without holding the button. The microphone keeps your setup, and stays muted if it was.</p>
   <div class="acts"><button type="button" class="go" id="install">Install</button></div>
 </div>
@@ -84,6 +85,7 @@ function say(text, bad) {
   place.classList.toggle("bad", !!bad);
 }
 let place;  // where to say it: under the button that was pressed
+const blocked = "Can't connect to the microphone. Close other tabs and programs that use it, and try again.";
 
 // Sends one line and returns what the microphone answers, without "setup "; "" when it says nothing for 3 seconds.
 async function ask(port, line) {
@@ -117,7 +119,7 @@ async function state(port) {
       const answer = await ask(port, "setup?");
       if (/^none$|^\S+ wifi=/.test(answer)) return answer;  // anything else is another device
     } catch (error) {
-      if (i == 2) throw new Error("Can't connect to the microphone. Close other tabs and programs that use it, and try again.");
+      if (i == 2) throw new Error(blocked);
     }
     await sleep(700);
   }
@@ -177,12 +179,15 @@ const again = button => `Hold the button on its side until the green light turns
 
 // Does the work with the microphone's loader, which can write and erase.
 async function withLoader(port, esptool, button, work) {
+  // Two look the same in the browser's list. This only sees boards that were picked on this page before.
+  const ports = (await navigator.serial.getPorts()).filter(each => each.getInfo().usbVendorId == espressif);
+  if (ports.length > 1) throw new Error(`More than one microphone or board is connected. Nothing was changed. Unplug the others and press ${button} again.`);
   const transport = new esptool.Transport(port), loader = new esptool.ESPLoader({ transport, baudrate: 115200 });
   try {
     try {
       await loader.main();
     } catch (error) {
-      if (error.name == "NetworkError") throw new Error("Can't connect to the microphone. Close other tabs and programs that use it, and try again.");
+      if (error.name == "NetworkError") throw new Error(blocked);
       throw new Error(`The microphone isn't ready. ${again(button)}`);
     }
     // Without its helper in the chip (IS_STUB) esptool erases more than a file needs, and does not always check it.
@@ -250,7 +255,14 @@ async function withPort(where, work) {
   }
   buttons.forEach(button => button.disabled = true);
   say("Talking to the microphone...");
-  try { await work(port); } catch (error) { say(error.message, true); }
+  try { await work(port); } catch (error) {
+    say(error.message, true);
+    if (error.message == blocked && /Linux/.test(navigator.userAgent)) {
+      const link = $("problems").cloneNode(true);
+      link.removeAttribute("id");
+      place.append(" On Linux, you may need permission for USB first. See ", link, ".");
+    }
+  }
   buttons.forEach(button => button.disabled = false);
 }
 

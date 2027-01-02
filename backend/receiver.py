@@ -7,10 +7,11 @@ import signal
 import socket
 import sqlite3
 import struct
+import sys
 import time
 from collections import deque
 
-from . import REVISION, api, display, recognition
+from . import REVISION, api, backup, display, recognition
 from .firmware import Firmware
 from .protocol import (ANSWER, CONTROL, LEVEL_UNIT, LEVELS, LISTENING, MAX_FINGERPRINT, MODES, QUESTION, UPDATE, WELCOME,
                        WINDOW_FRAMES, configured_key, tls_context, whole)
@@ -341,8 +342,10 @@ def bound(host, port, address, number):
 
 
 async def serve():
-    port = checked_port()
-    settings = Settings(os.getenv("GROOVESIGNAL_HISTORY") or None, report)
+    port, kept, me, again = checked_port(), os.getenv("GROOVESIGNAL_HISTORY") or None, asyncio.current_task(), []
+    said = []
+    restored = bool(kept) and backup.take(kept, lambda **fields: said.append(fields))
+    settings = Settings(kept, report)
     key = configured_key(needed=False)
     own = None if key else settings.own_key()
     covers = display.from_env(report, settings)
@@ -365,16 +368,22 @@ async def serve():
     if served:
         web = served[0]
         web.hub.spinning, web.push = lambda: spinning.minutes, push
+        web.backups, web.restart = kept and backup.Backups(kept, report), lambda: (again.append(True), me.cancel())
+        if web.backups:
+            web.backups.restored = restored
         web.login.welcoming, web.own_key = own is not None, own
         receiver.login, receiver.signed_out = web.login, web.close_streams
         if covers:
             web.restore()
         # Covers report from a worker thread; the hub and its history belong to the event loop.
         SINKS.append(lambda fields: loop.call_soon_threadsafe(web.hub.record, fields))
+    for fields in said:  # now that the log on the settings page hears it too
+        report(**fields)
     # systemd stops the service with SIGTERM; turn it into a cancellation so the cover is released.
     loop.add_signal_handler(signal.SIGTERM, asyncio.current_task().cancel)
     muting = asyncio.create_task(quiet.run()) if quiet else None
     watching = asyncio.create_task(spinning.run())
+    copying = asyncio.create_task(web.backups.run()) if served and web.backups else None
     scrobbling = asyncio.gather(*(service.run() for service in web.settings.scrobblers.values())) if served else None
     try:
         await run_servers(receiver, port, key or bytes.fromhex(own), served)
@@ -382,8 +391,9 @@ async def serve():
         pass
     finally:
         watching.cancel()
-        if muting:
-            muting.cancel()
+        for task in (muting, copying):
+            if task:
+                task.cancel()
         if served:
             scrobbling.cancel()
             await asyncio.gather(scrobbling, return_exceptions=True)  # or Python complains at every stop
@@ -391,7 +401,11 @@ async def serve():
             web.hub.history.close()  # first: a Tuneshine may take long to answer, and Docker ends this after 10 seconds
         if covers:
             covers.library.stopped = True
-            await asyncio.to_thread(covers.release)
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(asyncio.to_thread(covers.release), 10 if again else None)
+    if again:  # to put a backup back: the same program from the start, in the same process, as Docker watches that one
+        sys.stdout.flush()
+        os.execv(sys.executable, [sys.executable, *sys.orig_argv[1:]])
 
 
 async def run_servers(receiver, port, key, served=None):

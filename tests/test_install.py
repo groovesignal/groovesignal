@@ -313,7 +313,11 @@ class Page(unittest.TestCase):
                 self.assertTrue(shown["forgotten"].startswith(said) and shown["notForgotten"], shown)
 
     def test_a_busy_port(self):
-        self.assertEqual(self.open(Chip(), "window.busy = true; await pressInstall();")["installed"], "Can't connect to the microphone. Close other tabs and programs that use it, and try again.")
+        said = "Can't connect to the microphone. Close other tabs and programs that use it, and try again."
+        for system, more in (("Macintosh", ""), ("X11; Linux x86_64", " On Linux, you may need permission for USB first. See Problems.")):
+            agent = f"Object.defineProperty(navigator, 'userAgent', {{ value: '{system}' }}); window.busy = true;"
+            self.assertEqual(self.open(Chip(), agent + "await pressInstall();")["installed"], said + more)
+            self.assertEqual(self.open(Chip(), agent + "await ready(); await press(document.getElementById('check'));")["said"], said + more)
 
     def test_files_that_do_not_belong_to_the_version(self):
         for files in ({**self.files, "firmware.bin": self.files["firmware.bin"][:-1]}, {**self.files, "partitions.bin": bytes(8192)},
@@ -334,6 +338,13 @@ class Page(unittest.TestCase):
         shown = self.open(Chip(), "await ready(); window.second = true;" + FILL)
         self.assertIn("can't tell if it worked", shown["said"])
         self.assertNotIn("Done", shown["said"])
+
+    def test_nothing_is_written_while_two_are_connected(self):
+        for press, said in (("pressInstall", "installed"), ("pressForget", "forgotten")):
+            chip = Chip()
+            shown = self.open(chip, f"await ready(); window.second = true; await {press}();")
+            self.assertIn("More than one microphone or board is connected. Nothing was changed.", shown[said])
+            self.assertEqual((chip.commands, chip.flash), ([], chip.before))
 
     def test_the_password_stays_away_from_another_device(self):
         chip = Chip(state="done in 3 ms")

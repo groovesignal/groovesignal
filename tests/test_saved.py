@@ -16,7 +16,7 @@ from unittest import mock
 
 from backend import regroup, saved
 from backend.albums import Album, MusicBrainz, titles
-from backend.api import Api, Hub
+from backend.api import AGAIN, Api, Hub
 from backend.cache import Cache
 from backend.display import Covers, Tuneshine
 from backend.history import History
@@ -200,6 +200,78 @@ class Saved(unittest.TestCase):
         self.assertIsNone(self.play("Karma Police", "The Flaming Lips"))
         self.current = self.previous = None
         self.assertIsNone(self.play("Karma Police (Live)", "Radiohead"))
+
+    def test_a_live_album_that_prints_its_songs_without_live(self):
+        """Seen live: Sinatra at the Sands began as a best-of that opens with its first song, so its sides and lengths were missing."""
+        self.saved.save(self.mb, OK)
+        self.start(online=False)  # nothing to look up
+        first = song("Airbag (Live At The Sands/1966)", "Radiohead", album="OK computer")
+        album = self.mb.resolve(first, None, None)
+        self.assertEqual((album.title, album.saved), ("OK Computer", True))
+        self.assertEqual(self.mb.resolve(song("Paranoid Android (Live At The Sands/1966)", "Radiohead", album="OK computer"), album, first).title, "OK Computer")
+        for other in ("OK Computer (Live)", "OK Computer (Live at the Sands)", None):  # a live album called after the studio one is another
+            self.start(online=False)
+            with self.assertRaises(urllib.error.URLError):
+                self.mb.resolve(song("Airbag (Live)", "Radiohead", album=other), None, None)
+
+    def test_a_studio_take_of_a_song_on_a_live_album(self):
+        """Seen live: "Fly Me to the Moon" opened It Might as Well Be Swing, and went to Sinatra at the Sands, which has it as track 7."""
+        self.saved.save(self.mb, OK)
+        def play(*names):
+            for title in names:
+                self.history.add(dict(started="2026-03-31T08:00:00Z", heard="2026-03-31T08:02:00Z", track_id=title, title=title, artist="Radiohead", album="OK Computer",
+                                      isrc=None, artwork=None, cover=None, release_group=OK), began=1.0)
+        def first(title):
+            self.start(online=False)
+            return self.mb.resolve(song(title, "Radiohead"), None, None).title
+        play("Airbag (Live)")  # one answer for a studio album does not make it a live one, among others
+        play("Karma Police", "Lucky")
+        self.assertEqual(first("Airbag"), "OK Computer")
+        play("Paranoid Android [Live At the Sands 1966]", "Lucky (Live)")
+        self.assertRaises(urllib.error.URLError, first, "Airbag")  # looked up: another recording
+        self.assertEqual(first("Airbag (Live At the Sands 1966)"), "OK Computer")
+        self.assertEqual(first("Karma Police"), "OK Computer")  # never named as a live take there
+
+    def test_the_pauses_are_heard_without_echoes(self):
+        """A song named again at the start of the next side: the pause is the one after its real play."""
+        stamp = lambda at: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(at))
+        for title, began, heard in (("Airbag", 1000, 1200), ("Paranoid Android", 1284, 1600), ("Paranoid Android", 1400, 1730), ("Karma Police", 1790, 2000), ("Karma Police", 2100, 2200)):
+            self.history.add(dict(started=stamp(heard - 5), heard=stamp(heard), track_id=f"{title}{began}", title=title, artist="Radiohead", album="OK Computer", isrc=None, artwork=None, cover=None, release_group=OK), began=began)
+        self.assertEqual([(a["began"], b["began"]) for a, b in self.saved.pairs(OK)], [(1000, 1284), (1284, 1790), (1790, 2100)])
+        self.assertEqual([p["began"] for p in self.saved.played(OK)], [1000, 1284, 1790, 2100])
+
+    def test_the_pauses_are_heard_without_false_starts(self):
+        """Yesterday's last song named again at the start of the next side: it is no play, so there is no pause around it."""
+        stamp = lambda at: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(at))
+        for title, began, first, heard, long in (("Airbag", 1000, 1005, 1280, 284), ("Paranoid Android", 1284, 1290, 1660, 383), ("Paranoid Android", 90000, 90379, 90384, 383),
+                                                 ("Subterranean Homesick Alien", 90378, 90390, 90640, 267), ("Exit Music", 90645, 90650, 90900, 264)):
+            self.history.add(dict(started=stamp(first), heard=stamp(heard), track_id=f"{title}{began}", title=title, artist="Radiohead", album="OK Computer", isrc=None, artwork=None, cover=None, release_group=OK), began=began)
+            self.history.update(self.history.plays(1)[0]["id"], length=long)
+        self.assertEqual([(a["began"], b["began"]) for a, b in self.saved.pairs(OK)], [(1000, 1284), (1284, 90378), (90378, 90645)])
+        self.assertEqual([p["began"] for p in self.saved.played(OK)], [1000, 1284, 90378, 90645])
+
+    def test_a_reprise_has_its_own_length(self):
+        """Seen live: the reprise that ends Sinatra at the Sands got the length of the whole song, so it was not scrobbled."""
+        live = " (Live At The Sands Hotel And Casino/1966)"
+        self.saved.add_release(self.mb, saved.album_id(1), {"number": 1, "title": "Sinatra At The Sands", "artist": "Frank Sinatra", "first": "1966", "sides": [
+            [1, [["My Kind Of Town", None, 184]]], [1, [["A Few Last Words", None, 150], ["My Kind Of Town (Reprise)", None, 60]]]]})
+        for title, seconds in (("My Kind of Town" + live, 184), ("My Kind of Town (Reprise) [" + live[2:-1] + "]", 60), ("My Kind of Town", 184), ("My Kind of Town (Reprise)", 60)):
+            self.assertEqual(self.mb.length(song(title, "Frank Sinatra")), seconds)
+        # What says which take it is counts for more than where it was recorded or when it was remastered; one without a length says nothing.
+        lists = [[["Town (Live at the Sands)", "F", 184], ["Town (Reprise)", "F", 60], ["Groove (Take 1) [Remastered 1999]", "F", 674], ["Groove (Take 2)", "F", 563], ["Dreams", "F", None]],
+                 [["Dreams", "F", 257], ["Dreams (Demo) [2013 Remaster]", "F", 210], ["Home (2011 Remastered Version)", "F", 200], ["Home (Live)", "F", 400],
+                  ["Street (Reprise) [At Studio 54]", "F", 60], ["Street", "F", 184]]]
+        for title, seconds in (("Town", 184), ("Town (Reprise) [Live at the Sands Hotel]", 60), ("Groove (Take 1) [Original Mono Master Recording]", 674), ("Groove (Take 2)", 563),
+                               ("Dreams (2013 Remaster)", 257), ("Dreams (Demo)", 210), ("Home", 200), ("Home (Live in Paris)", 400), ("Street (Reprise)", 60)):
+            self.assertEqual(self.mb.saved_length(Album("", "", "", listing=lists), song(title, "F")), seconds, title)
+
+    def test_a_live_take_is_not_on_an_album_whose_name_is_a_sign(self):
+        self.saved.add_release(self.mb, saved.album_id(1), {"number": 1, "title": "\u00f7", "artist": "Ed Sheeran", "first": "", "sides": [[1, [["Eraser", None, None]]], [1, [["Dive", None, None]]]]})
+        self.start(online=False)
+        for other in (None, "=", "Live at Wembley"):
+            with self.assertRaises(urllib.error.URLError):
+                self.mb.resolve(song("Eraser (Live)", "Ed Sheeran", album=other), None, None)
+        self.assertEqual(self.mb.resolve(song("Eraser", "Ed Sheeran"), None, None).title, "\u00f7")
 
     def test_a_saved_record_by_several_artists_needs_two_songs_in_order(self):
         self.saved.save(self.mb, NOW)
@@ -923,6 +995,167 @@ class AlbumApi(unittest.IsolatedAsyncioTestCase):
             store.forget("old")
             self.assertIsNone(self.hub.snapshot()["year"])
 
+    async def test_an_album_without_vinyl_is_looked_up_again_when_opened(self):
+        # Miles '54: its vinyl edition was added to MusicBrainz two hours after the receiver had looked.
+        store = self.albums.saved
+        with store.open() as db:
+            db.execute("INSERT INTO saved_albums (release_group, title, artist, several, editions) VALUES (?, 'OK', 'Radiohead', 0, '[]')", (OK,))
+            db.execute("INSERT INTO sides VALUES (?, '[]')", (OK,))
+        songs = [(1, number, f"Song {number}", 100) for number in ("A1", "A2", "B1")]
+        cd = release([(1, str(i), *song[2:]) for i, song in enumerate(songs, 1)])
+        cd["media"][0]["format"] = "CD"
+
+        async def opened(answer):
+            self.hub.clock = lambda at=self.hub.clock() + 3600: at
+            with mock.patch.object(self.albums.mb, "get", **answer) as get:
+                found = json.loads((await self.request("GET", f"/api/albums/{OK}/copies"))[2])
+                if found.get("looked", 0) is None:  # what is known is there at once
+                    found = json.loads((await self.request("GET", f"/api/albums/{OK}/copies?wait=1"))[2])
+                json.loads((await self.request("GET", f"/api/albums/{OK}/copies"))[2])  # not again within the hour
+            return [c["sides"] for c in found["copies"] if c["kind"] == "record"], found["asked"], [c.kwargs.get("fresh") for c in get.call_args_list]
+        self.assertEqual(await opened({"side_effect": urllib.error.URLError("busy")}), ([], True, [True]))
+        self.assertEqual(await opened({"return_value": {"release-count": 1, "releases": [cd]}}), ([], True, [True]))
+        store.set_copies(OK, [{"kind": "cd", "sides": []}], 0)
+        self.assertEqual((await opened({"side_effect": AssertionError}))[1:], (True, []))  # they said what they have
+        store.set_copies(OK, [], 0)
+        both = {"return_value": {"release-count": 2, "releases": [cd, release(songs)]}}
+        self.assertEqual(await opened(both), ([[2, 1]], True, [True]))
+        self.assertEqual(await opened({"side_effect": AssertionError}), ([[2, 1]], True, []))
+
+    async def test_a_set_for_a_record_changer(self):
+        store, path = self.albums.saved, f"/api/albums/{OK}/copies"
+        songs = [[w, "Radiohead", 100] for w in ("One", "Two", "Three", "Four")]
+        with store.open() as db:
+            db.execute("INSERT INTO saved_albums (release_group, title, artist, several, editions) VALUES (?, 'OK', 'Radiohead', 0, ?)", (OK, json.dumps([songs])))
+        def printed(*records):
+            with store.open() as db:
+                db.execute("INSERT OR REPLACE INTO sides VALUES (?, ?)", (OK, json.dumps([[[r, [[t, 100]]] for r, (t, *_) in zip(records_, songs)] for records_ in records])))
+        async def ask(sent=None):
+            status, _, body = await self.request("POST" if sent else "GET", path, json.dumps(sent).encode() if sent else b"")
+            return status, json.loads(body)
+        async def state():
+            return [(c["have"], c.get("changer")) for c in (await ask())[1]["copies"]]
+        printed((1, 1, 2, 2))
+        lp, cd = {"kind": "record", "sides": [1, 1, 1, 1]}, {"kind": "cd", "sides": []}
+        for bad in ({"changer": True, "copy": 0}, {"changer": True}):  # nobody said they have it
+            self.assertEqual((await ask(bad))[0], 400)
+        await ask({"copies": [cd, lp]})
+        self.assertEqual(await state(), [(True, False), (True, None)])
+        for bad in ({"changer": True, "copy": 0}, {"changer": 1, "copy": 1}, {"changer": True, "copy": 2}, {"changer": True, "copy": -1}, {"changer": True, "copy": True}, {"changer": True}):
+            self.assertEqual((await ask(bad))[0], 400, bad)
+        store.set_disc(OK, "stream")
+        self.assertEqual((await ask({"changer": True, "copy": 1}))[0], 200)
+        self.assertEqual((await state(), store.discs()[OK], store.copies[OK][1]), ([(True, True), (True, None)], "stream", 1))  # still shown as before
+        # It stays when the copies are sent without it, as the page does, and through unsaving and a restart.
+        await ask({"copies": [lp]})
+        await ask({"copies": [lp, cd]})
+        store.forget(OK), store.undo(OK)
+        self.assertEqual((await state(), [c.get("changer") for c in type(store)(store.path).copies[OK][0]]), ([(True, True), (True, None)], [True, None]))
+        # An edition that is listed that way needs no tick, and what someone says goes before it.
+        printed((1, 2, 2, 1), (1, 1, 2, 2))
+        await ask({"changer": False, "copy": 0})
+        self.assertEqual((await state())[0], (True, False))
+        await ask({"copies": []})
+        self.assertEqual((await state())[0], (False, True))
+
+    async def test_the_songs_by_side(self):
+        store = self.albums.saved
+        cd = ["One", "Two", "Three", "Four", "Only on the CD"]
+        with store.open() as db:
+            db.execute("INSERT INTO saved_albums (release_group, title, artist, several, editions) VALUES (?, 'OK', 'Radiohead', 0, ?)",
+                       (OK, json.dumps([[[song, "Radiohead", 100] for song in cd]])))
+        def printed(*editions):
+            self.api.anew(OK)
+            with store.open() as db:
+                db.execute("INSERT OR REPLACE INTO sides VALUES (?, ?)", (OK, json.dumps([[[1, [[t, 100] for t in side]] for side in edition] for edition in editions])))
+        def shelf():
+            album = self.api.shelf()[0]
+            return album["songs"], album.get("on_sides"), album.get("others"), album.get("songs_on")
+        order = lambda: self.api.shelf()[0].get("inferred")
+        async def ask(method="GET", more="", **sent):
+            status, _, body = await self.request(method, f"/api/albums/{OK}/copies{more}", json.dumps(sent).encode() if sent else b"")
+            return json.loads(body)
+        lp, disc = {"kind": "record", "sides": [2, 2]}, {"kind": "cd", "sides": []}
+        printed()
+        self.assertEqual(shelf(), (cd, None, None, None))  # sides not known
+        # In the order of the record, with what is only on the CD apart.
+        printed([["Four", "Two"], ["Three", "One"]])
+        self.assertEqual((shelf(), order()), ((["Four", "Two", "Three", "One"], [2, 2], ["Only on the CD"], None), False))
+        await ask("POST", copies=[lp])
+        self.assertEqual(shelf()[3], 0)
+        # Of two editions with as many on each side, the one that was heard. Worked out again only when something new was.
+        printed([["One", "Two"], ["Three", "Four"]], [["One", "Two"], ["Three", "Another"]])
+        with mock.patch.object(store, "by_side", wraps=store.by_side) as worked:
+            self.assertEqual((shelf()[0][3], shelf()[0][3], worked.call_count), ("Four", "Four", 1))
+            self.albums.history.add(dict(track_id="1", title="Another", release_group=OK, started="2026-03-01T10:00:00Z"))
+            self.assertEqual((shelf()[0][3], worked.call_count), ("Another", 2))
+        # The songs are those of the copy that played last; what was heard tells which CD it is, and a CD has no sides.
+        await ask("POST", copies=[lp, disc])
+        await ask("POST", playing=1)
+        with store.open() as db:
+            db.execute("UPDATE saved_albums SET editions = ?", (json.dumps([[[song, "Radiohead", 100] for song in songs] for songs in (cd, [*cd, "Another"])]),))
+        printed()
+        self.assertEqual(shelf(), ([*cd, "Another"], None, None, 1))
+        with store.open() as db:
+            db.execute("UPDATE saved_albums SET editions = ?", (json.dumps([[[song, "Radiohead", 100] for song in cd]]),))
+            db.execute("DELETE FROM plays")
+        self.assertEqual(shelf(), (cd, None, None, None))  # nothing heard
+
+    async def test_sides_someone_typed_are_looked_for_again(self):
+        store, mb = self.albums.saved, self.albums.mb
+        cd, lp, typed = ["One", "Two", "Three", "Four", "Bonus Song"], [["One", "Two"], ["Three", "Four"]], {"kind": "record", "sides": [3, 2]}
+        edition = lambda *sides: [[1, [[t, 100] for t in side]] for side in sides]
+        with store.open() as db:
+            db.execute("INSERT INTO saved_albums (release_group, title, artist, several, editions) VALUES (?, 'OK', 'Radiohead', 0, ?)",
+                       (OK, json.dumps([[[song, "Radiohead", 100] for song in cd]])))
+            db.execute("INSERT INTO sides VALUES (?, ?)", (OK, json.dumps([edition(*lp)])))
+        async def ask(method="GET", more="", **sent):
+            return json.loads((await self.request(method, f"/api/albums/{OK}/copies{more}", json.dumps(sent).encode() if sent else b""))[2])
+        async def looked():
+            """What the page is told at first, and after it waited."""
+            return (await ask()).get("looked", False), (await ask(more="?wait=1")).get("looked", False)
+        shelf = lambda: [self.api.shelf()[0].get(key) for key in ("songs", "on_sides", "others", "inferred")]
+        vinyl = lambda *numbers: release([(1, n, t, 100) for n, t in zip(numbers, ("Two", "One", "Three", "Four", "Bonus Song"))])
+        right, wrong = vinyl("A1", "A2", "A3", "B1", "B2"), vinyl("A1", "A2", "B1", "B2")
+        now = self.hub.clock()
+        self.hub.clock = lambda: now
+        # It is one of two records, and MusicBrainz has none like the other.
+        await ask("POST", copies=[typed, {"kind": "record", "sides": [1, 4]}])
+        self.assertEqual(shelf(), [cd, [3, 2], [], True])
+        with mock.patch.object(mb, "get", side_effect=urllib.error.URLError("busy")) as get:
+            self.assertEqual((await looked(), get.called), ((None, False), True))
+        with mock.patch.object(mb, "get", return_value={"release-count": 1, "releases": [wrong]}) as get:
+            now += AGAIN - 1
+            self.assertEqual((await looked(), get.called), ((False, False), False))  # once an hour
+            now += 1
+            self.assertEqual((await looked(), get.call_count, store.vinyl(OK)), ((None, False), 1, [edition(*lp)]))  # what is known stays
+        # On the second page, behind one with other sides.
+        pages = lambda path, offset=0, **more: {"release-count": 2, "releases": [[wrong, right][offset]]}
+        with mock.patch.object(mb, "get", side_effect=pages) as get:
+            now += AGAIN
+            self.assertEqual((await looked(), get.call_count), ((None, True), 2))
+            self.assertEqual(shelf(), [["Two", "One", "Three", "Four", "Bonus Song"], [3, 2], [], False])
+            await ask("POST", copies=[typed])
+            now += AGAIN
+            self.assertEqual(("looked" in await ask(), get.call_count), (False, 2))  # known now
+        self.assertEqual(sorted(len(tracks) for sides in store.vinyl(OK) for _, tracks in sides), [2, 2, 2, 3])
+        # Switched to the CD while MusicBrainz is asked, and it has nothing: what is known stays.
+        known = store.vinyl(OK)
+        await ask("POST", copies=[{"kind": "record", "sides": [1, 4]}])
+        def switched(*_, **more):
+            store.set_copies(OK, [{"kind": "cd", "sides": []}])
+            return {"release-count": 0, "releases": []}
+        with mock.patch.object(mb, "get", side_effect=switched):
+            now += AGAIN
+            self.assertEqual((await looked(), store.vinyl(OK)), ((None, False), known))
+
+    def test_songs_that_are_not_on_a_record(self):
+        not_on = lambda names, *tracks: saved.not_on(names, [[title] for title in tracks])
+        self.assertEqual(not_on(["Doxy (alternate take)", "Doxy", "Oleo", "Oleo (live)", "Extra"], "Doxy", "Oleo"), ["Doxy (alternate take)", "Oleo (live)", "Extra"])
+        self.assertEqual(not_on(["But Not for Me (take 1)", "But Not for Me (take 2)"], "But Not for Me (Take 2)"), ["But Not for Me (take 1)"])
+        self.assertEqual(not_on(["Sweetest Goodbye", "Sunday Morning", "Songbird"], "Sweetest Goodbye / Sunday Morning", "Songbird (Remastered)"), [])
+        self.assertEqual(not_on(["What the World Needs Know Is Love", "Blue Moon", "Blue Moon"], "What the World Needs Now Is Love", "Blue Moon"), ["Blue Moon"])
+
     async def test_the_copies_someone_has(self):
         store, path = self.albums.saved, f"/api/albums/{OK}/copies"
         songs = [[f"Song {w}", "Radiohead", 100] for w in "one two three four five six".split()]
@@ -937,13 +1170,13 @@ class AlbumApi(unittest.IsolatedAsyncioTestCase):
             return status, json.loads(body)
         tick = lambda *copies: ask("POST", {"copies": copies})
         any_cd = {"kind": "cd", "sides": []}  # its songs tell which one
-        listed = lambda *had: [c | {"have": c in had} for c in (lp, *([typed] if typed in had else []), any_cd, *(c for c in (cd, longer) if c in had))]
+        listed = lambda *had: [c | ({"changer": False, "typed": True} if c is typed else {}) | {"have": c in had} for c in (lp, *([typed] if typed in had else []), any_cd, *(c for c in (cd, longer) if c in had))]
         guess = {"sides": [2, 2], "after": [], "learned": False, "sure": False, "straight": False}
         with mock.patch.object(self.albums.mb, "get", side_effect=urllib.error.URLError("busy")):
             self.assertEqual((await ask())[1], {"copies": [any_cd | {"have": False}], "songs": [4, 6], "asked": False,
-                                                 "chosen": False, "detected": None})
+                                                 "chosen": False, "detected": None, "discogs": False})
         with mock.patch.object(self.albums.mb, "get", return_value={"release-count": 1, "releases": [vinyl]}) as get:
-            self.assertEqual((await ask())[1], {"copies": listed(), "songs": [4, 6], "asked": True, "chosen": False, "detected": guess})
+            self.assertEqual((await ask())[1], {"copies": listed(), "songs": [4, 6], "asked": True, "chosen": False, "detected": guess, "discogs": False, "looked": True})
             await ask()
             self.assertEqual(get.call_count, 1)  # kept
         # The page with all albums says it too, and works it out again only after another play.
@@ -962,9 +1195,9 @@ class AlbumApi(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await ask("POST", {"copies": [lp]}, token="wrong" * 5))[0], 401)
         self.assertEqual((await self.request("DELETE", path))[0], 405)
         self.assertEqual((await self.request("GET", f"/api/albums/{HITS}/copies"))[0], 404)
-        for bad in ({}, {"playing": 0}, {"copies": 3}, {"copies": [1]}, {"copies": [lp | {"kind": "tape"}]}, {"copies": [lp | {"sides": [2, 3]}]},
+        for bad in ({}, {"playing": 0}, {"copies": 3}, {"copies": [1]}, {"copies": [lp | {"kind": "tape"}]}, {"copies": [cd | {"sides": [5]}]}, {"copies": [lp | {"sides": [2, 100]}]}, {"copies": [lp | {"sides": [1] * 27}]},
                     {"copies": [lp | {"sides": [4]}]}, {"copies": [cd | {"sides": [2, 2]}]}, {"copies": [lp | {"sides": []}]}, {"copies": [cd | {"sides": None}]}, {"copies": [lp | {"sides": [5, -1]}]},
-                    {"copies": [lp | {"sides": [True, 3]}]}, {"copies": [lp | {"sides": "22"}]}, {"copies": [{}]}, {"copies": [lp] * 11}):
+                    {"copies": [lp | {"sides": [True, 3]}]}, {"copies": [lp | {"sides": "22"}]}, {"copies": [{}]}, {"copies": [lp | {"sides": [1, n]} for n in range(1, 12)]}):
             self.assertEqual((await ask("POST", bad))[0], 400, bad)
         self.assertEqual(store.copies, {})
         self.assertEqual(await tick(longer, typed, typed), (200, {"ok": True, "copies": [longer, typed]}))
@@ -1022,6 +1255,134 @@ class AlbumApi(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((await self.request("POST", path, undo))[0], 200)
         self.assertEqual(rows(), before)
         self.assertEqual((await self.request("POST", path, undo))[0], 404)
+
+    async def test_the_timeline_says_that_it_learns_the_sides(self):
+        """A record MusicBrainz has no vinyl edition of (Love Actually): there is no countdown yet, and typing the sides in gives one."""
+        self.api.flips = lambda: True
+        store, start, now = self.albums.saved, 1.7e9, [1.7e9]
+        songs = [[f"Song {w}", "Radiohead", 100] for w in "one two three four".split()]
+        with store.open() as db:
+            db.execute("INSERT INTO saved_albums (release_group, title, artist, several, editions) VALUES (?, 'OK', 'Radiohead', 0, ?)", (OK, json.dumps([songs])))
+            db.execute("INSERT INTO sides VALUES (?, '[]')", (OK,))
+        self.hub.clock, self.hub.history = lambda: now[0], self.albums.history
+        self.api.settings = None
+
+        async def listen(began, turned, upto=4):
+            out = []
+            for i, (title, artist, _) in enumerate(songs[:upto]):
+                now[0] = start + began + 100 * i + (40 if turned and i > 1 else 0)
+                self.hub.record(dict(event="recognition", outcome="new", track_id=title, title=title, artist=artist, album="OK", offset=0))
+                self.hub.record(dict(event="display", outcome="kept", track_id=title, title=title, artist=artist, album="OK", release_group=OK, cover=None))
+                out.append((await said(), bool(self.hub.snapshot()["flip"])))
+            return out
+
+        async def said():
+            return json.loads((await self.request("GET", "/api/timeline"))[2])["items"][0].get("learning")
+        with mock.patch("backend.api.ago", lambda play: 0):
+            self.assertEqual(await listen(0, True), [(False, False), (True, False), (False, True), (False, True)])  # the first flip tells enough to count down
+            told = await listen(1000000, True)
+            self.assertEqual(told[1:], [(False, True)] * 3)  # the countdown says it all
+            self.api.flips = lambda: False
+            self.assertFalse(await said())
+            self.api.flips = lambda: True
+            with store.open() as db:
+                db.execute("DELETE FROM plays")
+            await listen(2000000, True, upto=2)
+            self.assertTrue(await said())
+            await self.request("POST", f"/api/albums/{OK}/copies", json.dumps({"copies": [{"kind": "record", "sides": [2, 2]}]}).encode())
+            self.assertEqual((await said(), self.hub.snapshot()["flip"]["then"]), (False, "flip"))  # typed in, while it plays
+            await self.request("POST", f"/api/albums/{OK}/copies", b'{"copies": []}')
+            with store.open() as db:
+                db.execute("DELETE FROM plays")
+            self.assertEqual([one for one, _ in await listen(3000000, False)][1:], [True, True, False])  # straight through: a stream
+
+    async def test_a_record_next_to_a_stream(self):
+        """Seen live: an album first heard as a stream, then bought. Picking the record took the stream away, as only records and CDs
+        could be two copies."""
+        self.api.flips = lambda: True
+        store, start, now = self.albums.saved, 1.7e9, [1.7e9]
+        songs = [[f"Song {w}", "Radiohead", 100] for w in "one two three four".split()]
+        with store.open() as db:
+            db.execute("INSERT INTO saved_albums (release_group, title, artist, several, editions) VALUES (?, 'OK', 'Radiohead', 0, ?)", (OK, json.dumps([songs])))
+            db.execute("INSERT INTO sides VALUES (?, ?)", (OK, json.dumps([[[1, [["Song one", 100], ["Song two", 100]]], [1, [["Song three", 100], ["Song four", 100]]]]])))
+        lp, stream = {"kind": "record", "sides": [2, 2]}, {"kind": "stream", "sides": []}
+        self.hub.clock, self.hub.history = lambda: now[0], self.albums.history
+        self.api.settings = None
+
+        def heard(n, at):
+            now[0] = start + at
+            title, artist, _ = songs[n - 1]
+            self.hub.record(dict(event="recognition", outcome="new", track_id=title, title=title, artist=artist, album="OK", offset=0))
+            self.hub.record(dict(event="display", outcome="kept", track_id=title, title=title, artist=artist, album="OK", release_group=OK, cover=None))
+            said = self.hub.snapshot()
+            return said["flip"] and said["flip"]["then"], said["copies"]["playing"], store.discs()[OK]
+        store.set_disc(OK, "stream")
+        path = f"/api/albums/{OK}/copies"
+        status, _, body = await self.request("POST", path, json.dumps({"copies": [stream, lp]}).encode())
+        self.assertEqual((status, json.loads(body)["copies"], store.discs()[OK]), (200, [stream, lp], "record"))
+        shelf = await asyncio.to_thread(self.api.shelf)
+        self.assertEqual((shelf[0]["copies"], shelf[0]["disc"]), ([stream, lp], "record"))
+        for bad in ([5], [2, 2], None):
+            self.assertEqual((await self.request("POST", path, json.dumps({"copies": [{"kind": "stream", "sides": bad}]}).encode()))[0], 400)
+        with mock.patch("backend.api.ago", lambda play: 0):
+            self.assertEqual([heard(1, 0), heard(2, 100)], [("flip", 1, "record")] * 2)
+            self.assertEqual([heard(3, 200), heard(4, 300)], [(None, 0, "stream")] * 2)  # played on where a record is turned: nothing to flip
+            self.assertEqual([heard(1, 90000), heard(2, 90100)], [(None, 0, "stream")] * 2)  # as the last time
+            self.assertEqual([heard(3, 90240), heard(4, 90340)], [("last", 1, "record")] * 2)  # turned
+        await self.request("POST", path, json.dumps({"copies": [stream]}).encode())
+        self.assertEqual((store.copies[OK], store.discs()[OK]), (([stream], 0), "stream"))
+
+    async def test_sides_typed_for_a_record_that_is_not_listed(self):
+        """Seen live: 6+6 was refused for an album listed with 15 songs, so the countdown went by a version of 8+7, and so did the timeline."""
+        self.api.flips = lambda: True
+        store, now, path = self.albums.saved, [1.7e9], f"/api/albums/{OK}/copies"
+        words = "one two three four five".split()
+        songs = [[f"Song {w}", "Radiohead", 100] for w in words]
+        with store.open() as db:
+            db.execute("INSERT INTO saved_albums (release_group, title, artist, several, editions) VALUES (?, 'OK', 'Radiohead', 0, ?)", (OK, json.dumps([songs])))
+            db.execute("INSERT INTO sides VALUES (?, ?)", (OK, json.dumps([[[1, [[t, n] for t, _, n in songs[:3]]], [1, [[t, n] for t, _, n in songs[3:]]]]])))
+        self.hub.clock, self.hub.history, self.api.settings = lambda: now[0], self.albums.history, None
+        typed, order = {"kind": "record", "sides": [2, 2]}, (0, 2, 4, 1)
+        status, _, body = await self.request("POST", path, json.dumps({"copies": [typed]}).encode())
+        self.assertEqual((status, json.loads(body)["copies"]), (200, [typed]))
+
+        def spin(start):
+            out = []
+            for i, n in enumerate(order):
+                now[0] = start + 100 * i + 40 * (i > 1)
+                title = songs[n][0]
+                self.hub.record(dict(event="recognition", outcome="new", track_id=title, title=title, artist="Radiohead", album="OK", offset=0))
+                self.hub.record(dict(event="display", outcome="kept", track_id=title, title=title, artist="Radiohead", album="OK", release_group=OK, cover=None))
+                flip = self.hub.snapshot()["flip"]
+                out.append(flip and (flip["then"], round(flip["left"]), flip.get("about", False)))
+            return out
+        hint = lambda answer: {k for k in ("learning", "another") if json.loads(answer[2]).get(k)}
+        with mock.patch("backend.api.ago", lambda play: 0), mock.patch.object(self.albums.mb, "get", side_effect=urllib.error.URLError("busy")):
+            self.assertEqual(hint(await self.request("GET", path)), {"learning"})
+            self.assertEqual(self.api.shelf()[0]["songs"], [s[0] for s in songs])  # nothing is known yet
+            self.assertEqual(spin(1.7e9), [("flip", 200, True), ("flip", 100, False), ("last", 200, True), ("last", 100, False)])
+            self.assertEqual(hint(await self.request("GET", path)), set())
+            album = self.api.shelf()[0]
+            self.assertEqual((album["songs"], album["on_sides"], album["others"], album["inferred"]), ([songs[n][0] for n in order], [2, 2], ["Song four"], False))
+            self.assertEqual(spin(1.7e9 + 90000), [("flip", 200, False), ("flip", 100, False), ("last", 200, False), ("last", 100, False)])
+            item = (await self.api.timeline(0))["items"][0]
+            self.assertEqual((item["tracks"], [(s["number"], s["title"]) for s in item["songs"]][::-1]), (4, [(i, songs[n][0]) for i, n in enumerate(order, 1)]))
+
+    async def test_the_albums_page_says_when_a_copy_seems_to_be_another(self):
+        store = self.albums.saved
+        songs = [[f"Song {w}", "Radiohead", 100] for w in "one two three four".split()]
+        with store.open() as db:
+            db.execute("INSERT INTO saved_albums (release_group, title, artist, several, editions) VALUES (?, 'OK', 'Radiohead', 0, ?)", (OK, json.dumps([songs])))
+            db.execute("INSERT INTO sides VALUES (?, ?)", (OK, json.dumps([[[1, [["Song one", 100], ["Song two", 100]]], [1, [["Song three", 100], ["Song four", 100]]]]])))
+            for i, n in enumerate((0, 2, 1)):
+                db.execute("INSERT INTO plays (title, artist, began, started, release_group) VALUES (?, 'Radiohead', ?, '2026-03-26T00:00:00Z', ?)", (songs[n][0], 1000 + 100 * i, OK))
+
+        async def said():
+            return json.loads((await self.request("GET", f"/api/albums/{OK}/copies"))[2]).get("another")
+        self.assertIsNone(await said())  # nobody picked one
+        for copy, want in (({"kind": "record", "sides": [2, 2]}, True), ({"kind": "cd", "sides": []}, None), ({"kind": "stream", "sides": []}, None)):
+            store.set_copies(OK, [copy])
+            self.assertEqual(await said(), want)
 
     async def test_which_copy_plays_comes_from_the_songs_and_the_pauses(self):
         self.api.flips = lambda: True
@@ -1174,6 +1535,39 @@ class AlbumApi(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await call("POST", "1,2,3,4/album", release_group=None))[0], 200)
         self.assertEqual(await shown(), ["Airbag", "Waltz", "Paranoid Android", "Karma Police"])
 
+    async def test_a_song_shazam_names_wrong_is_remembered(self):
+        """Shazam calls "Four", the first song of Miles '54, "Four in One", and it was put on the album by hand."""
+        call, shown = await self.by_hand(("Airbus", None), ("Paranoid Android", None), ("Karma Police", None), ("Waltz", None))
+        store, history = self.albums.saved, self.albums.history
+        for play, isrc in ((1, "GB1"), (4, "GB4")):
+            history.update(play, isrc=isrc)
+        history.update(4, artist="Someone Else")
+        heard = lambda: self.albums.mb.resolve(song("Airbus", "Radiohead", isrc="GB1"))
+        await call("POST", "1,2,3,4/album", release_group=OK, save=True)
+        self.assertEqual(store.names(), {})  # only when someone says that all are on it
+        _, done = await call("POST", "1,2,3,4/album", release_group=OK, all=True)
+        self.assertEqual(store.names(), {"GB1": titles(GROUPS[OK]["tracks"][0])})  # not the last one, which is by someone else
+        self.assertEqual(heard().group_id, OK)  # the next time from the first song on
+        await call("POST", "1/album", undo=done["undo"])
+        self.assertEqual(store.names(), {})
+        # Dropped on the album alone: the songs that are on it tell which one it is, and only that one is moved.
+        await call("POST", "1/album", release_group=None)
+        await call("POST", "4/album", release_group=None)
+        _, done = await call("POST", "1/album?near=2,3", release_group=OK, all=True)
+        self.assertEqual((done["moved"], store.names()), (1, {"GB1": titles(GROUPS[OK]["tracks"][0])}))
+        await call("POST", "1/album", undo=done["undo"])
+        # A song too many between two tracks, or two unknown ones in a row, could be any.
+        album, tracks = mock.Mock(artist="Radiohead", by=""), list("abcdef")
+        play = lambda i, title="": dict(id=i, isrc=str(i), artist="Radiohead", title=title)
+        for songs, named in (({2: 2}, [("1", "a")]), ({1: 1, 3: 3}, [("2", "b")]), ({1: 5}, [("2", "f")]), ({1: 1, 3: 2}, []), ({1: 1, 4: 4}, []), ({2: 3}, [])):
+            self.assertEqual(regroup.misnamed([play(i) for i in range(1, max(2, *songs) + 1)], album, dict(songs=songs, tracks=tracks)), named, songs)
+        # Moved alone, the one track whose whole name is in Shazam's; not when two are, or it was heard itself.
+        for title, tracks, songs, named in (("Four In One", ["Four", "Solar", "Oleo"], {}, ["Four"]), ("Four In One", ["Four", "One", "Oleo"], {}, []),
+                                            ("Fourteen", ["Four", "Solar", "Oleo"], {}, []), ("Four In One", ["Solar", "Four", "Oleo"], {2: 2, 3: 3}, ["Solar"]),
+                                            ("Four In One", ["Solar", "Oleo", "Airegin", "Four"], {2: 4}, [])):
+            plays = [play(1, title), *(play(i) for i in songs)]
+            self.assertEqual([name for _, name in regroup.misnamed(plays, album, dict(songs=songs, tracks=tracks))], named, (title, tracks))
+
     async def test_albums_heard_before_are_offered_while_musicbrainz_is_busy(self):
         # Seen live: 13 of 20 searches for the right album ended with "busy", though it had played minutes before.
         call, shown = await self.by_hand(("Airbag", HITS), ("Paranoid Android", HITS))
@@ -1277,7 +1671,7 @@ class AlbumApi(unittest.IsolatedAsyncioTestCase):
             hear("Paranoid Android")
             self.assertEqual(self.hub.now["release_group"], HITS)
             plays = self.hub.history.some([1])
-            fields, _ = regroup.move(self.albums.mb, self.albums.saved, plays, OK, False, False)
+            fields, *_ = regroup.move(self.albums.mb, self.albums.saved, plays, OK, False, False)
             await api.moved(fields)
             now = self.hub.snapshot()
             self.assertEqual((now["album"], now["release_group"]), ("OK Computer", OK))

@@ -423,6 +423,12 @@ class Resolve(unittest.TestCase):
         # "His Orchestra" is no name they share.
         self.assertFalse(albums.shares_artist("John Scott Trotter & His Orchestra", "Percy Faith & His Orchestra"))
         self.assertTrue(albums.shares_artist("Bing Crosby & John Scott Trotter & His Orchestra", "Bing Crosby"))
+        for joined in ("Stan Getz / Jo\u00e3o Gilberto", "Stan Getz + Jo\u00e3o Gilberto", "Stan Getz Vs. Jo\u00e3o Gilberto", "Stan Getz Meets Jo\u00e3o Gilberto", "Stan Getz \u2022 Jo\u00e3o Gilberto", "Stan Getz \u00b7 Jo\u00e3o Gilberto", "Stan Getz Featuring Jo\u00e3o Gilberto"):
+            for who in ("Stan Getz", "Jo\u00e3o Gilberto", "Jo\u00e3o Gilberto & Stan Getz"):
+                self.assertTrue(albums.shares_artist(joined, who), (joined, who))
+        # Seen live: It Might as Well Be Swing was left out for its bullet, and a box set showed.
+        self.assertTrue(albums.shares_artist("Frank Sinatra \u2022 Count Basie and His Orchestra", "Frank Sinatra & Count Basie and His Orchestra"))
+        self.assertEqual((albums.names("AC/DC"), albums.names("Little Feat"), albums.names("Elvis")), ({"acdc"}, {"little"}, {"elvis"}))
 
     def test_a_song_credited_to_its_composer_is_found_by_title(self):
         # The recording is credited to those who play it, so a search for the composer's recordings misses it.
@@ -1025,6 +1031,19 @@ class Covers(unittest.TestCase):
         albums = [e for e in events if e["event"] == "album"]
         self.assertEqual([(e["outcome"], e["art"]) for e in albums], [("original album", "coverartarchive")])
         self.assertEqual([e["outcome"] for e in events if e["event"] == "display"], ["cover", "track", "cover"])
+
+    def test_someones_own_picture(self):
+        # Only the receiver has it: a Tuneshine that cannot load it there gets Shazam's, and so does the history.
+        shazam, album = "https://shazam.invalid/1.jpg", Album("group", "Songbook", "Ella", art="own:12345678", saved=True, local_cover=True)
+        for receiver, address in (("http://192.0.2.1:8080", "http://192.0.2.1:8080/api/albums/group/cover?v=own"), (None, shazam)):
+            device, events = CoverDevice(), []
+            library = MusicBrainz("http://mirror.invalid/ws/2")
+            library.resolve = lambda *a, **k: album
+            covers = Tuneshine("http://192.0.2.9", lambda **e: events.append(e), urlopen=device, albums=library, receiver=receiver)
+            covers.apply(song("One", "Ella", album="Hits", artwork=shazam))
+            self.assertEqual((len(device.posts), device.posts[0]["imageUrl"].startswith(address)), (1, True))
+            shown = [e for e in events if e["event"] == "display"][0]
+            self.assertEqual((shown["cover"], shown["saved_cover"][:33]), (shazam, "/api/albums/group/cover?v=own" + shown["saved_cover"][29:33]))
 
     def test_an_album_without_a_cover_keeps_the_first_one(self):
         # Seen live: the cover changed with each singer, and the timeline showed another one than the now-playing page.

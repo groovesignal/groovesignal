@@ -16,7 +16,8 @@ OTHERS = [t / 100 for t in range(95, 260, 7) if all(abs(t / 100 / turn - k) > .0
 SURE = 8  # how far a turn has to stand out from other rhythms; a room alone stays under about 5
 STREAK = 3  # so many checks in a row
 SIDE, LOST, GIVE_UP = 4, 4, 10  # checks: 2 minutes of music make a side, 2 without the click mean that it stopped, 5 that there is none
-LIFTED = 8  # turns in a row without the click: the needle is up. The real grooves missed at most 4
+LIFTED = 8  # turns in a row without the click: the needle is up, or the click is too soft
+AGAIN = 20 * 60  # seconds: heard again within that and no music between, it is the same groove. A real one was lost for 12 minutes
 
 _places = {}
 
@@ -93,6 +94,7 @@ class RunOff:
         self.scores = []  # since the music ended
         self.streak = self.missed = self.hits = self.checks = 0
         self.since = self.last = None  # when it was heard first and last, while it is
+        self.before = None  # the same two of one that was lost
         self.click, self.absent = None, 0  # where it comes, and for how many turns it did not
 
     def record(self, fields):
@@ -100,14 +102,21 @@ class RunOff:
         if fields.get("event") == "recognition" and fields.get("outcome") in ("new", "same"):
             self.heard.clear()
             self.played()
+            self.stopped()  # first, as it keeps the groove as the one before
+            self.before = None
 
     def played(self):
         self.music, self.streak = self.music + 1, 0
         if self.music >= SIDE:
             self.quiet = 0
             self.stopped()
+            self.before = None
 
     def frame(self, sequence, loudness, sharpness):
+        if self.since is not None and self.clock() - self.last >= AGAIN:  # that long without the microphone: it may be another record
+            self.heard.clear()
+            self.stopped()
+            self.before, self.streak = None, 0
         lost = sequence - self.expected if self.expected is not None else 0
         if not 0 <= lost <= FPS:
             self.heard.clear()
@@ -149,6 +158,8 @@ class RunOff:
             self.streak, self.missed, self.hits, self.last = self.streak + 1, 0, self.hits + 1, self.clock()
             if self.since is None and self.streak >= STREAK:
                 self.since = self.last - (RECENT + (STREAK - 1) * EVERY) / FPS
+                if self.before and self.since - self.before[1] < AGAIN:
+                    self.since = self.before[0]
                 self.hits = self.checks = STREAK
                 self.report(event="runoff", outcome="heard", speed=speed, turn=round(turn, 3), by=by, scores=self.scores, level=round(level),
                             after_side=self.after_side, loud=loud, sharp=sharp)
@@ -164,5 +175,6 @@ class RunOff:
     def stopped(self):
         if self.since is not None:
             self.report(event="runoff", outcome="over", minutes=round((self.last - self.since) / 60, 1), hits=self.hits, checks=self.checks)
+            self.before = self.since, self.last
         self.since = self.click = None
         self.absent = 0

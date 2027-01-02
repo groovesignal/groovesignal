@@ -1,13 +1,30 @@
 """The first start: a receiver that makes its own key, and the page that leads to the first song."""
 import asyncio
 import os
+import re
+import shutil
 import sqlite3
+import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from backend import login, protocol, receiver, settings
 from tests import test_settings
+
+
+class Scripts(unittest.TestCase):
+    @unittest.skipIf(shutil.which("node") is None, "needs node")
+    def test_no_page_uses_a_name_twice(self):
+        """A page and the files it loads share their names: the same one twice, and the page stays empty."""
+        folder = Path(__file__).parent.parent / "backend" / "static"
+        for page in sorted(folder.glob("*.html")):
+            text = page.read_text()
+            files = [(folder / name.lstrip("/")).read_text() for name in re.findall(r'<script src="([^"?]+)', text)]
+            code = "\n".join(files + re.findall(r"<script>(.*?)</script>", text, re.S))
+            done = subprocess.run(["node", "--check", "-"], input=code, capture_output=True, text=True, timeout=30)
+            self.assertEqual((page.name, done.returncode, done.stderr), (page.name, 0, ""))
 
 
 class Key(unittest.TestCase):

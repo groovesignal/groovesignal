@@ -52,7 +52,7 @@ Or get every change live:
 curl -N -H "Authorization: Bearer YOUR-KEY" http://192.168.1.20:8080/api/events
 ```
 
-`cover` is the picture on the internet. `saved_cover` is the receiver's own copy, as a path to put after its address, such as `http://192.168.1.20:8080`. Loading it needs no key, unless every page asks for the password.
+`cover` is the picture on the internet. `saved_cover` is the receiver's own copy, as a path to put after its address, such as `http://192.168.1.20:8080`. With someone's own picture as the cover, `cover` stays Shazam's. Loading it needs no key, unless every page asks for the password.
 
 ## Mute and unmute
 
@@ -74,7 +74,7 @@ Times are UTC. `release_group` is an album's ID in MusicBrainz.
 | `/api/events` | [Every change, live](#apievents) |
 | `/api/history?limit=20` | Plays, newest first, 200 at most. `before=<id>` gives older ones. `removed` ones were taken off the Timeline |
 | `/api/timeline` | The plays grouped [as on the Timeline](#apitimeline). `before=<next>` gives older ones |
-| `/api/albums` | Your saved albums, with `songs`, what they're shown as (`disc`), your `copies`, when they `last` played and, for a record without picked copies, how many songs are on each of its `sides` |
+| `/api/albums` | Your saved albums, with `songs`, what they're shown as (`disc`), your `copies`, when they `last` played and, for a record without picked copies, how many songs are on each of its `sides`. `songs` are the ones on the copy that played last; `songs_on` is its place in `copies`, counted from 0, once that's known. A record whose sides are known also has `on_sides`, how many of the songs are on each side, `others`, the album's songs that aren't on it, and `inferred`, true when the order of the songs is from another version. A title is `""` while nobody knows the song. `discogs` has the links to the records you picked there |
 | `/api/status` | The microphone, recognition, history, version and memory |
 | `/api/log?limit=100` | What the receiver did lately, oldest first, 500 at most. `since=<id>` gives only newer ones. After a restart, the IDs start again at 1 |
 
@@ -113,7 +113,7 @@ Times are UTC. `release_group` is an album's ID in MusicBrainz.
 
 - `disc`: what the page shows sliding out of the cover: `record`, `cd`, `stream`, `cassette`, `minidisc`, or null for the cover alone
 - `place`: `side` (null for a CD), `track`, and `of` (the number of tracks)
-- `flip`: `left`, the seconds until the side is over (below 0 when it is), its `length`, `last_song`, and what comes `then`:
+- `flip`: `left`, the seconds until the side is over (below 0 when it is), `about`, only there (true) while that's a guess because the songs to come aren't known yet, its `length`, `last_song`, and what comes `then`:
   - `flip`: turn the record over
   - `change`: put on the next record
   - `last`: all sides are played
@@ -128,7 +128,7 @@ Times are UTC. `release_group` is an album's ID in MusicBrainz.
 
 ### /api/timeline
 
-Each of the `items` has a `type`, `song` or `album`. An album has its `songs`, and while it plays, `ends` and `upcoming` (its next track). Each song's `how` says why it's there:
+Each of the `items` has a `type`, `song` or `album`. An album has its `songs`, and while it plays, `ends` and `upcoming` (its next track). `discogs` is as in `/api/albums`. Each song's `how` says why it's there:
 
 - `album`: it matched the album
 - `own`: it belongs to the album, but showed another cover when it played
@@ -147,9 +147,10 @@ All of these need **Allow changes with the key**, the `GET` ones too. IDs come f
 | `POST /api/albums/<release_group>` | Saves the album, with the cover it last showed. `{"cover": "<id>"}` changes the cover |
 | `DELETE /api/albums/<release_group>` | Unsaves it. `POST` with `{"undo": true}` right after brings it back |
 | `GET /api/albums/<release_group>/covers` | The covers to choose from |
+| `POST /api/albums/<release_group>/picture` | Makes a picture of your own the cover of a saved album. The body is the JPEG itself, up to 2 MB |
 | `POST /api/albums/<release_group>/disc` | `{"disc": "cd"}` sets what it's shown as. `{"disc": null}` forgets that, and your copies |
-| `GET /api/albums/<release_group>/copies` | The copies of a saved album, which ones you `have`, and what your plays say about yours (`detected`) |
-| `POST /api/albums/<release_group>/copies` | `{"copies": [{"kind": "record", "sides": [3, 3, 3, 4]}]}` sets the ones you own, all of them each time. For a CD, `sides` is `[]`. `{"playing": 1}` says which of them plays now, counted from 0 |
+| `GET /api/albums/<release_group>/copies` | The copies of a saved album, which ones you `have`, which are `typed` (in no known edition), and what your plays say about yours (`detected`). While no vinyl edition is known and you haven't picked a copy, this asks MusicBrainz again. `learning` is true while the songs of the record you picked still have to be learned from playing it, `another` when the last listen says that yours is another version, `misfit` when the numbers someone entered don't fit where the record was turned, `halved` when they look like the songs of each record, not of each side |
+| `POST /api/albums/<release_group>/copies` | `{"copies": [{"kind": "record", "sides": [3, 3, 3, 4]}]}` sets the ones you own, all of them each time. A record can have any sides, also ones no database has. For a CD or a `stream`, `sides` is `[]`. `{"playing": 1}` says which of them plays now, counted from 0. `{"changer": true, "copy": 0}` says that the first and last side of a copy share a record, as in sets for a record changer. Both count in the order of `copies` in `/api/albums` |
 
 **Plays.** For several at once, put commas between the IDs.
 
@@ -157,8 +158,8 @@ All of these need **Allow changes with the key**, the `GET` ones too. IDs come f
 |---|---|
 | `DELETE /api/plays/<ids>` | Takes plays off the Timeline |
 | `POST /api/plays/<ids>` | Puts them back |
-| `GET /api/plays/<ids>/albums` | Albums these plays may be from, the best first. `?q=` searches instead, `?known=1` doesn't ask MusicBrainz, `?near=<ids>` tells which plays around them are on each album too |
-| `POST /api/plays/<ids>/album` | `{"release_group": "<id>"}` puts the plays on that album. Add `"all": true` for songs that aren't on its track list, and `"save": true` to save it. `{"release_group": null}` makes them single songs |
+| `GET /api/plays/<ids>/albums` | Albums these plays may be from, the best first. `?q=` searches instead, `?known=1` doesn't ask MusicBrainz, `?near=<ids>` tells which plays around them are on each album too. `?discogs=1` with `?q=` searches Discogs, and `?discogs=<release_group>` gives the songs of a record found there |
+| `POST /api/plays/<ids>/album` | `{"release_group": "<id>"}` puts the plays on that album. Add `"all": true` for songs that aren't on its track list, and `"save": true` to save it. An album from Discogs is always saved. With `"all"`, `?near=<ids>` gives plays that are on the album already: they tell which track a song Shazam names wrong is. `{"release_group": null}` makes them single songs |
 
 The last one answers with an `undo` key. Send `{"undo": "<key>"}` to the same address to take it back, until the receiver restarts.
 

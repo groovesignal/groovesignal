@@ -13,6 +13,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from unittest import mock
 
 from backend import api, cache, login, scrobble
+from backend.albums import album_id
 from tests import test_settings
 
 KEY, SECRET, SESSION, TOKEN = "a1" * 16, "5e" * 16, "the-session-key", "01234567-89ab-cdef-0123-456789abcdef"
@@ -465,6 +466,14 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         with sqlite3.connect(self.path) as db:
             self.assertEqual(db.execute("SELECT name FROM settings WHERE name LIKE 'listenbrainz%'").fetchall(), [])
         db.close()
+
+    async def test_listenbrainz_gets_no_id_that_is_ours(self):
+        await self.connect_brainz()
+        self.hear("One", 170, 180, release_group=album_id(9))
+        self.hub.history.update(1, release_group=album_id(9), album="Only on Discogs")
+        await self.later()
+        about = self.other.calls[-1]["payload"][0]["track_metadata"]
+        self.assertEqual((about["release_name"], "release_group_mbid" in about["additional_info"]), ("Only on Discogs", False))
 
     async def test_what_listenbrainz_gets(self):
         await self.connect_brainz()

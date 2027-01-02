@@ -18,7 +18,7 @@ function svg(tag, attrs, ...children) {
   return e;
 }
 async function call(method, path, body) {
-  const r = await fetch(path, { method, body: body && JSON.stringify(body), credentials: "same-origin" });
+  const r = await fetch(path, { method, body: body instanceof Blob ? body : body && JSON.stringify(body), credentials: "same-origin" });
   let data = {};
   try { data = await r.json(); } catch (e) { /* no body */ }
   if (!r.ok) throw Object.assign(new Error(data.error || `error ${r.status}`), { status: r.status, answer: data });
@@ -38,11 +38,37 @@ function inUse(bar) {
 }
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-// A copy someone owns, {kind, sides}: how many songs are on each side. A CD has one.
-const copyName = c => c.kind === "cd" ? "CD" : c.sides.length > 2 ? `${Math.ceil(c.sides.length / 2)}\u00a0LP` : "LP";
+// A copy someone owns, {kind, sides}: how many songs are on each side. A CD or a stream has none, or one.
+const copyName = c => c.kind !== "record" ? DISCS[c.kind][1] : c.sides.length > 2 ? `${Math.ceil(c.sides.length / 2)}\u00a0LP` : "LP";
+const sideName = n => String.fromCharCode(65 + n), perSide = c => c.sides.map((n, i) => `${sideName(i)}\u00a0${n}`).join(" \u00b7 "),
+  aloud = c => c.sides.map((n, i) => `Side ${sideName(i)}, ${plural(n, "song")}`).join("; ");
 const songsOn = c => c.sides.reduce((sum, n) => sum + n, 0);
 // One of the covers to choose from: which edition of the album has it.
 const editionName = c => c.id === "album" ? "MusicBrainz's pick" : [(c.date || "").slice(0, 4), c.country, c.format].filter(Boolean).join(" ") || "Edition";
+
+// Someone's own picture of a sleeve: asks for one, and gives the middle of it as a small JPEG. A browser asks only right after a press.
+function ownPicture(then, wrong) {
+  // Asked for pictures alone, Android shows only its photo picker; with another kind of file too, one can also go through the files.
+  const file = Object.assign(document.createElement("input"), { type: "file", accept: "image/*,application/octet-stream" }), img = new Image();
+  file.onchange = () => {
+    if (!file.files[0]) return;
+    img.onload = () => {
+      const side = Math.min(img.naturalWidth, img.naturalHeight), size = Math.min(side, 1000), canvas = Object.assign(document.createElement("canvas"), { width: size, height: size }), pen = canvas.getContext("2d");
+      pen.fillStyle = "#fff"; pen.fillRect(0, 0, size, size);  // behind one with see-through parts
+      pen.imageSmoothingQuality = "high";
+      pen.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+      canvas.toBlob(blob => blob ? then(blob) : wrong(), "image/jpeg", 0.85);
+    };
+    img.onerror = wrong;
+    const reader = new FileReader();  // the pages may show data: but not blob:
+    reader.onload = () => { img.src = reader.result; };
+    reader.onerror = wrong;
+    reader.readAsDataURL(file.files[0]);
+  };
+  file.click();
+}
+const UNREADABLE = "This browser can't read that picture. Try a JPEG or PNG.";
+const MIDDLE = "Your own picture is cut to a square around its middle.";
 
 // The microphone, on the timeline and the now-playing page: "unmuted", "muted", "hard_muted", "offline", or null when not
 // known. A mute set with its own button can only be lifted there: the settings page, where the button leads then, says so.

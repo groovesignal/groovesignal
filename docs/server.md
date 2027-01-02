@@ -32,7 +32,7 @@ To stay on one version, or go back to one, put `GROOVESIGNAL_VERSION=0.1.0` in `
 
 If it says `unhealthy`, `sudo docker logs --tail 5 groovesignal` usually tells you why.
 
-[Backups](updates.md#back-up-and-restore) and [a forgotten password](updates.md#forgot-the-password) work as on any computer, with `sudo` in front of each command. Keep a copy of `.env` too.
+[Back up](updates.md#back-up-and-restore) in Settings, and keep a copy of `.env` too. [Forgot the password?](updates.md#forgot-the-password) Put `sudo` in front of the command there.
 
 `docker compose down -v` deletes your songs, albums and settings. Without `-v`, they stay.
 
@@ -89,6 +89,7 @@ A value in `.env` wins, and the page shows it as locked. Without Compose, add `-
 | Flip countdown | `GROOVESIGNAL_FLIP`: `on` or `off` |
 | Phone lock screen | `GROOVESIGNAL_LOCKSCREEN`: `on` or `off` |
 | Seasonal effects: light snow from December 20 to January 1 | `GROOVESIGNAL_SEASONAL`: `on` or `off` |
+| Snow all winter: until the end of February | `GROOVESIGNAL_WINTER`: `on` or `off` |
 | Tuneshine | `GROOVESIGNAL_TUNESHINE`: its address, such as `http://192.168.1.50` |
 | Load covers from this receiver | `GROOVESIGNAL_URL`: the receiver's own address, such as `http://192.168.1.20:8080` |
 | After the music stops, keep the cover for | `GROOVESIGNAL_TUNESHINE_HOLD`: 30 to 3600 seconds |
@@ -100,7 +101,7 @@ A value in `.env` wins, and the page shows it as locked. Without Compose, add `-
 | Allow changes with the key | `GROOVESIGNAL_API_CONTROL`: `on` or `off` |
 | Password | `GROOVESIGNAL_PASSWORD`: at least 8 characters, stored here in plain text. If you take it out, set a new one right away. Until then, whoever opens the page first can choose it |
 
-You can only connect ListenBrainz and Last.fm on the page. Settings for experiments are in [Developing](developing.md#more-settings).
+You can only connect ListenBrainz, Last.fm and Discogs on the page. Settings for experiments are in [Developing](developing.md#more-settings).
 
 ## Only a Tuneshine, no web pages
 

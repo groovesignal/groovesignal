@@ -4,6 +4,9 @@ global:
 entryPoints:
   https:
     address: ":8443"  # a port below 1024 needs a right that an old kernel, such as on many a Synology, doesn't give
+    transport:
+      respondingTimeouts:
+        readTimeout: 30m  # of a whole upload; a minute is too short for a large backup on a slow connection
 providers:
   file:
     filename: /etc/traefik/route.yml

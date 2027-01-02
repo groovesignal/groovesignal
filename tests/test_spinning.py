@@ -11,7 +11,7 @@ from backend.hub import Hub
 class Left(unittest.TestCase):
     def setUp(self):
         self.t, self.after, self.phone, self.events, self.sent, self.fails = 0, 10, "https://ntfy.sh/a-topic", [], [], 0
-        self.groove = types.SimpleNamespace(since=None, last=None)
+        self.groove = types.SimpleNamespace(since=None, last=None, before=None)
         self.receiver = types.SimpleNamespace(runoff=self.groove, active=object())
         self.spinning = spinning.Spinning(self.receiver, self, lambda **e: self.events.append(e), clock=lambda: self.t, send=self.send)
 
@@ -49,6 +49,38 @@ class Left(unittest.TestCase):
         self.assertEqual((self.said()[-1], self.spinning.minutes), (("spinning", "over"), None))
         self.turn(60, 71)
         self.assertEqual(len(self.sent), 2)
+
+    def test_a_groove_that_was_lost_is_told_once(self):
+        self.turn(0, 11)
+        since, self.groove.since = self.groove.since, None
+        asyncio.run(self.spinning.check())
+        self.groove.since = since  # heard again, no music between (runoff.AGAIN)
+        self.t = self.groove.last = 15 * 60
+        asyncio.run(self.spinning.check())
+        self.assertEqual((len(self.sent), self.spinning.minutes), (1, 10))
+        self.assertEqual(self.said(), [("spinning", "alert"), ("phone", "sent"), ("spinning", "over"), ("spinning", "alert")])
+
+    def test_a_groove_heard_again_is_told_at_once(self):
+        self.turn(0, 2)
+        since, self.groove.since = self.groove.since, None
+        asyncio.run(self.spinning.check())
+        self.assertEqual(self.sent, [])
+        self.groove.since = since
+        self.t = self.groove.last = 15 * 60
+        asyncio.run(self.spinning.check())
+        self.assertEqual(len(self.sent), 1)
+
+    def test_the_mute_waits_while_the_groove_is_lost(self):
+        self.turn(0, 2)
+        self.groove.before, self.groove.since = (0, 120), None
+        for after, minute, waits in ((10, 3, True), (10, 12, True), (10, 13, False), (30, 21, True), (30, 23, False)):  # by then the needle is up
+            self.after, self.t = after, minute * 60
+            self.assertEqual(self.spinning.pending(), waits)
+        self.after = 10
+        self.t, self.receiver.active = 180, None
+        self.assertFalse(self.spinning.pending())
+        self.receiver.active, self.spinning.groove = object(), 0  # a phone knows already
+        self.assertFalse(self.spinning.pending())
 
     def test_time_without_the_microphone_does_not_count(self):
         self.turn(0, 5)

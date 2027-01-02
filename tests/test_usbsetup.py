@@ -180,7 +180,8 @@ class Source(unittest.TestCase):
     def test_the_page_uses_only_the_files_next_to_it(self):
         page = (ROOT / "docs/setup/index.html").read_text()
         self.assertIn("content=\"default-src 'none'; script-src 'self' 'unsafe-inline'; connect-src 'self'; style-src", page)
-        for one in ('<a href="https://groovesignal.app/problems.html#', "Use https://groovesignal.app/setup/."):  # a link and a sentence
+        for one in ('<link rel="canonical" href="https://groovesignal.app/setup/">', '<a id="problems" href="https://groovesignal.app/problems.html#',
+                    "Use https://groovesignal.app/setup/."):  # its own address, a link and a sentence
             self.assertEqual(page.count(one), 1)
             page = page.replace(one, "")
         self.assertNotRegex(page, r"https?://|src=|localStorage")
